@@ -840,5 +840,10 @@
  "refresh_interval_ms 500-60000 arasında olmalı": "refresh_interval_ms must be between 500 and 60000",
  "log_retention_days 1-365 arasında olmalı": "log_retention_days must be between 1 and 365",
  "confirm_critical_actions kapatılamaz": "confirm_critical_actions cannot be turned off",
- "ayar dosyası bir nesne olmalı": "settings file must be an object"
+ "ayar dosyası bir nesne olmalı": "settings file must be an object",
+ "Başka bir güvenlik yazılımı etkin": "Another security product is active",
+ "Güvenlik yazılımları denetlenemedi": "Could not check security products",
+ "Windows Güvenlik Merkezi okunamadı: {error}": "Could not read Windows Security Center: {error}",
+ "{names} kendi güvenlik duvarını çalıştırıyor. Bu ürün trafiği Windows Güvenlik Duvarı'ndan önce denetleyebildiği için Batcave kuralları atlanabilir veya etkisiz kalabilir. Bir kural beklendiği gibi engellemiyorsa bu ürünün güvenlik duvarı ve web koruması ayarlarını kontrol edin.": "{names} runs its own firewall. Because it can inspect traffic before Windows Firewall does, Batcave rules may be bypassed or have no effect. If a rule does not block as expected, check this product's firewall and web protection settings.",
+ "{names} Windows Güvenlik Merkezi'ne kayıtlı. Web ve ağ koruması trafiği kendisi denetleyebildiği için Batcave kuralları beklendiği gibi çalışmayabilir. Bir kural engellemiyorsa bu ürünün web koruması ayarlarını kontrol edin.": "{names} is registered with Windows Security Center. Its web and network protection can inspect traffic itself, so Batcave rules may not work as expected. If a rule does not block, check this product's web protection settings."
 }
