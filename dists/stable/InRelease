@@ -1,0 +1,21 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: Batcave
+Label: Batcave
+Suite: stable
+Codename: stable
+Date: Thu, 10 Dec 2026 16:23:26 UTC
+Architectures: amd64
+Components: main
+Description: Batcave firewall paket deposu
+SHA256:
+ 636fec0dd239c869098dc6d199d67646756442a40a25396e055eead3147bd300             1364 main/binary-amd64/Packages
+ ecc461b8824a12b7b20502b14c7f4c9e6c03346a4e34f090e7099ce6ddd1b568              813 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQQOT2lBK8scnOmW7ky4rBZpnZQz8AUCaxrR/gAKCRC4rBZpnZQz
+8L0XAQCFgIV8Gd1j3U2H01Y9C39TtZU0RigyILBGBt6Yy9AhWwEA1YM1Z/OerwLb
+b5DiMkeRu8c4s5rDHpRDD+beQhVvYAI=
+=gLKR
+-----END PGP SIGNATURE-----
