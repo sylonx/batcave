@@ -1,7 +1,7 @@
 name: Tanı (Windows kural ekleme)
 on:
   push:
-    branches: [diag-win]
+    branches: [diag-win2]
 jobs:
   diag:
     runs-on: windows-2022
