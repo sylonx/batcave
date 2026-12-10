@@ -1,0 +1,1 @@
+"""Platformdan bagimsiz çekirdek yardimcilar."""

@@ -1,0 +1,71 @@
+"""Kullanıcı ayarlari (JSON, kullanıcı dizininde)."""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import asdict, dataclass, fields
+from pathlib import Path
+from typing import Any
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class Settings:
+    theme: str = "dark"
+    language: str = "tr"
+    refresh_interval_ms: int = 2000
+    confirm_critical_actions: bool = True
+    #: Bu süreden eski olaylar silinir (ürün Phase 7)
+    log_retention_days: int = 30
+
+    def validate(self) -> None:
+        if self.theme not in {"dark"}:
+            raise ValueError(f"geçersiz tema: {self.theme}")
+        if not 500 <= self.refresh_interval_ms <= 60_000:
+            raise ValueError("refresh_interval_ms 500-60000 arasında olmalı")
+        if isinstance(self.log_retention_days, bool) or not isinstance(
+                self.log_retention_days, int) or not 1 <= self.log_retention_days <= 365:
+            raise ValueError("log_retention_days 1-365 arasında olmalı")
+        if self.confirm_critical_actions is not True:
+            # Kritik islemlerde onay her zaman zorunlu (guvenlik ilkesi).
+            raise ValueError("confirm_critical_actions kapatılamaz")
+
+
+class SettingsManager:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self.settings = Settings()
+
+    @property
+    def path(self) -> Path:
+        return self._path
+
+    def load(self) -> Settings:
+        if not self._path.exists():
+            self.settings = Settings()
+            return self.settings
+        try:
+            raw: Any = json.loads(self._path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                raise ValueError("ayar dosyası bir nesne olmalı")
+            known = {f.name for f in fields(Settings)}
+            candidate = Settings(**{k: v for k, v in raw.items() if k in known})
+            candidate.validate()
+        except (OSError, ValueError, TypeError) as exc:
+            backup = self._path.with_suffix(".json.bak")
+            log.warning(
+                "Ayar dosyası bozuk (%s); varsayılanlar kullanılıyor, yedek: %s", exc, backup
+            )
+            self._path.replace(backup)
+            candidate = Settings()
+        self.settings = candidate
+        return candidate
+
+    def save(self) -> None:
+        self.settings.validate()
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self._path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(asdict(self.settings), indent=2), encoding="utf-8")
+        tmp.replace(self._path)  # atomik yazma

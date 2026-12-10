@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Batcave</vendor>
+  <vendor_url>https://github.com/sylonx/batcave</vendor_url>
+  <icon_name>batcave</icon_name>
+  <action id="io.github.sylonx.batcave.helper">
+    <description>Manage Batcave firewall rules</description>
+    <description xml:lang="tr">Batcave firewall kurallarını yönet</description>
+    <message>Authentication is required to change Batcave firewall rules</message>
+    <message xml:lang="tr">Batcave firewall kurallarını okumak veya değiştirmek için yönetici parolası gerekiyor</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/batcave/batcave-helper</annotate>
+  </action>
+</policyconfig>

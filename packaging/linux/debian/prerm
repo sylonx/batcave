@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    cat <<'MSG'
+Batcave kaldırılıyor. Firewall'u bozmamak için Batcave kuralları ve açılış servisi
+OLDUĞU GİBİ BIRAKILIR. Tamamen kaldırmak isterseniz (önce kuralları kontrol edin):
+  sudo systemctl disable --now batcave-restore.service
+  sudo rm -f /etc/systemd/system/batcave-restore.service
+  sudo nft delete table inet batcave
+Yedekler: /var/lib/batcave/backups
+MSG
+fi
+exit 0

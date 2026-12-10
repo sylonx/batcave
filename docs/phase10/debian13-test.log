@@ -1,0 +1,90 @@
+== Debian sürümü
+13.8
+ldd (Debian GLIBC 2.41-12+deb13u5) 2.41
+== dpkg -i (bağımlılıklar ağ kısıtı yüzünden kurulamıyor, --force-depends)
+
+Setting up batcave (0.1.0-1) ...
+Processing triggers for hicolor-icon-theme (0.18-2) ...
+== eksik bağımlılıklar (dpkg)
+== izinler
+root:root 755 /usr/libexec/batcave/batcave-helper
+root:root 755 /opt/batcave
+root:root 755 /opt/batcave/batcave
+root:root 755 /opt/batcave/batcave-cli
+root:root 644 /usr/share/polkit-1/actions/io.github.sylonx.batcave.policy
+root dışı yazılabilir dosya sayısı: 0
+lrwxrwxrwx 1 root root 20 Dec 10 14:40 /usr/bin/batcave -> /opt/batcave/batcave
+lrwxrwxrwx 1 root root 24 Dec 10 14:40 /usr/bin/batcave-cli -> /opt/batcave/batcave-cli
+== yardımcı süreç (root, sarmalayıcı) ping
+{"ok": true, "result": {"privilege": "elevated", "platform": "linux", "pid": 42}} rc=0
+== yardımcı süreç whitelist dışı işlem
+{"ok": false, "kind": "PrivilegeError", "error": "izin verilmeyen i\u015flem: 'shell'"} rc=0
+== CLI (standart kullanıcı)
+Hata: pkexec bulunamadı; yetki yükseltme yapılamıyor.
+rc=0
+usage: batcave-cli [-h] [--yes] {status,list,add,update,remove,remove-all} ...
+
+Batcave backend aracı
+
+positional arguments:
+== GUI (ekransız, 15 sn)
+rc=124 (124 = zaman aşımına kadar çalıştı)
+2026-12-10 14:41:25,919 INFO     batcave.services.log_manager: [system] Uygulama başladı (Debian GNU/Linux 13 (trixie) (x86_64))
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+2026-12-10 14:41:25,916 INFO     batcave: Batcave 0.1.0 başlıyor: Debian GNU/Linux 13 (trixie) (x86_64)
+2026-12-10 14:41:25,919 INFO     batcave.services.log_manager: [system] Uygulama başladı (Debian GNU/Linux 13 (trixie) (x86_64))
+== ldd: sistemde eksik kütüphaneler (Depends ile gelecek)
+libX11-xcb.so.1 libatk-1.0.so.0 libgdk-3.so.0 libgtk-3.so.0 libwayland-client.so.0 libwayland-cursor.so.0 libwayland-egl.so.1 libxcb-cursor.so.0 libxcb-glx.so.0 libxcb-icccm.so.4 libxcb-image.so.0 libxcb-keysyms.so.1 libxcb-randr.so.0 libxcb-render-util.so.0 libxcb-shape.so.0 libxcb-sync.so.1 libxcb-util.so.1 libxcb-xfixes.so.0 libxcb-xkb.so.1 libxkbcommon-x11.so.0 
+== paketlenmiş uygulama yardımcı süreci hangi yoldan çağırıyor (sahte pkexec)
+Yetkili işlem başarısız: linux.snapshot [UnsupportedPlatformError] nft bulunamadı (sudo apt install nftables)
+Hata: nft bulunamadı (sudo apt install nftables)
+pkexec argv: /usr/libexec/batcave/batcave-helper
+== paket içeriği özet
+/.
+/opt
+/opt/batcave
+/opt/batcave/batcave
+/opt/batcave/batcave-cli
+/usr
+/usr/bin
+/usr/libexec
+/usr/libexec/batcave
+/usr/libexec/batcave/batcave-helper
+/usr/share
+/usr/share/applications
+/usr/share/applications/batcave.desktop
+/usr/share/doc
+/usr/share/doc/batcave
+/usr/share/doc/batcave/LICENSE
+/usr/share/doc/batcave/README.md
+/usr/share/icons
+/usr/share/icons/hicolor
+/usr/share/icons/hicolor/512x512
+/usr/share/icons/hicolor/512x512/apps
+/usr/share/icons/hicolor/512x512/apps/batcave.png
+/usr/share/polkit-1
+/usr/share/polkit-1/actions
+/usr/share/polkit-1/actions/io.github.sylonx.batcave.policy
+/usr/bin/batcave
+/usr/bin/batcave-cli
+Installed-Size: 238620
+Version: 0.1.0-1
+Depends: pkexec, nftables, libc6 (>= 2.36), libglib2.0-0t64, libdbus-1-3, libfontconfig1, libfreetype6, libxkbcommon0, libxkbcommon-x11-0, libegl1, libgl1, libopengl0, libx11-6, libx11-xcb1, libxcb1, 
+== önce: sistem kuralı (başka tablo, dokunulmamalı)
+== kural ekle (paketlenmiş yardımcı süreç, root)
+{"ok": true, "result": {"id": "7e8ab5458866", "backup": "/var/lib/batcave/backups/20261210T144144Z-add_rule.nft", "boot_hook": "absent"}}
+		ip saddr 203.0.113.0/24 tcp dport 22 counter packets 0 bytes 0 drop comment "batcave:7e8ab5458866:SSH engelle"
+== yedek dosyaları
+total 4
+-rw------- 1 root root 294 Dec 10 14:41 20261210T144144Z-add_rule.nft
+700 /var/lib/batcave/backups
+== snapshot
+{"ok": true, "result": {"status": {"active": true, "summary": "2 tablo, 3 base zincir, 2 kural", "profiles": [], "details": {"tables": "inet sistem, inet batcave", "base_chains": "inet sistem/input (h
+== kaldır
+{"ok": true, "result": {"backup": "/var/lib/batcave/backups/20261210T144144Z-remove_rule.nft", "boot_hook": "absent"}}
+0
+== sistem tablosu hâlâ yerinde mi
+		tcp dport 9999 drop
