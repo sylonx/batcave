@@ -70,3 +70,20 @@ def test_remove_all_requires_confirmation(mgr: Any, monkeypatch: pytest.MonkeyPa
     assert mgr.rules.store.all()
     assert cli.main(["--yes", "remove-all"]) == 0
     assert not mgr.rules.store.all()
+
+
+def test_cli_output_survives_non_utf8_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Windows: yönlendirilmiş çıktı cp1252; --help Türkçe harflerle çökmemeli."""
+    import io
+    import sys
+
+    from batcave import cli
+
+    raw = io.BytesIO()
+    out = io.TextIOWrapper(raw, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", out)
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--help"])
+    assert exc.value.code == 0
+    out.flush()
+    assert "ı".encode() in raw.getvalue() or b"?" in raw.getvalue()

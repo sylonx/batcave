@@ -1,4 +1,4 @@
-# Batcave Windows derlemesi (PyInstaller, tek klasör) ve isteğe bağlı kurulum programı.
+﻿# Batcave Windows derlemesi (PyInstaller, tek klasör) ve isteğe bağlı kurulum programı.
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\build_exe.ps1
 # Gereken: Python 3.12+ (python.org), isteğe bağlı Inno Setup 6 (ISCC.exe) kurulum programı için.
 $ErrorActionPreference = "Stop"
@@ -25,10 +25,13 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller başarısız" }
 & build\dist\batcave\batcave-cli.exe --help | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "batcave-cli.exe çalışmadı" }
 
-$Iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-if (-not $Iscc) { $Iscc = Get-Item "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue }
+$Iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+if (-not $Iscc) {
+    $Candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    if (Test-Path $Candidate) { $Iscc = $Candidate }
+}
 if ($Iscc) {
-    & $Iscc.FullName /DAppVersion=$Version packaging\windows\batcave.iss
+    & $Iscc /DAppVersion=$Version packaging\windows\batcave.iss
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup başarısız" }
     Write-Host "Kurulum programı: build\Batcave-Setup-$Version.exe"
 } else {

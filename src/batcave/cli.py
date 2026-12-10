@@ -85,9 +85,18 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _utf8_console() -> None:
+    """Windows'ta yönlendirilmiş çıktı cp1252 olur ve Türkçe harfler çökertir; UTF-8 yaz."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None and (stream.encoding or "").lower() not in ("utf-8", "utf8"):
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
     from batcave.app import build_manager, open_rule_store
 
+    _utf8_console()
     ns = build_parser().parse_args(argv)
     info = detect_platform()
     try:
