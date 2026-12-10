@@ -7,7 +7,7 @@ Batcave **yalnızca kendi oluşturduğu kuralları** değiştirir. Sistemde var 
 (Windows'un kendi kuralları, iptables-nft, Docker, firewalld) salt-okunur gösterilir; silinmez,
 sıfırlanmaz. Firewall'u kapatma veya tüm trafiği açma işlemi yoktur.
 
-Sürüm 0.1.0 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
+Sürüm 0.1.1 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
 https://github.com/sylonx/batcave
 
 ---
@@ -61,7 +61,7 @@ Yedekler `/var/lib/batcave/backups` içinde kalır.
 
 ### Windows 10 / 11 (64 bit)
 
-`Batcave-Setup-0.1.0.exe` dosyasını çalıştırın. Kurulum yönetici onayı ister ve uygulamayı
+`Batcave-Setup-<sürüm>.exe` dosyasını ([Releases](https://github.com/sylonx/batcave/releases)) çalıştırın. Kurulum yönetici onayı ister ve uygulamayı
 `C:\Program Files\Batcave` altına kurar. Uygulamanın kendisi **standart kullanıcı olarak**
 açılır; yalnızca kural değişikliklerinde UAC onayı istenir.
 

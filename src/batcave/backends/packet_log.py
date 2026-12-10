@@ -275,16 +275,87 @@ def netsh_logging_argv(netsh: str, dropped: bool | None, allowed: bool | None) -
     return cmds
 
 
-def tail_lines(path: Path, max_lines: int) -> list[str]:
+def tail_lines(path: Path, max_lines: int,
+               opener: Callable[[Path], Any] | None = None) -> list[str]:
+    """Dosyanın başlık (#) satırları ve son ``max_lines`` satırı. ``opener`` metin akışı
+    döndürür; verilmezse normal ``open``."""
     if not 1 <= max_lines <= MAX_WINDOWS_LINES:
         raise ValidationError("Geçersiz satır sayısı.")
     try:
-        with path.open("r", encoding="utf-8", errors="replace") as fh:
+        fh = opener(path) if opener else path.open("r", encoding="utf-8", errors="replace")
+        with fh:
             lines = fh.readlines()
     except FileNotFoundError:
         return []
     header = [ln for ln in lines[:8] if ln.startswith("#")]
     return header + lines[-max_lines:]
+
+
+def open_backup_read(path: Path) -> Any:  # pragma: no cover - Windows
+    """pfirewall.log'u yönetici olarak OKUMAK için açar.
+
+    Windows bu dosyanın ACL'sini yalnızca firewall hizmetine (NT SERVICE\\MpsSvc) verebilir;
+    yönetici bile normal ``open`` ile "Errno 13 Permission denied" alır. Yöneticinin sahip
+    olduğu SeBackupPrivilege açılıp dosya FILE_FLAG_BACKUP_SEMANTICS ile salt-okunur açılır:
+    ACL değiştirilmez, dosyaya yazılmaz. Hizmet dosyayı yazarken açık tuttuğu için paylaşım
+    kipleri geniş tutulur."""
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    kernel32: Any = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined,unused-ignore]
+    advapi32: Any = ctypes.WinDLL("advapi32", use_last_error=True)  # type: ignore[attr-defined,unused-ignore]
+    _enable_privilege(kernel32, advapi32, "SeBackupPrivilege")
+
+    generic_read = 0x80000000
+    share_all = 0x1 | 0x2 | 0x4          # READ | WRITE | DELETE
+    open_existing = 3
+    backup_semantics = 0x02000000
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                                     wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD,
+                                     wintypes.HANDLE]
+    handle = kernel32.CreateFileW(str(path), generic_read, share_all, None, open_existing,
+                                  backup_semantics, None)
+    if handle in (None, wintypes.HANDLE(-1).value):
+        err = ctypes.get_last_error()  # type: ignore[attr-defined,unused-ignore]
+        if err in (2, 3):                # dosya/klasör yok
+            raise FileNotFoundError(str(path))
+        raise PermissionError(err, f"{path} açılamadı (Windows hata kodu {err})")
+    fd = msvcrt.open_osfhandle(handle, os.O_RDONLY)  # type: ignore[attr-defined,unused-ignore]
+    return os.fdopen(fd, "r", encoding="utf-8", errors="replace")
+
+
+def _enable_privilege(kernel32: Any, advapi32: Any, name: str) -> bool:  # pragma: no cover
+    """Süreç belirtecinde bir ayrıcalığı açar (yalnızca bu süreç, kalıcı değil)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class LUID(ctypes.Structure):
+        _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", wintypes.LONG)]
+
+    class LUID_AND_ATTRIBUTES(ctypes.Structure):  # noqa: N801
+        _fields_ = [("Luid", LUID), ("Attributes", wintypes.DWORD)]
+
+    class TOKEN_PRIVILEGES(ctypes.Structure):  # noqa: N801
+        _fields_ = [("PrivilegeCount", wintypes.DWORD), ("Privileges", LUID_AND_ATTRIBUTES * 1)]
+
+    token_adjust, token_query, se_enabled = 0x20, 0x8, 0x2
+    token = wintypes.HANDLE()
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), token_adjust | token_query,
+                                     ctypes.byref(token)):
+        return False
+    try:
+        luid = LUID()
+        if not advapi32.LookupPrivilegeValueW(None, name, ctypes.byref(luid)):
+            return False
+        tp = TOKEN_PRIVILEGES(1, (LUID_AND_ATTRIBUTES * 1)(LUID_AND_ATTRIBUTES(luid, se_enabled)))
+        advapi32.AdjustTokenPrivileges(token, False, ctypes.byref(tp), 0, None, None)
+        err: int = ctypes.get_last_error()  # type: ignore[attr-defined,unused-ignore]
+        return err == 0
+    finally:
+        kernel32.CloseHandle(token)
 
 
 def netsh_path(system_dir: Callable[[], str] | None = None) -> str:
