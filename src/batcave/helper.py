@@ -407,6 +407,28 @@ def _op_windows_replace_managed(params: dict[str, Any]) -> dict[str, Any]:
     return {"count": count, **backup, **extra}
 
 
+# ---- oturum açılınca başlatma (tüm kullanıcılar) -----------------------------------------
+
+
+def _op_set_autostart_all_users(family: OSFamily) -> Operation:
+    """Herkes için başlatma kaydını yazar/siler. Başlatılacak komutu GUI değil bu
+    süreç belirler (``launch_command``); yalnızca Batcave'in kendi kaydına dokunur."""
+
+    def op(params: dict[str, Any]) -> dict[str, Any]:
+        from batcave.services import autostart
+
+        _require(family)
+        _expect_keys(params, "enabled")
+        enabled = params["enabled"]
+        if not isinstance(enabled, bool):
+            raise ValidationError(tr("'enabled' bool olmalı"))
+        target = autostart.system_autostart(family is OSFamily.WINDOWS)
+        target.set_enabled(enabled)
+        return {"enabled": target.is_enabled(), "location": target.location}
+
+    return op
+
+
 OPERATIONS: dict[str, Operation] = {
     "ping": _op_ping,
     "linux.snapshot": _op_linux_snapshot,
@@ -426,6 +448,8 @@ OPERATIONS: dict[str, Operation] = {
     "windows.read_firewall_log": _op_windows_read_firewall_log,
     "windows.set_firewall_logging": _op_windows_set_firewall_logging,
     "windows.uninstall_boot_hook": _op_windows_uninstall_boot_hook,
+    "linux.set_autostart_all_users": _op_set_autostart_all_users(OSFamily.LINUX),
+    "windows.set_autostart_all_users": _op_set_autostart_all_users(OSFamily.WINDOWS),
 }
 
 

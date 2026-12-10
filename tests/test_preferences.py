@@ -339,3 +339,89 @@ def test_missing_tray_is_reported_when_enabling(qtbot: Any,
     w.settings_page._values["minimize_to_tray"] = True
     assert w.settings_page.save()
     assert any(n.title == "Sistem tepsisi bulunamadı" for n in w.notifications.items)
+
+
+# ---- tüm kullanıcılar için başlatma -------------------------------------------------------
+
+
+def test_all_users_autostart_writes_through_helper_operation(tmp_path: Path) -> None:
+    from batcave.services.autostart import AllUsersAutostart
+
+    reader = LinuxAutostart(tmp_path, ["/usr/bin/batcave"])
+    calls: list[tuple[str, dict[str, Any]]] = []
+
+    def executor(op: str, params: dict[str, Any]) -> dict[str, Any]:
+        calls.append((op, params))
+        reader.set_enabled(bool(params["enabled"]))
+        return {"enabled": reader.is_enabled()}
+
+    a = AllUsersAutostart(False, executor, reader)
+    a.set_enabled(True)
+    assert calls == [("linux.set_autostart_all_users", {"enabled": True})] and a.is_enabled()
+    w = AllUsersAutostart(True, executor, reader)
+    w.set_enabled(False)
+    assert calls[-1][0] == "windows.set_autostart_all_users"
+
+
+def test_all_users_autostart_errors_become_oserror() -> None:
+    from batcave.core.errors import PrivilegeError
+    from batcave.services.autostart import AllUsersAutostart
+
+    def denied(op: str, params: dict[str, Any]) -> dict[str, Any]:
+        raise PrivilegeError("yetki reddedildi")
+
+    with pytest.raises(OSError, match="yetki reddedildi"):
+        AllUsersAutostart(False, denied, FakeAutostart()).set_enabled(True)
+
+
+def test_helper_all_users_op_validates_and_uses_its_own_command(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from batcave import helper
+    from batcave.services import autostart
+
+    target = LinuxAutostart(tmp_path, ["/usr/bin/batcave"])
+    monkeypatch.setattr(helper, "_require", lambda family: None)
+    monkeypatch.setattr(autostart, "system_autostart", lambda windows: target)
+    op = "linux.set_autostart_all_users"
+    assert helper.dispatch(op, {"enabled": "evet"})["ok"] is False
+    assert helper.dispatch(op, {"enabled": True, "command": "rm -rf /"})["ok"] is False
+    res = helper.dispatch(op, {"enabled": True})
+    assert res["ok"] and res["result"]["enabled"] is True
+    assert "Exec=/usr/bin/batcave" in target.path.read_text(encoding="utf-8")
+    assert helper.dispatch(op, {"enabled": False})["result"]["enabled"] is False
+
+
+def test_provider_reverts_first_autostart_when_second_fails(tmp_path: Path) -> None:
+    mine, everyone = FakeAutostart(), FakeAutostart(fail=True)
+    p = ManagerSettingsProvider(SettingsManager(tmp_path / "s.json"), mine, everyone)
+    with pytest.raises(OSError):
+        p.save({"start_on_login": True, "start_on_login_all_users": True})
+    assert mine.enabled is False and not (tmp_path / "s.json").exists()
+
+
+def test_provider_shows_all_users_state(tmp_path: Path) -> None:
+    p = ManagerSettingsProvider(SettingsManager(tmp_path / "s.json"), None,
+                                FakeAutostart(enabled=True))
+    assert p.load()["start_on_login_all_users"] is True
+
+
+# ---- tek örnek ----------------------------------------------------------------------------
+
+
+def test_second_instance_activates_first(qtbot: Any) -> None:
+    import uuid
+
+    from batcave.gui.single_instance import SingleInstance, server_name
+
+    name = "batcave-test-" + uuid.uuid4().hex[:8]
+    first = SingleInstance(name)
+    assert first.acquire()
+    try:
+        with qtbot.waitSignal(first.activated, timeout=3000):
+            assert SingleInstance(name).acquire() is False
+    finally:
+        first.release()
+    third = SingleInstance(name)
+    assert third.acquire()  # ilk örnek kapandıktan sonra yeniden açılabilir
+    third.release()
+    assert server_name("a") != server_name("b") and server_name("a") == server_name("a")

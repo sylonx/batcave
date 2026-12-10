@@ -32,7 +32,8 @@ class PageProviders:
     def live(cls, manager: FirewallManager, settings: SettingsManager | None = None,
              log_manager: LogManager | None = None,
              dashboard: DashboardProvider | None = None,
-             autostart: Autostart | None = None) -> PageProviders:
+             autostart: Autostart | None = None,
+             autostart_all_users: Autostart | None = None) -> PageProviders:
         """Gerçek veriler. Okumalar yetkisizdir; yazmalar mevcut servislerden gecer."""
         return cls(
             dashboard=dashboard or LiveDashboardProvider(manager),
@@ -44,5 +45,5 @@ class PageProviders:
                 connection_log=(ConnectionLogImporter(manager, log_manager)
                                 if log_manager is not None else None)),
             monitor=PsutilMonitorProvider(),
-            settings=ManagerSettingsProvider(settings, autostart),
+            settings=ManagerSettingsProvider(settings, autostart, autostart_all_users),
         )

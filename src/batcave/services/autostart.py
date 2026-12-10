@@ -4,7 +4,11 @@
   ``X-Batcave-Autostart=true`` işareti bulunur; işareti olmayan (kullanıcının kendi
   yazdığı) bir dosyanın üzerine yazılmaz ve silinmez.
 * Windows: ``HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`` altında
-  ``Batcave`` değeri. Yönetici izni gerekmez; HKLM'ye dokunulmaz.
+  ``Batcave`` değeri. Yönetici izni gerekmez.
+
+Tüm kullanıcılar için (``AllUsersAutostart``): Linux ``/etc/xdg/autostart/batcave.desktop``,
+Windows ``HKLM\\...\\Run``. Durum yetkisiz okunur; yazma yalnızca yetkili yardımcı
+süreçte, sabit bir işlemle yapılır (başlatılacak komutu GUI değil yardımcı süreç belirler).
 
 Firewall yapılandırmasıyla ilgisi yoktur; hata olursa ``OSError`` yükseltilir ve
 ayar kaydedilmez (sessizce yutulmaz).
@@ -15,15 +19,16 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from batcave.i18n import tr
 
 MARKER = "X-Batcave-Autostart=true"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "Batcave"
+SYSTEM_XDG_DIR = Path("/etc/xdg")
 
 
 class Autostart(Protocol):
@@ -76,6 +81,7 @@ def _xdg_config_home() -> Path:
 class LinuxAutostart:
     def __init__(self, config_home: Path | None = None,
                  command: Sequence[str] | None = None) -> None:
+        """``config_home``: kullanıcı için ``~/.config``, herkes için ``/etc/xdg``."""
         self.path = (config_home or _xdg_config_home()) / "autostart" / "batcave.desktop"
         self._command = list(command) if command is not None else launch_command()
         self.location = str(self.path)
@@ -117,6 +123,7 @@ class LinuxAutostart:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".desktop.tmp")
         tmp.write_text(self.entry_text(), encoding="utf-8")
+        tmp.chmod(0o644)  # /etc/xdg altında herkes okuyabilmeli
         tmp.replace(self.path)
 
 
@@ -127,7 +134,17 @@ class RegistryOps(Protocol):
 
 
 class WinregRunKey:  # pragma: no cover - Windows
-    """HKCU Run anahtarındaki ``Batcave`` değeri (winreg)."""
+    """HKCU (veya ``machine=True`` ile HKLM) Run anahtarındaki ``Batcave`` değeri."""
+
+    def __init__(self, machine: bool = False) -> None:
+        self.machine = machine
+
+    def _hive(self) -> int:
+        if sys.platform != "win32":
+            raise OSError(tr("Windows kayıt defteri yalnızca Windows'ta kullanılabilir."))
+        import winreg
+
+        return winreg.HKEY_LOCAL_MACHINE if self.machine else winreg.HKEY_CURRENT_USER
 
     def read(self) -> str | None:
         if sys.platform != "win32":
@@ -135,7 +152,7 @@ class WinregRunKey:  # pragma: no cover - Windows
         import winreg
 
         try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+            with winreg.OpenKey(self._hive(), RUN_KEY) as key:
                 value, _ = winreg.QueryValueEx(key, RUN_VALUE)
         except FileNotFoundError:
             return None
@@ -146,7 +163,7 @@ class WinregRunKey:  # pragma: no cover - Windows
             raise OSError(tr("Windows kayıt defteri yalnızca Windows'ta kullanılabilir."))
         import winreg
 
-        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0,
+        with winreg.CreateKeyEx(self._hive(), RUN_KEY, 0,
                                 winreg.KEY_SET_VALUE) as key:
             winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, value)
 
@@ -155,16 +172,16 @@ class WinregRunKey:  # pragma: no cover - Windows
             raise OSError(tr("Windows kayıt defteri yalnızca Windows'ta kullanılabilir."))
         import winreg
 
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+        with winreg.OpenKey(self._hive(), RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
             winreg.DeleteValue(key, RUN_VALUE)
 
 
 class WindowsAutostart:
     def __init__(self, registry: RegistryOps | None = None,
-                 command: Sequence[str] | None = None) -> None:
-        self._registry = registry or WinregRunKey()
+                 command: Sequence[str] | None = None, machine: bool = False) -> None:
+        self._registry = registry or WinregRunKey(machine)
         self._command = list(command) if command is not None else launch_command()
-        self.location = "HKCU\\" + RUN_KEY + "\\" + RUN_VALUE
+        self.location = ("HKLM\\" if machine else "HKCU\\") + RUN_KEY + "\\" + RUN_VALUE
 
     def command_line(self) -> str:
         return subprocess.list2cmdline(self._command)
@@ -181,4 +198,32 @@ class WindowsAutostart:
 
 def for_platform(windows: bool) -> Autostart:
     return WindowsAutostart() if windows else LinuxAutostart()
+
+
+def system_autostart(windows: bool) -> Autostart:
+    """Tüm kullanıcılar için kayıt (yazmak yönetici ister; yardımcı süreçte kullanılır)."""
+    return WindowsAutostart(machine=True) if windows else LinuxAutostart(SYSTEM_XDG_DIR)
+
+
+class AllUsersAutostart:
+    """Tüm kullanıcılar için başlatma: okuma yerel, yazma yetkili yardımcı süreçle."""
+
+    def __init__(self, windows: bool,
+                 executor: Callable[[str, dict[str, Any]], dict[str, Any]],
+                 reader: Autostart | None = None) -> None:
+        self._reader = reader or system_autostart(windows)
+        self._operation = ("windows" if windows else "linux") + ".set_autostart_all_users"
+        self._executor = executor
+        self.location = self._reader.location
+
+    def is_enabled(self) -> bool:
+        return self._reader.is_enabled()
+
+    def set_enabled(self, enabled: bool) -> None:
+        try:
+            self._executor(self._operation, {"enabled": bool(enabled)})
+        except OSError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - ayar kaydedilmez, nedeni gösterilir
+            raise OSError(str(exc)) from exc
 

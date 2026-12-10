@@ -125,7 +125,7 @@ Uygulama menüsünden "Batcave"i açın. Sol menü:
 | **Uygulama Denetimi** | Çalışan uygulamalar; Windows'ta uygulama bazlı izin ver/engelle |
 | **Güvenlik Olayları** | 6 kategori, arama, tarih aralığı, CSV dışa aktarma |
 | **Ağ İzleme** | Anlık indirme/yükleme hızı, toplamlar, ağ arayüzü seçimi, trafik geçmişi |
-| **Ayarlar** | Arayüz dili (Türkçe / English; yeniden başlatınca uygulanır), sistem tepsisine küçültme, animasyonlar, dar menü, bildirimler (engellenen bağlantı, kural değişikliği, masaüstü), yenileme sıklığı, grafik geçmişi (5 dk - 1 saat), kayıt saklama süresi (1-365 gün), oturum açılınca başlatma, küçültülmüş başlatma, açılış servisi/görevi durumu ve kaldırma |
+| **Ayarlar** | Arayüz dili (Türkçe / English; yeniden başlatınca uygulanır), sistem tepsisine küçültme, animasyonlar, dar menü, bildirimler (engellenen bağlantı, kural değişikliği, masaüstü), yenileme sıklığı, grafik geçmişi (5 dk - 1 saat), kayıt saklama süresi (1-365 gün), oturum açılınca başlatma (yalnızca kendin için ya da yönetici izniyle tüm kullanıcılar için), küçültülmüş başlatma, açılış servisi/görevi durumu ve kaldırma |
 | **Hakkında** | Sürüm, lisans, geliştirici |
 
 ### Kural ekleme
@@ -236,7 +236,9 @@ Kuralların tanınması:
 - Sistem tepsisine küçültme ve masaüstü bildirimleri sistem tepsisi olan masaüstlerinde
   çalışır (GNOME'da AppIndicator uzantısı gerekir); tepsi yoksa ayar kaydedilirken uyarı
   verilir. Oturum açılınca başlatma Linux'ta `~/.config/autostart/batcave.desktop`,
-  Windows'ta `HKCU\...\Run` kaydını kullanır; yönetici izni gerekmez.
+  Windows'ta `HKCU\...\Run` kaydını kullanır; yönetici izni gerekmez. Tüm kullanıcılar
+  için seçeneği `/etc/xdg/autostart/batcave.desktop` ya da `HKLM\...\Run` yazar ve yönetici
+  izni ister. İkisi birden açıksa Batcave yine tek pencere açar (ikinci kopya kapanır).
 - Engellenen bağlantı bildirimi, bağlantı günlüğünden yeni kayıt alındığında çalışır;
   Batcave trafiği kendisi canlı izlemez. Grafik geçmişi yalnızca grafik görünürken
   kaydedilir.

@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 HISTORY_WINDOWS = ("300", "900", "1800", "3600")
 BOOL_FIELDS = ("minimize_to_tray", "animations", "sidebar_collapsed", "notify_blocked",
                "notify_rule_change", "desktop_notifications", "start_on_login",
+               "start_on_login_all_users",
                "start_minimized")
 
 
@@ -37,6 +38,7 @@ class Settings:
     desktop_notifications: bool = False
     history_window: str = "300"
     start_on_login: bool = False
+    start_on_login_all_users: bool = False
     start_minimized: bool = False
 
     def validate(self) -> None:

@@ -866,5 +866,8 @@
  "geçersiz grafik geçmişi: {value}": "invalid chart history: {value}",
  "{name} açık/kapalı olmalı": "{name} must be on or off",
  "Sistem tepsisi bulunamadı": "No system tray found",
- "Bu masaüstünde sistem tepsisi yok; tepsiye küçültme ve masaüstü bildirimleri çalışmaz.": "This desktop has no system tray; minimize to tray and desktop notifications will not work."
+ "Bu masaüstünde sistem tepsisi yok; tepsiye küçültme ve masaüstü bildirimleri çalışmaz.": "This desktop has no system tray; minimize to tray and desktop notifications will not work.",
+ "Tüm kullanıcılar için başlat": "Start for all users",
+ "Bu bilgisayarda oturum açan herkes için Batcave'i otomatik başlat. Değiştirmek yönetici izni (parola/UAC) ister.": "Start Batcave automatically for everyone who signs in on this computer. Changing it requires administrator rights (password/UAC).",
+ "Yönetici izni gerekir": "Requires administrator rights"
 }

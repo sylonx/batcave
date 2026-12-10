@@ -125,6 +125,10 @@ SETTINGS = [
                tr("Oturum açtığınızda Batcave'i otomatik başlat. Yalnızca kendi "
                   "kullanıcınız için; yönetici izni gerekmez."),
                SettingKind.TOGGLE, False),
+    SettingDef("start_on_login_all_users", "startup", tr("Tüm kullanıcılar için başlat"),
+               tr("Bu bilgisayarda oturum açan herkes için Batcave'i otomatik başlat. "
+                  "Değiştirmek yönetici izni (parola/UAC) ister."),
+               SettingKind.TOGGLE, False, note=tr("Yönetici izni gerekir")),
     SettingDef("start_minimized", "startup", tr("Küçültülmüş başlat"),
                tr("Uygulama pencere göstermeden başlar: tepsiye küçültme açıksa sistem "
                   "tepsisinde, değilse görev çubuğunda simge durumunda."),
@@ -150,10 +154,16 @@ class ManagerSettingsProvider:
     """``SettingsManager`` ile kalıcı; ``None`` ise yalnızca bellekte (test/demo)."""
 
     def __init__(self, manager: SettingsManager | None = None,
-                 autostart: Autostart | None = None) -> None:
+                 autostart: Autostart | None = None,
+                 autostart_all_users: Autostart | None = None) -> None:
         self._manager = manager
         self._memory = Settings()
-        self._autostart = autostart
+        #: Ayar anahtarı -> sistemdeki gerçek kayıt (durum oradan okunur, oraya yazılır).
+        self._system: dict[str, Autostart] = {}
+        if autostart is not None:
+            self._system["start_on_login"] = autostart
+        if autostart_all_users is not None:
+            self._system["start_on_login_all_users"] = autostart_all_users
         self.location = str(manager.path) if manager else tr("Bellekte (kaydedilmez)")
 
     def _settings(self) -> Settings:
@@ -164,12 +174,12 @@ class ManagerSettingsProvider:
         s = self._settings()
         for key in _MANAGED_KEYS:
             values[key] = getattr(s, key)
-        if self._autostart is not None:
-            # Gerçek durum gösterilir (kullanıcı kaydı elle silmiş olabilir).
+        for key, target in self._system.items():
+            # Gerçek durum gösterilir (kayıt elle silinmiş olabilir).
             try:
-                values["start_on_login"] = self._autostart.is_enabled()
+                values[key] = target.is_enabled()
             except OSError as exc:
-                log.warning("Oturumda başlatma durumu okunamadı: %s", exc)
+                log.warning("Oturumda başlatma durumu okunamadı (%s): %s", key, exc)
         return values
 
     def save(self, values: dict[str, object]) -> None:
@@ -180,20 +190,27 @@ class ManagerSettingsProvider:
             if d.editable and d.key in _MANAGED_KEYS and d.key in values:
                 setattr(candidate, d.key, values[d.key])
         candidate.validate()  # gecersizse ValueError: sessizce yutulmaz
-        autostart_changed = False
-        if self._autostart is not None:
-            if self._autostart.is_enabled() != candidate.start_on_login:
-                self._autostart.set_enabled(candidate.start_on_login)  # OSError: kaydedilmez
-                autostart_changed = True
-        if self._manager:
-            previous = self._manager.settings
-            self._manager.settings = candidate
-            try:
-                self._manager.save()
-            except Exception:
-                self._manager.settings = previous
-                if autostart_changed and self._autostart is not None:
-                    self._autostart.set_enabled(not candidate.start_on_login)  # geri al
-                raise
-        else:
-            self._memory = candidate
+        changed: list[tuple[Autostart, bool]] = []
+        try:
+            for key, target in self._system.items():
+                wanted = bool(getattr(candidate, key))
+                if target.is_enabled() != wanted:
+                    target.set_enabled(wanted)  # OSError: kaydedilmez
+                    changed.append((target, wanted))
+            if self._manager:
+                previous = self._manager.settings
+                self._manager.settings = candidate
+                try:
+                    self._manager.save()
+                except Exception:
+                    self._manager.settings = previous
+                    raise
+            else:
+                self._memory = candidate
+        except Exception:
+            for target, wanted in reversed(changed):  # yapılanları geri al
+                try:
+                    target.set_enabled(not wanted)
+                except Exception as exc:  # noqa: BLE001 - asıl hata yükseltilir, bu kaydedilir
+                    log.error("Oturumda başlatma geri alınamadı (%s): %s", target.location, exc)
+            raise
