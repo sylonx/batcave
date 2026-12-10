@@ -84,7 +84,7 @@ def test_linux_backup_file_is_private_and_restorable(tmp_path: Path) -> None:
 def test_backup_keeps_only_latest(tmp_path: Path) -> None:
     for i in range(sb.MAX_BACKUPS + 5):
         sb.backup_linux(TextRunner(), "op", tmp_path, now=NOW + timedelta(seconds=i))
-    (tmp_path / "notlarim.txt").write_text("kullanıcı dosyası")
+    (tmp_path / "notlarim.txt").write_text("kullanıcı dosyası", encoding="utf-8")
     files = sb.list_backups(tmp_path)
     assert len(files) == sb.MAX_BACKUPS
     assert files[0].name.startswith("20261210T120024Z")      # en yeni duruyor
@@ -408,6 +408,7 @@ def test_helper_runs_python_isolated() -> None:
 # ---- Phase 10: paketlenmiş sürümde yardımcı süreç konumu ------------------------------------
 
 
+@pytest.mark.skipif(not hasattr(os, "geteuid"), reason="POSIX dosya sahipliği")
 def test_frozen_linux_requires_root_owned_wrapper(monkeypatch: pytest.MonkeyPatch,
                                                   tmp_path: Path) -> None:
     from batcave.core.errors import PrivilegeError
@@ -429,6 +430,7 @@ def test_frozen_linux_requires_root_owned_wrapper(monkeypatch: pytest.MonkeyPatc
         el.helper_base_command()
 
 
+@pytest.mark.skipif(not hasattr(os, "geteuid"), reason="POSIX dosya sahipliği")
 def test_trusted_system_file_rules(tmp_path: Path) -> None:
     from batcave.services.elevation import trusted_system_file
 

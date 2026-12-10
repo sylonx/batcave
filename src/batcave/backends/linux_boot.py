@@ -19,7 +19,7 @@ import os
 import subprocess  # noqa: S404 - argv listesiyle, shell olmadan
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from batcave.backends import nft
 from batcave.core.errors import BatcaveError, ValidationError
@@ -53,7 +53,7 @@ def is_installed(paths: LinuxBootPaths | None = None) -> bool:
 
 
 def _trusted_nft(nft_path: str) -> str:
-    p = Path(nft_path)
+    p = PurePosixPath(nft_path)       # her zaman Linux yolu (Windows'ta test edilirken de)
     if not p.is_absolute() or str(p.parent) not in TRUSTED_NFT_DIRS:
         raise ValidationError(f"Güvenilmeyen nft yolu: {nft_path}")
     return str(p)
