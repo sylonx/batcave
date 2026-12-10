@@ -57,3 +57,17 @@ def pytest_collection_modifyitems(config: Any, items: list[Any]) -> None:
             item.add_marker(pytest.mark.gui)
         if "integration" in item.path.parts:
             item.add_marker(pytest.mark.integration)
+
+
+def resize_or_skip(widget: Any, width: int, height: int) -> None:
+    """Pencereyi boyutlandırır. Gerçek bir ekranda (CI'daki Windows gibi) ekran istenen boyuttan
+    küçükse işletim sistemi pencereyi sığdırır; o durumda boyuta bağlı test atlanır."""
+    from PySide6.QtGui import QGuiApplication
+
+    widget.resize(width, height)
+    if QGuiApplication.platformName() == "offscreen":
+        return
+    screen = widget.screen() or QGuiApplication.primaryScreen()
+    avail = screen.availableGeometry().size() if screen else None
+    if avail is not None and (avail.width() < width or avail.height() < height):
+        pytest.skip(f"Ekran {avail.width()}x{avail.height()}, test {width}x{height} istiyor")

@@ -8,6 +8,7 @@ from batcave.gui.demo import demo_manager, seed_notifications
 from batcave.gui.main_window import AUTO_COLLAPSE_WIDTH, MainWindow
 from batcave.gui.navigation import NAV_ITEMS, index_of
 from batcave.gui.themes import SIZES, Status
+from tests.conftest import resize_or_skip
 
 
 @pytest.fixture(params=["linux", "windows"])
@@ -50,15 +51,15 @@ def test_sidebar_collapse_shows_icons_only(win: MainWindow, qtbot: Any) -> None:
 
 
 def test_auto_collapse_on_narrow_window(win: MainWindow, qtbot: Any) -> None:
-    win.resize(AUTO_COLLAPSE_WIDTH - 100, 700)
+    resize_or_skip(win, AUTO_COLLAPSE_WIDTH - 100, 700)
     qtbot.waitUntil(lambda: win.sidebar.collapsed, timeout=1000)
-    win.resize(1440, 900)
+    resize_or_skip(win, 1440, 900)
     qtbot.waitUntil(lambda: not win.sidebar.collapsed, timeout=1000)
 
 
 def test_user_collapse_is_respected_when_widening(win: MainWindow, qtbot: Any) -> None:
     win.sidebar.set_collapsed(True)  # kullanici daraltti
-    win.resize(1500, 900)
+    resize_or_skip(win, 1500, 900)
     qtbot.wait(50)
     assert win.sidebar.collapsed
 
@@ -84,7 +85,7 @@ def test_system_status_chip_never_prompts_for_privileges(win: MainWindow) -> Non
 
 
 def test_min_size_layout_has_no_overlap(win: MainWindow, qtbot: Any) -> None:
-    win.resize(1000, 650)
+    resize_or_skip(win, 1000, 650)
     qtbot.wait(300)
     assert win.header.geometry().right() <= win.centralWidget().width()
     assert win.content.height() > 400

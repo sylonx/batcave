@@ -19,8 +19,9 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 from batcave.gui.demo import demo_window  # noqa: E402
-from batcave.gui.main_window import MainWindow  # noqa: E402
+from batcave.gui.main_window import MainWindow
 from batcave.gui.navigation import NAV_ITEMS  # noqa: E402
+from tests.conftest import resize_or_skip  # noqa: E402
 
 SIZES = [(1000, 650), (1440, 900), (1920, 1080), (2560, 1440)]
 
@@ -84,7 +85,7 @@ def _overflow_culprits(page: QWidget, limit: int) -> str:
 @pytest.mark.parametrize(("width", "height"), SIZES)
 def test_pages_fit_without_clipping(window: MainWindow, qtbot: Any, width: int,
                                     height: int) -> None:
-    window.resize(width, height)
+    resize_or_skip(window, width, height)
     _settle(qtbot)
     failures = []
     for item in NAV_ITEMS:
@@ -103,35 +104,35 @@ def test_pages_fit_without_clipping(window: MainWindow, qtbot: Any, width: int,
 
 
 def test_sidebar_collapses_on_small_window(window: MainWindow, qtbot: Any) -> None:
-    window.resize(1000, 650)
+    resize_or_skip(window, 1000, 650)
     _settle(qtbot)
     assert window.sidebar.collapsed
-    window.resize(1440, 900)
+    resize_or_skip(window, 1440, 900)
     _settle(qtbot)
     assert not window.sidebar.collapsed
 
 
 def test_rules_toolbar_wraps_filters_when_narrow(window: MainWindow, qtbot: Any) -> None:
     window.navigate("rules")
-    window.resize(1000, 650)
+    resize_or_skip(window, 1000, 650)
     _settle(qtbot)
     bar = window.rules_page.direction_filter.parentWidget()
     # Tek satira sigmiyorsa filtreler ikinci satira iner (font olculerine gore degisir)
     assert bar.wrapped == (bar._needed_width() > bar.width())
     for f in bar._filters:
         assert f.width() + 4 >= f.sizeHint().width()
-    window.resize(1920, 1080)
+    resize_or_skip(window, 1920, 1080)
     _settle(qtbot)
     assert not bar.wrapped
     # Zorla dar: her durumda kirilmali
-    window.resize(1000, 650)
+    resize_or_skip(window, 1000, 650)
     window.sidebar.set_collapsed(False, animate=False)
     _settle(qtbot)
     assert bar.wrapped == (bar._needed_width() > bar.width())
 
 
 def test_readable_pages_are_centered_on_wide_screens(window: MainWindow, qtbot: Any) -> None:
-    window.resize(2560, 1440)
+    resize_or_skip(window, 2560, 1440)
     window.navigate("settings")
     _settle(qtbot)
     page = window.settings_page
@@ -182,7 +183,7 @@ def test_icon_buttons_have_accessible_names(window: MainWindow) -> None:
 def test_keyboard_reaches_rules_controls(window: MainWindow, qtbot: Any) -> None:
     from PySide6.QtCore import Qt
 
-    window.resize(1440, 900)
+    resize_or_skip(window, 1440, 900)
     window.navigate("rules")
     _settle(qtbot)
     page = window.rules_page
