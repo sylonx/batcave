@@ -5,17 +5,17 @@ Origin: Batcave
 Label: Batcave
 Suite: stable
 Codename: stable
-Date: Thu, 10 Dec 2026 20:45:17 UTC
+Date: Thu, 10 Dec 2026 21:30:26 UTC
 Architectures: amd64
 Components: main
 Description: Batcave firewall paket deposu
 SHA256:
- 8d2953fda679da24a3deb446d52d8c28277b6c6260849e4150e5bbdcfa348deb             2728 main/binary-amd64/Packages
- 0a6c2dc9680487787e24ba17424294924b3382a3ec09c55a667dbcaa5eb6befd              943 main/binary-amd64/Packages.gz
+ 885aeb4a551a99627fc758f7941b17c4bd58ae63178636fa8ccab7bc2e23f82d             4092 main/binary-amd64/Packages
+ 8884580829760f696e83f8b8941d7970eb4cc2b74d40bd971cafbd346ff88b73             1073 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQQOT2lBK8scnOmW7ky4rBZpnZQz8AUCaxsPXQAKCRC4rBZpnZQz
-8O/OAP9jqTPpVgKXQcioMC44m9WdQwD3VFTyS5ZqYdBR7d44eAEAyWyhBt46PzXk
-VQQ4vWtqLa8vKgwSUuaBBl437Ji5GQ4=
-=Ws+j
+iHUEARYKAB0WIQQOT2lBK8scnOmW7ky4rBZpnZQz8AUCaxsZ8gAKCRC4rBZpnZQz
+8O1KAP0by6gewL0Ar2UT5pOZJRHPmiCYem/B5+xlZTIvnSx9UwEA3PLXW3cqr5DM
+97bRTsuUkO3/mPxN3FMonApBxGPKowU=
+=9SNE
 -----END PGP SIGNATURE-----

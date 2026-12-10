@@ -46,3 +46,27 @@ Description: Batcave - desktop firewall for nftables
  Per-application filtering is not available on Linux (nftables cannot see which
  program sent a packet).
 
+Package: batcave
+Version: 0.2.0-1
+Architecture: amd64
+Maintainer: Özer Işıkhan
+Installed-Size: 200772
+Depends: pkexec, nftables, libc6 (>= 2.36), libglib2.0-0t64, libdbus-1-3, libfontconfig1, libfreetype6, libxkbcommon0, libxkbcommon-x11-0, libegl1, libgl1, libopengl0, libx11-6, libx11-xcb1, libxcb1, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-shape0, libxcb-xfixes0, libxcb-xkb1, libxcb-shm0, libxcb-sync1, libxcb-render0, libxcb-util1, libxcb-glx0, libwayland-client0, libwayland-cursor0, libwayland-egl1
+Recommends: systemd
+Filename: pool/main/b/batcave/batcave_0.2.0-1_amd64.deb
+Size: 56668212
+MD5sum: 546cf4689ac0338d4977e7bfe2b56b28
+SHA1: 91ff630fdb74a37dec97c0ad17a2291ae9d33b30
+SHA256: 6a5d919790fdf4ccbe11476846cdf595768137150719a58c59581bcaa8730b37
+Section: net
+Priority: optional
+Homepage: https://github.com/sylonx/batcave
+Description: Batcave - desktop firewall for nftables
+ Graphical firewall manager with a dark Qt interface. Rules are kept only in
+ the separate "inet batcave" nftables table; existing system rules (iptables-nft,
+ Docker, firewalld) are shown read-only and never modified. Privileged work runs
+ through a whitelisted helper started with pkexec (polkit).
+ .
+ Per-application filtering is not available on Linux (nftables cannot see which
+ program sent a packet).
+
