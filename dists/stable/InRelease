@@ -5,17 +5,17 @@ Origin: Batcave
 Label: Batcave
 Suite: stable
 Codename: stable
-Date: Thu, 10 Dec 2026 16:23:26 UTC
+Date: Thu, 10 Dec 2026 20:45:17 UTC
 Architectures: amd64
 Components: main
 Description: Batcave firewall paket deposu
 SHA256:
- 636fec0dd239c869098dc6d199d67646756442a40a25396e055eead3147bd300             1364 main/binary-amd64/Packages
- ecc461b8824a12b7b20502b14c7f4c9e6c03346a4e34f090e7099ce6ddd1b568              813 main/binary-amd64/Packages.gz
+ 8d2953fda679da24a3deb446d52d8c28277b6c6260849e4150e5bbdcfa348deb             2728 main/binary-amd64/Packages
+ 0a6c2dc9680487787e24ba17424294924b3382a3ec09c55a667dbcaa5eb6befd              943 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQQOT2lBK8scnOmW7ky4rBZpnZQz8AUCaxrR/gAKCRC4rBZpnZQz
-8L0XAQCFgIV8Gd1j3U2H01Y9C39TtZU0RigyILBGBt6Yy9AhWwEA1YM1Z/OerwLb
-b5DiMkeRu8c4s5rDHpRDD+beQhVvYAI=
-=gLKR
+iHUEARYKAB0WIQQOT2lBK8scnOmW7ky4rBZpnZQz8AUCaxsPXQAKCRC4rBZpnZQz
+8O/OAP9jqTPpVgKXQcioMC44m9WdQwD3VFTyS5ZqYdBR7d44eAEAyWyhBt46PzXk
+VQQ4vWtqLa8vKgwSUuaBBl437Ji5GQ4=
+=Ws+j
 -----END PGP SIGNATURE-----
