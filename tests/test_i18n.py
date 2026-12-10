@@ -205,6 +205,7 @@ def test_english_window_shows_no_turkish_text(platform: str) -> None:
         print("\\n".join(t for t in texts if t))
     """)
     env = {**os.environ, "BATCAVE_LANG": "en", "QT_QPA_PLATFORM": "offscreen",
+           "PYTHONIOENCODING": "utf-8",
            "PYTHONPATH": os.pathsep.join([str(SRC.parent), os.environ.get("PYTHONPATH", "")])}
     out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
                          encoding="utf-8", env=env, timeout=120, check=False)
