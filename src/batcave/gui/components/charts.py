@@ -16,7 +16,7 @@ import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont
-from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from batcave.gui.components.cards import Card
 from batcave.gui.components.inputs import Dropdown
@@ -141,7 +141,8 @@ class TrafficChart(Card):
         self._window = 60
 
         self.range_select = Dropdown(list(WINDOWS))
-        self.range_select.setFixedWidth(150)
+        # Genişlik metinden: sabit piksel Windows fontunda (Segoe UI) metni kesiyordu.
+        self.range_select.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.range_select.currentTextChanged.connect(self._on_window)
         self.header.addWidget(self.range_select)
 

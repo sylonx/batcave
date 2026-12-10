@@ -57,11 +57,28 @@ def _clipped(page: QWidget) -> list[str]:
                 problems.append(f"buton kesik: {w.text()!r} {w.width()}<{w.sizeHint().width()}")
         elif isinstance(w, QComboBox):
             if w.width() + 4 < w.sizeHint().width():
-                problems.append(f"liste kesik: {w.currentText()!r}")
+                problems.append(
+                    f"liste kesik: {w.currentText()!r} {w.width()}<{w.sizeHint().width()}")
         elif isinstance(w, QLabel) and w.text() and not w.wordWrap() and w.pixmap().isNull():
             if w.width() + 1 < w.sizeHint().width():
                 problems.append(f"metin kesik: {w.text()[:40]!r}")
     return problems
+
+
+def _overflow_culprits(page: QWidget, limit: int) -> str:
+    """Taşmaya yol açan en derin görünür bileşenler (CI'da farklı fontla hata ayıklamak için)."""
+    found = []
+    for w in page.findChildren(QWidget):
+        if not w.isVisible() or _inside_view(w):
+            continue
+        right = w.mapTo(page, w.rect().topRight()).x()
+        deeper = any(c.isVisible() and c.mapTo(page, c.rect().topRight()).x() > limit
+                     for c in w.findChildren(QWidget))
+        if right > limit and not deeper:
+            text = getattr(w, "text", lambda: "")() if hasattr(w, "text") else ""
+            found.append(f"{type(w).__name__}({str(text)[:25]!r}) sağ={right} "
+                         f"min={w.minimumSizeHint().width()}/{w.minimumWidth()}")
+    return "; ".join(found[:4])
 
 
 @pytest.mark.parametrize(("width", "height"), SIZES)
@@ -77,7 +94,9 @@ def test_pages_fit_without_clipping(window: MainWindow, qtbot: Any, width: int,
         scroll = page.parentWidget().parentWidget()
         assert isinstance(scroll, QScrollArea)
         if scroll.horizontalScrollBar().isVisible():
-            failures.append(f"{item.key}: yatay taşma")
+            limit = scroll.viewport().width()
+            failures.append(f"{item.key}: yatay taşma (görünüm {limit}, sayfa "
+                            f"{page.minimumSizeHint().width()}) {_overflow_culprits(page, limit)}")
         failures += [f"{item.key}: {p}" for p in _clipped(page)]
         failures += [f"{item.key}/header: {p}" for p in _clipped(window.header)]
     assert failures == []
