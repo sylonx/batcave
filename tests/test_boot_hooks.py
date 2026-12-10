@@ -191,6 +191,12 @@ class ComError(Exception):
     pass
 
 
+def _com_error(scode: int) -> ComError:
+    """pywin32'nin geç bağlı (IDispatch) çağrılarda attığı biçim: dış kod DISP_E_EXCEPTION,
+    asıl HRESULT excepinfo[5] içinde (gerçek Windows'ta görüldü)."""
+    return ComError(-2147352567, "Özel durum oluştu.", (0, None, None, None, 0, scode), None)
+
+
 class FakeFolder:
     def __init__(self) -> None:
         self.tasks: dict[str, Any] = {}
@@ -201,12 +207,12 @@ class FakeFolder:
 
     def GetTask(self, name: str) -> Any:  # noqa: N802
         if name not in self.tasks:
-            raise ComError(-2147024894, "bulunamadı")
+            raise _com_error(-2147024894)
         return self.tasks[name]
 
     def DeleteTask(self, name: str, flags: int) -> None:  # noqa: N802
         if name not in self.tasks:
-            raise ComError(-2147024894, "bulunamadı")
+            raise _com_error(-2147024894)
         del self.tasks[name]
 
 
@@ -228,7 +234,7 @@ class FakeScheduler:
 
     def GetFolder(self, path: str) -> Any:  # noqa: N802
         if self.denied and path != "\\":
-            raise ComError(-2147024891, "erişim engellendi")
+            raise _com_error(-2147024891)
         if path == "\\":
             sched = self
 
@@ -238,7 +244,7 @@ class FakeScheduler:
                     return sched.folders[p]
             return Root()
         if path not in self.folders:
-            raise ComError(-2147024894, "bulunamadı")
+            raise _com_error(-2147024894)
         return self.folders[path]
 
     def NewTask(self, flags: int) -> Any:  # noqa: N802
@@ -280,3 +286,41 @@ def test_task_install_status_uninstall() -> None:
     assert windows_task.is_installed(sched) is False
     assert windows_task.uninstall(sched) is False
     assert windows_task.is_installed(FakeScheduler(denied=True)) is None
+
+
+def test_not_found_recognises_both_com_error_shapes() -> None:
+    from batcave.backends import windows_task as t
+
+    assert t._not_found(_com_error(-2147024894))           # pywin32 IDispatch biçimi
+    assert t._not_found(_com_error(-2147024893))
+    assert t._not_found(ComError(-2147024894, "doğrudan"))  # HRESULT ilk argümanda
+    assert not t._not_found(_com_error(-2147024891))       # erişim engellendi
+    assert not t._not_found(ComError("metin"))
+    assert not t._not_found(ComError(-2147352567, "x", None, None))
+
+
+def test_windows_boot_hook_failure_is_reported_not_raised(monkeypatch: Any) -> None:
+    """Gerçek Windows hatası: görev klasörü yokken COM hatası tüm 'kural ekle' işlemini
+    başarısız gösteriyordu, oysa kural eklenmişti. Artık yalnızca açılış adımı başarısız."""
+    from batcave import helper
+    from batcave.backends import windows_task as t
+
+    def boom(*_: Any) -> None:
+        raise _com_error(-2147024891)
+
+    monkeypatch.setattr(t, "scheduler_session", lambda: FakeScheduler())
+    monkeypatch.setattr(t, "powershell_path", lambda: "C:\\\\ps.exe")
+    monkeypatch.setattr(t, "install", boom)
+    res = helper._windows_boot_hook()
+    assert res["boot_hook"] == "failed" and "-2147024891" in res["boot_hook_error"]
+
+
+def test_windows_boot_hook_creates_missing_task_folder(monkeypatch: Any) -> None:
+    from batcave import helper
+    from batcave.backends import windows_task as t
+
+    sched = FakeScheduler()
+    monkeypatch.setattr(t, "scheduler_session", lambda: sched)
+    monkeypatch.setattr(t, "powershell_path", lambda: "C:\\\\ps.exe")
+    assert helper._windows_boot_hook() == {"boot_hook": "installed"}
+    assert t.TASK_NAME in sched.folders[t.TASK_FOLDER].tasks

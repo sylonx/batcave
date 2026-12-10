@@ -247,13 +247,14 @@ def _op_linux_uninstall_boot_hook(params: dict[str, Any]) -> dict[str, Any]:
 # ---- Windows (COM) -------------------------------------------------------------------
 
 
-def _windows_boot_hook() -> dict[str, Any]:  # pragma: no cover - Windows
+def _windows_boot_hook() -> dict[str, Any]:
     from batcave.backends import windows_task as t
 
     try:
         t.install(t.scheduler_session(), t.powershell_path())
-    except (BatcaveError, OSError) as exc:
-        # Kural eklendi; yalnızca açılış görevi kurulamadı. Arayüz kullanıcıyı uyarır.
+    except Exception as exc:  # noqa: BLE001 - yutulmaz: yanıtta raporlanır
+        # Kural zaten eklendi; yalnızca açılış görevi kurulamadı (COM hataları da dahil).
+        # İşlemin tamamını başarısız saymak, firewall'da olan kuralı arayüzde kaybettirir.
         return {"boot_hook": "failed", "boot_hook_error": str(exc)}
     return {"boot_hook": "installed"}
 

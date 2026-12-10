@@ -7,7 +7,7 @@ Batcave **yalnızca kendi oluşturduğu kuralları** değiştirir. Sistemde var 
 (Windows'un kendi kuralları, iptables-nft, Docker, firewalld) salt-okunur gösterilir; silinmez,
 sıfırlanmaz. Firewall'u kapatma veya tüm trafiği açma işlemi yoktur.
 
-Sürüm 0.2.0 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
+Sürüm 0.2.1 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
 https://github.com/sylonx/batcave
 
 ---

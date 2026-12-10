@@ -65,9 +65,19 @@ def powershell_path(system_dir: Callable[[], str] | None = None) -> str:
     return f"{base}\\WindowsPowerShell\\v1.0\\powershell.exe"
 
 
+def _hresults(exc: Exception) -> list[int]:
+    """COM hatasındaki HRESULT'lar. pywin32 geç bağlı çağrılarda dış kodu
+    DISP_E_EXCEPTION (-2147352567) yapar; asıl kod ``excepinfo[5]`` (scode) içindedir."""
+    args = exc.args
+    codes = [args[0]] if args and isinstance(args[0], int) else []
+    if len(args) > 2 and isinstance(args[2], tuple) and len(args[2]) > 5 \
+            and isinstance(args[2][5], int):
+        codes.append(args[2][5])
+    return codes
+
+
 def _not_found(exc: Exception) -> bool:
-    code = exc.args[0] if exc.args and isinstance(exc.args[0], int) else None
-    return code in HRESULT_NOT_FOUND
+    return any(code in HRESULT_NOT_FOUND for code in _hresults(exc))
 
 
 def _folder(scheduler: Scheduler, create: bool) -> Any | None:
