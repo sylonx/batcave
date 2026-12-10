@@ -26,7 +26,10 @@ from batcave.gui.themes import PALETTE, SPACING, TYPE
 from batcave.i18n import tr
 
 HISTORY_SECONDS = 300
-WINDOWS = {tr("Son 1 dakika"): 60, tr("Son 5 dakika"): 300}
+WINDOWS = {tr("Son 1 dakika"): 60, tr("Son 5 dakika"): 300, tr("Son 15 dakika"): 900,
+           tr("Son 30 dakika"): 1800, tr("Son 1 saat"): 3600}
+#: Ayarlar > Ağ izleme > Grafik geçmişi seçenekleri (saniye).
+HISTORY_CHOICES = (300, 900, 1800, 3600)
 
 
 class TrafficSampler(QObject):
@@ -35,11 +38,11 @@ class TrafficSampler(QObject):
     sampled = Signal(float, float)  # upload B/s, download B/s
 
     def __init__(self, source: Any, interval_ms: int = 1000,
-                 parent: QObject | None = None) -> None:
+                 parent: QObject | None = None, history: int = HISTORY_SECONDS) -> None:
         super().__init__(parent)
         self._source = source
-        self.up = np.zeros(HISTORY_SECONDS, dtype=float)
-        self.down = np.zeros(HISTORY_SECONDS, dtype=float)
+        self.up = np.zeros(history, dtype=float)
+        self.down = np.zeros(history, dtype=float)
         self.samples = 0
         self.total_up = 0
         self.total_down = 0
@@ -64,6 +67,22 @@ class TrafficSampler(QObject):
         if self.running:
             self._last = source.read()
         self.sampled.emit(0.0, 0.0)
+
+    @property
+    def history(self) -> int:
+        return len(self.up)
+
+    def set_history(self, seconds: int) -> None:
+        """Tutulan geçmiş uzunluğunu değiştirir; en yeni örnekler korunur."""
+        seconds = max(60, int(seconds))
+        if seconds == self.history:
+            return
+        for name in ("up", "down"):
+            old = getattr(self, name)
+            new = np.zeros(seconds, dtype=float)
+            keep = min(seconds, len(old))
+            new[-keep:] = old[-keep:]
+            setattr(self, name, new)
 
     @property
     def running(self) -> bool:
@@ -141,7 +160,7 @@ class TrafficChart(Card):
         self.sampler = sampler
         self._window = 60
 
-        self.range_select = Dropdown(list(WINDOWS))
+        self.range_select = Dropdown(self._window_labels())
         # Genişlik metinden: sabit piksel Windows fontunda (Segoe UI) metni kesiyordu.
         self.range_select.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.range_select.currentTextChanged.connect(self._on_window)
@@ -200,8 +219,25 @@ class TrafficChart(Card):
         row.addLayout(box)
         return value
 
+    def _window_labels(self) -> list[str]:
+        return [label for label, sec in WINDOWS.items() if sec <= self.sampler.history]
+
+    def set_history(self, seconds: int) -> None:
+        """Geçmiş süresini değiştirir; seçilebilir zaman pencereleri buna göre güncellenir."""
+        self.sampler.set_history(seconds)
+        current = self.range_select.currentText()
+        labels = self._window_labels()
+        self.range_select.blockSignals(True)
+        self.range_select.clear()
+        self.range_select.addItems(labels)
+        self.range_select.setCurrentText(current if current in labels else labels[-1])
+        self.range_select.blockSignals(False)
+        self._on_window(self.range_select.currentText())
+
     def _on_window(self, text: str) -> None:
-        self._window = WINDOWS[text]
+        if text not in WINDOWS:
+            return
+        self._window = min(WINDOWS[text], self.sampler.history)
         self._redraw(float(self.sampler.up[-1]), float(self.sampler.down[-1]))
 
     def _redraw(self, up: float, down: float) -> None:

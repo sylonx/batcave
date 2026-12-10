@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from batcave.gui.motion import animations_enabled
 from batcave.gui.themes import MOTION
 
 
@@ -42,7 +43,7 @@ class ContentArea(QStackedWidget):
         if index == self.currentIndex():
             return
         self.setCurrentIndex(index)
-        if not animate:
+        if not animate or not animations_enabled():
             return
         target = self.currentWidget()
         if target is None:

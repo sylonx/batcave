@@ -238,6 +238,8 @@ class SystemInfoCard(Card):
 class DashboardPage(Page):
     navigate_requested = Signal(str)
     firewall_status_changed = Signal(object)
+    #: Bugün engellenen sayısı arttı (artış miktarı); ilk okumada yayılmaz.
+    blocked_increased = Signal(int)
 
     def __init__(self, manager: FirewallManager,
                  provider: DashboardProvider | None = None,
@@ -248,6 +250,7 @@ class DashboardPage(Page):
         self._events = events
         self._tasks: list[Task] = []
         self._loaded_once = False
+        self._last_blocked: int | None = None
         live = isinstance(self._provider, LiveDashboardProvider)
 
         self.status_card = FirewallStatusCard()
@@ -415,6 +418,10 @@ class DashboardPage(Page):
         self._bg(load, self._on_counters, lambda e: None)
 
     def _on_counters(self, c: Counters) -> None:
+        if c.blocked_today is not None:
+            previous, self._last_blocked = self._last_blocked, c.blocked_today
+            if previous is not None and c.blocked_today > previous:
+                self.blocked_increased.emit(c.blocked_today - previous)
         self.active_card.set_value(format_count(c.active_connections),
                                    caption=tr("Kurulmuş TCP bağlantıları")
                                    if c.active_connections is not None else tr("Okunamadı"))

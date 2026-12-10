@@ -11,6 +11,7 @@ from batcave.gui.data.events import EventsProvider, LogManagerEventsProvider
 from batcave.gui.data.monitor import MonitorProvider, PsutilMonitorProvider
 from batcave.gui.data.rules import ManagerRulesProvider, RulesProvider
 from batcave.gui.data.settings import ManagerSettingsProvider, SettingsProvider
+from batcave.services.autostart import Autostart
 from batcave.services.connection_log import ConnectionLogImporter
 from batcave.services.firewall_manager import FirewallManager
 from batcave.services.log_manager import LogManager
@@ -30,7 +31,8 @@ class PageProviders:
     @classmethod
     def live(cls, manager: FirewallManager, settings: SettingsManager | None = None,
              log_manager: LogManager | None = None,
-             dashboard: DashboardProvider | None = None) -> PageProviders:
+             dashboard: DashboardProvider | None = None,
+             autostart: Autostart | None = None) -> PageProviders:
         """Gerçek veriler. Okumalar yetkisizdir; yazmalar mevcut servislerden gecer."""
         return cls(
             dashboard=dashboard or LiveDashboardProvider(manager),
@@ -42,5 +44,5 @@ class PageProviders:
                 connection_log=(ConnectionLogImporter(manager, log_manager)
                                 if log_manager is not None else None)),
             monitor=PsutilMonitorProvider(),
-            settings=ManagerSettingsProvider(settings),
+            settings=ManagerSettingsProvider(settings, autostart),
         )

@@ -12,7 +12,12 @@ from batcave.backends.factory import create_backend
 from batcave.core.errors import UnsupportedPlatformError
 from batcave.core.logging_setup import configure_logging
 from batcave.core.paths import default_paths
-from batcave.core.platform_info import PlatformInfo, detect_platform, require_supported
+from batcave.core.platform_info import (
+    OSFamily,
+    PlatformInfo,
+    detect_platform,
+    require_supported,
+)
 from batcave.core.privileges import PrivilegeLevel, current_privilege
 from batcave.i18n import tr
 from batcave.services.database_manager import (
@@ -139,13 +144,20 @@ def main(argv: list[str] | None = None) -> int:
     app.setWindowIcon(app_icon())
 
     from batcave.gui.data.providers import PageProviders
+    from batcave.services.autostart import for_platform
 
-    window = MainWindow(manager, providers=PageProviders.live(manager, settings, events))
+    autostart = for_platform(info.family is OSFamily.WINDOWS)
+    window = MainWindow(manager, providers=PageProviders.live(manager, settings, events,
+                                                              autostart=autostart))
+    # Tepsiye küçültme için: pencere gizlenince uygulama kapanmasın; gerçek kapanışta
+    # MainWindow uygulamayı kendisi sonlandırır.
+    app.setQuitOnLastWindowClosed(False)
+    window.quit_app_on_close = True
     if db_warning:
         from batcave.gui.themes import Status
 
         window.notifications.notify(tr("Veritabanı yenilendi"), db_warning, Status.WARNING)
-    window.show()
+    window.show_initial()
     code = app.exec()
     events.record(EventCategory.SYSTEM, tr("Uygulama kapandı"), action=tr("Kapatıldı"))
     return int(code)

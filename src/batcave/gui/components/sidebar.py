@@ -23,6 +23,7 @@ from batcave import __app_name__
 from batcave.gui.branding import logo_pixmap
 from batcave.gui.components.text import Text
 from batcave.gui.icons import icon
+from batcave.gui.motion import animations_enabled
 from batcave.gui.navigation import NAV_ITEMS, NavItem
 from batcave.gui.themes import MOTION, SIZES, SPACING
 from batcave.i18n import tr
@@ -159,7 +160,7 @@ class Sidebar(QFrame):
             w.setVisible(not collapsed)
         self._update_toggle()
         target = SIZES.sidebar_collapsed if collapsed else SIZES.sidebar_width
-        if animate:
+        if animate and animations_enabled():
             self._anim.stop()
             self._anim.setStartValue(self.width())
             self._anim.setEndValue(target)

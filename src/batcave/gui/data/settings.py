@@ -7,12 +7,16 @@ sonraki surumlerde etkinlesecegi açıkça belirtilerek devre dışı gösterili
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from typing import Protocol
 
 from batcave.i18n import tr
+from batcave.services.autostart import Autostart
 from batcave.services.settings_manager import Settings, SettingsManager
+
+log = logging.getLogger(__name__)
 
 
 class SettingKind(StrEnum):
@@ -62,8 +66,6 @@ class SettingDef:
     extra: dict[str, str] = field(default_factory=dict)
 
 
-_SOON = tr("Sonraki sürümde")
-
 SETTINGS = [
     # Genel
     SettingDef("language", "general", tr("Arayüz dili"), tr("Uygulamada kullanılan dil."),
@@ -71,27 +73,30 @@ SETTINGS = [
                note=tr("Yeniden başlatınca uygulanır")),
     SettingDef("minimize_to_tray", "general", tr("Kapatınca sistem tepsisine küçült"),
                tr("Pencere kapatıldığında uygulama arka planda çalışmaya devam eder."),
-               SettingKind.TOGGLE, False, editable=False, note=_SOON),
+               SettingKind.TOGGLE, False,
+               note=tr("Sistem tepsisi olan masaüstlerinde")),
     # Gorunum
     SettingDef("theme", "appearance", tr("Tema"), tr("Batcave koyu tema için tasarlandı."),
                SettingKind.CHOICE, "dark", (("dark", tr("Koyu")),), editable=False,
                note=tr("Yalnızca koyu tema")),
     SettingDef("animations", "appearance", tr("Animasyonlar"),
                tr("Sayfa geçişleri ve bildirimlerde kısa animasyonlar."),
-               SettingKind.TOGGLE, True, editable=False, note=_SOON),
+               SettingKind.TOGGLE, True),
     SettingDef("sidebar_collapsed", "appearance", tr("Kenar çubuğunu dar başlat"),
                tr("Uygulama açıldığında menü yalnızca ikonlarla gösterilir."),
-               SettingKind.TOGGLE, False, editable=False, note=_SOON),
+               SettingKind.TOGGLE, False, note=tr("Yeniden başlatınca uygulanır")),
     # Bildirimler
     SettingDef("notify_blocked", "notifications", tr("Engellenen bağlantılar"),
-               tr("Bir bağlantı engellendiğinde bildirim göster."),
-               SettingKind.TOGGLE, True, editable=False, note=_SOON),
+               tr("Bağlantı günlüğünden yeni engellenen bağlantılar geldiğinde bildirim "
+                  "göster."),
+               SettingKind.TOGGLE, True),
     SettingDef("notify_rule_change", "notifications", tr("Kural değişiklikleri"),
-               tr("Kural eklendiğinde, silindiğinde veya değiştiğinde bildirim göster."),
-               SettingKind.TOGGLE, True, editable=False, note=_SOON),
+               tr("Kural eklendiğinde, silindiğinde veya değiştiğinde bildirim göster. "
+                  "Hatalar her zaman gösterilir."),
+               SettingKind.TOGGLE, True),
     SettingDef("desktop_notifications", "notifications", tr("Masaüstü bildirimleri"),
                tr("Uygulama arka plandayken işletim sistemi bildirimleri."),
-               SettingKind.TOGGLE, False, editable=False, note=_SOON),
+               SettingKind.TOGGLE, False, note=tr("Sistem tepsisi olan masaüstlerinde")),
     # Ag izleme
     SettingDef("refresh_interval_ms", "monitoring", tr("Yenileme sıklığı"),
                tr("Aktif bağlantılar ve sayaçlar bu aralıkla yenilenir (500 - 60000 ms)."),
@@ -99,8 +104,10 @@ SETTINGS = [
                suffix=" ms"),
     SettingDef("history_window", "monitoring", tr("Grafik geçmişi"),
                tr("Trafik grafiğinde tutulan süre."),
-               SettingKind.CHOICE, "300", (("300", tr("5 dakika")),), editable=False,
-               note=_SOON),
+               SettingKind.CHOICE, "300",
+               (("300", tr("5 dakika")), ("900", tr("15 dakika")), ("1800", tr("30 dakika")),
+                ("3600", tr("1 saat"))),
+               note=tr("Grafik görünürken kaydedilir")),
     # Kayitlar
     SettingDef("log_retention_days", "logging", tr("Kayıt saklama süresi"),
                tr("Bu süreden eski olaylar otomatik silinir."),
@@ -115,11 +122,13 @@ SETTINGS = [
                SettingKind.TOGGLE, True, editable=False, note=tr("Her zaman açık")),
     # Baslangic
     SettingDef("start_on_login", "startup", tr("Oturum açılınca başlat"),
-               tr("Bilgisayar açıldığında Batcave'i otomatik başlat."),
-               SettingKind.TOGGLE, False, editable=False, note=_SOON),
+               tr("Oturum açtığınızda Batcave'i otomatik başlat. Yalnızca kendi "
+                  "kullanıcınız için; yönetici izni gerekmez."),
+               SettingKind.TOGGLE, False),
     SettingDef("start_minimized", "startup", tr("Küçültülmüş başlat"),
-               tr("Uygulama pencere göstermeden başlar."),
-               SettingKind.TOGGLE, False, editable=False, note=_SOON),
+               tr("Uygulama pencere göstermeden başlar: tepsiye küçültme açıksa sistem "
+                  "tepsisinde, değilse görev çubuğunda simge durumunda."),
+               SettingKind.TOGGLE, False),
 ]
 
 
@@ -140,9 +149,11 @@ _MANAGED_KEYS = {f.name for f in fields(Settings)}
 class ManagerSettingsProvider:
     """``SettingsManager`` ile kalıcı; ``None`` ise yalnızca bellekte (test/demo)."""
 
-    def __init__(self, manager: SettingsManager | None = None) -> None:
+    def __init__(self, manager: SettingsManager | None = None,
+                 autostart: Autostart | None = None) -> None:
         self._manager = manager
         self._memory = Settings()
+        self._autostart = autostart
         self.location = str(manager.path) if manager else tr("Bellekte (kaydedilmez)")
 
     def _settings(self) -> Settings:
@@ -153,6 +164,12 @@ class ManagerSettingsProvider:
         s = self._settings()
         for key in _MANAGED_KEYS:
             values[key] = getattr(s, key)
+        if self._autostart is not None:
+            # Gerçek durum gösterilir (kullanıcı kaydı elle silmiş olabilir).
+            try:
+                values["start_on_login"] = self._autostart.is_enabled()
+            except OSError as exc:
+                log.warning("Oturumda başlatma durumu okunamadı: %s", exc)
         return values
 
     def save(self, values: dict[str, object]) -> None:
@@ -163,6 +180,11 @@ class ManagerSettingsProvider:
             if d.editable and d.key in _MANAGED_KEYS and d.key in values:
                 setattr(candidate, d.key, values[d.key])
         candidate.validate()  # gecersizse ValueError: sessizce yutulmaz
+        autostart_changed = False
+        if self._autostart is not None:
+            if self._autostart.is_enabled() != candidate.start_on_login:
+                self._autostart.set_enabled(candidate.start_on_login)  # OSError: kaydedilmez
+                autostart_changed = True
         if self._manager:
             previous = self._manager.settings
             self._manager.settings = candidate
@@ -170,6 +192,8 @@ class ManagerSettingsProvider:
                 self._manager.save()
             except Exception:
                 self._manager.settings = previous
+                if autostart_changed and self._autostart is not None:
+                    self._autostart.set_enabled(not candidate.start_on_login)  # geri al
                 raise
         else:
             self._memory = candidate

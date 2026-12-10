@@ -14,8 +14,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication, QKeySequence, QResizeEvent, QShortcut
+from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeySequence, QResizeEvent, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QVBoxLayout, QWidget
 
 from batcave import __app_name__, __version__
@@ -23,11 +23,16 @@ from batcave.core.privileges import PrivilegeLevel
 from batcave.gui.branding import app_icon
 from batcave.gui.components.content import ContentArea
 from batcave.gui.components.header import Header
-from batcave.gui.components.notifications import NotificationCenter, ToastManager
+from batcave.gui.components.notifications import (
+    Notification,
+    NotificationCenter,
+    ToastManager,
+)
 from batcave.gui.components.sidebar import Sidebar
 from batcave.gui.data.dashboard import DashboardProvider
 from batcave.gui.data.providers import PageProviders
 from batcave.gui.data.rules import BootHookProvider
+from batcave.gui.motion import set_animations_enabled
 from batcave.gui.navigation import NAV_ITEMS, index_of
 from batcave.gui.pages.about import AboutPage
 from batcave.gui.pages.applications import ApplicationsPage
@@ -39,6 +44,7 @@ from batcave.gui.pages.firewall_rules import FirewallRulesPage
 from batcave.gui.pages.monitor import MonitorPage
 from batcave.gui.pages.settings import SettingsPage
 from batcave.gui.themes import SIZES, Status
+from batcave.gui.tray import TrayIcon
 from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule, FirewallStatus
 from batcave.services.firewall_manager import FirewallManager
@@ -59,6 +65,12 @@ class MainWindow(QMainWindow):
                  providers: PageProviders | None = None) -> None:
         super().__init__()
         self._firewall_active: bool | None = None
+        self._prefs: dict[str, object] = {}
+        self._quitting = False
+        self._tray_hint_shown = False
+        #: Gerçek uygulamada True: pencere gerçekten kapanınca uygulama çıkar (tepsi
+        #: kullanıldığı için QApplication.quitOnLastWindowClosed kapalıdır).
+        self.quit_app_on_close = False
         self._manager = manager
         if providers is None:
             providers = PageProviders.live(manager, dashboard=dashboard_provider)
@@ -124,9 +136,10 @@ class MainWindow(QMainWindow):
         self.header.about_requested.connect(lambda: self.navigate("about"))
         self.dashboard.navigate_requested.connect(self.navigate)
         self.dashboard.firewall_status_changed.connect(self._on_firewall_status)
-        for page in (self.rules_page, self.applications_page, self.events_page,
-                     self.settings_page):
+        for page in (self.events_page, self.settings_page):
             page.notify.connect(self._notify)
+        for page in (self.rules_page, self.applications_page):
+            page.notify.connect(self._notify_rule_change)
         self.connections_page.create_rule_requested.connect(self._create_rule_from)
         self.settings_page.saved.connect(self._on_settings_saved)
         self.dashboard.set_refresh_interval(interval)
@@ -136,8 +149,14 @@ class MainWindow(QMainWindow):
         self._auto_collapsed = False
         self._user_collapsed = False
         self._setting_auto = False
+        self.tray = TrayIcon(self)
+        self.tray.show_requested.connect(self.restore_from_tray)
+        self.tray.quit_requested.connect(self.quit_app)
+        self.notifications.posted.connect(self._on_notification_posted)
+        self.dashboard.blocked_increased.connect(self._on_blocked_increased)
         self._install_shortcuts()
         self._init_status()
+        self.apply_preferences(self.settings_page.saved_values(), startup=True)
         self.sidebar.select(0)
 
     # ---- navigasyon -----------------------------------------------------------------
@@ -178,12 +197,96 @@ class MainWindow(QMainWindow):
         self.notifications.notify(title, message,
                                   status if isinstance(status, Status) else Status.INFO)
 
+    def _pref(self, key: str, default: bool) -> bool:
+        value = self._prefs.get(key, default)
+        return value if isinstance(value, bool) else default
+
+    def _notify_rule_change(self, title: str, message: str, status: object) -> None:
+        """Kural/uygulama erişimi sonuçları: başarı bildirimleri ayara bağlı, hatalar her zaman."""
+        level = status if isinstance(status, Status) else Status.INFO
+        quiet = level in (Status.SUCCESS, Status.INFO) and not self._pref(
+            "notify_rule_change", True)
+        self.notifications.notify(title, message, level, toast=not quiet)
+
+    def _on_blocked_increased(self, count: int) -> None:
+        if self._pref("notify_blocked", True):
+            self.notifications.notify(tr("Yeni engellenen bağlantılar"),
+                                      tr("Bugün {count} yeni bağlantı engellendi.", count=count),
+                                      Status.INFO)
+
+    def _on_notification_posted(self, n: Notification, toasted: bool) -> None:
+        if not toasted or not self._pref("desktop_notifications", False):
+            return
+        if self.isVisible() and not self.isMinimized() and self.isActiveWindow():
+            return  # pencere önde: toast yeterli
+        self.tray.message(n.title, n.message, n.status)
+
+    # ---- tercihler ----------------------------------------------------------------------
+    def apply_preferences(self, values: dict[str, object], startup: bool = False) -> None:
+        """Kaydedilmiş görünüm/bildirim/tepsi ayarlarını uygular."""
+        self._prefs = dict(values)
+        set_animations_enabled(self._pref("animations", True))
+        self.tray.set_visible(self._pref("minimize_to_tray", False)
+                              or self._pref("desktop_notifications", False))
+        history = values.get("history_window")
+        if isinstance(history, str) and history.isdigit():
+            self.dashboard.traffic_card.set_history(int(history))
+            self.monitor_page.chart.set_history(int(history))
+        if startup and self._pref("sidebar_collapsed", False):
+            self.sidebar.set_collapsed(True, animate=False)
+            self._user_collapsed = True
+
+    @property
+    def tray_active(self) -> bool:
+        return self._pref("minimize_to_tray", False) and self.tray.visible
+
+    def show_initial(self) -> None:
+        """Açılış: "Küçültülmüş başlat" açıksa tepsiye ya da görev çubuğuna."""
+        if not self._pref("start_minimized", False):
+            self.show()
+        elif self.tray_active:
+            self.tray.message(tr("Batcave çalışıyor"),
+                              tr("Pencereyi açmak için tepsi simgesine tıklayın."))
+        else:
+            self.showMinimized()
+
+    def restore_from_tray(self) -> None:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def quit_app(self) -> None:
+        self._quitting = True
+        self.close()
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        if not self._quitting and self.tray_active:
+            event.ignore()
+            self.hide()
+            if not self._tray_hint_shown:
+                self._tray_hint_shown = True
+                self.tray.message(tr("Batcave arka planda çalışıyor"),
+                                  tr("Çıkmak için tepsi simgesindeki menüden Çık'ı seçin."))
+            return
+        event.accept()
+        self.tray.set_visible(False)
+        if self.quit_app_on_close:
+            QCoreApplication.quit()
+
     def _create_rule_from(self, draft: FirewallRule) -> None:
         """Baglantidan kural taslagi: Rules sayfasinda formu acar (uygulamadan önce onay)."""
         self.navigate("rules")
         self.rules_page.open_add_dialog(draft)
 
     def _on_settings_saved(self, values: dict[str, object]) -> None:
+        self.apply_preferences(values)
+        wants_tray = self._pref("minimize_to_tray", False) or self._pref(
+            "desktop_notifications", False)
+        if wants_tray and not self.tray.available:
+            self.notifications.notify(
+                tr("Sistem tepsisi bulunamadı"),
+                tr("Bu masaüstünde sistem tepsisi yok; tepsiye küçültme ve masaüstü "
+                   "bildirimleri çalışmaz."), Status.WARNING)
         interval = values.get("refresh_interval_ms")
         if isinstance(interval, int):
             self.connections_page.set_interval(interval)
