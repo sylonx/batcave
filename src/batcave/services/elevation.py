@@ -181,6 +181,11 @@ class ElevationService:
             req_file = Path(tmp) / "request.json"
             resp_file = Path(tmp) / "response.json"
             req_file.write_text(request, encoding="utf-8")
+            # Yanıt dosyasını kullanıcı önceden oluşturur; yönetici yalnızca içeriğini yazar.
+            # Yönetici dosyayı kendisi oluşturursa sahibi "Administrators" olur ve Python 3.12.4+
+            # mkdtemp klasör ACL'si (yalnızca SYSTEM, Administrators, sahip) yüzünden yükseltilmemiş
+            # uygulama yanıtı okuyamaz: "Errno 13 Permission denied".
+            resp_file.write_bytes(b"")
             base = helper_base_command()
             # İstek dosyası kullanıcının klasöründe; yükseltilmiş süreç başlamadan önce başka
             # bir süreç değiştirebilir. Özet komut satırında taşınır (başlatıldıktan sonra
@@ -191,9 +196,13 @@ class ElevationService:
             exit_code = _shell_execute_runas(base[0], params)
             if exit_code != 0:
                 raise PrivilegeError(f"Yardımcı süreç hata kodu {exit_code}.")
-            if not resp_file.exists():
+            try:
+                response = resp_file.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise PrivilegeError(f"Yardımcı sürecin yanıtı okunamadı: {exc}") from exc
+            if not response:
                 raise PrivilegeError("Yardımcı süreç yanıt üretmedi.")
-            return _parse_response(resp_file.read_text(encoding="utf-8"))
+            return _parse_response(response)
 
 
 def _shell_execute_runas(executable: str, params: list[str]) -> int:  # pragma: no cover - Windows
