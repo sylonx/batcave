@@ -1,0 +1,16 @@
+name: Tanı (Windows kural ekleme)
+on:
+  push:
+    branches: [diag-win]
+jobs:
+  diag:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . pywin32
+      - run: python diag/win_block.py
+        env:
+          PYTHONIOENCODING: utf-8
