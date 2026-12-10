@@ -36,18 +36,20 @@ from batcave.gui.pages.common import Page
 from batcave.gui.text import search_key
 from batcave.gui.themes import SPACING, Status
 from batcave.gui.workers import Task, run_in_background
+from batcave.i18n import tr
 from batcave.models.connection import ip_sort_key
 from batcave.services.connection_log import ImportResult, LogSourceStatus
 
-COLUMNS = ("Zaman", "Kategori", "İşlem", "Kaynak IP", "Hedef IP", "Port", "Protokol",
-           "İlgili kural")
+COLUMNS = (tr("Zaman"), tr("Kategori"), tr("İşlem"), tr("Kaynak IP"), tr("Hedef IP"), tr("Port"),
+           tr("Protokol"), tr("İlgili kural"))
 _COL = {name: i for i, name in enumerate(COLUMNS)}
 KIND_STATUS = {EventKind.BLOCKED: Status.DANGER, EventKind.ALLOWED: Status.SUCCESS,
                EventKind.RULE_CHANGE: Status.ACCENT, EventKind.FIREWALL_STATUS: Status.WARNING,
                EventKind.APPLICATION: Status.INFO, EventKind.SYSTEM: Status.MUTED}
 _NO_PORT = 1 << 20
-RANGES = (("Son 1 saat", timedelta(hours=1)), ("Son 24 saat", timedelta(days=1)),
-          ("Son 7 gün", timedelta(days=7)), ("Tüm kayıtlar", None), ("Özel aralık", None))
+RANGES = ((tr("Son 1 saat"), timedelta(hours=1)), (tr("Son 24 saat"), timedelta(days=1)),
+          (tr("Son 7 gün"), timedelta(days=7)), (tr("Tüm kayıtlar"), None),
+          (tr("Özel aralık"), None))
 CUSTOM = len(RANGES) - 1
 
 
@@ -55,7 +57,7 @@ class EventsPage(Page):
     notify = Signal(str, str, object)
 
     def __init__(self, provider: EventsProvider) -> None:
-        super().__init__("Güvenlik Olayları")
+        super().__init__(tr("Güvenlik Olayları"))
         self._provider = provider
         self._events: list[SecurityEvent] = []
         self._task: Task | None = None
@@ -64,12 +66,12 @@ class EventsPage(Page):
         self.log_status: LogSourceStatus | None = None
 
         if provider.note:
-            self.body.addWidget(Banner("Kapsam", provider.note, Status.INFO))
+            self.body.addWidget(Banner(tr("Kapsam"), provider.note, Status.INFO))
         self._log = getattr(provider, "connection_log", None)
-        self.log_banner = Banner("Bağlantı günlüğü", "", Status.INFO)
-        self.import_button = Button("Günlüğü al", "secondary", "download")
+        self.log_banner = Banner(tr("Bağlantı günlüğü"), "", Status.INFO)
+        self.import_button = Button(tr("Günlüğü al"), "secondary", "download")
         self.import_button.clicked.connect(lambda: self.import_log(privileged=True))
-        self.enable_log_button = Button("Günlüğü aç...", "secondary", "scroll-text")
+        self.enable_log_button = Button(tr("Günlüğü aç..."), "secondary", "scroll-text")
         self.enable_log_button.clicked.connect(self._confirm_enable_log)
         self.log_banner.add_action(self.enable_log_button)
         self.log_banner.add_action(self.import_button)
@@ -77,12 +79,12 @@ class EventsPage(Page):
         self.body.addWidget(self.log_banner)
         if self._log is None:
             self.body.addWidget(Banner(
-                "Bağlantı olayları yok",
-                "Bu ortamda firewall bağlantı günlüğü okunamıyor; engellenen/izin verilen "
-                "bağlantılar listelenmez (simüle edilmez).", Status.WARNING))
+                tr("Bağlantı olayları yok"),
+                tr("Bu ortamda firewall bağlantı günlüğü okunamıyor; engellenen/izin verilen "
+                "bağlantılar listelenmez (simüle edilmez)."), Status.WARNING))
 
         bar = self.toolbar = Toolbar()
-        self.search = SearchBar("Olay, IP, port, protokol veya kural ara...")
+        self.search = SearchBar(tr("Olay, IP, port, protokol veya kural ara..."))
         self.search.textChanged.connect(self._fill)
         bar.add_left(self.search, 1)
         self.range = Dropdown([r[0] for r in RANGES])
@@ -99,15 +101,15 @@ class EventsPage(Page):
             d.setVisible(False)
             d.dateChanged.connect(self._fill)
             bar.add_filter(d)
-        self.refresh_button = IconButton("refresh-cw", "Olayları yenile (F5)")
+        self.refresh_button = IconButton("refresh-cw", tr("Olayları yenile (F5)"))
         self.refresh_button.clicked.connect(self.refresh)
         bar.add_right(self.refresh_button)
-        self.export_button = Button("Dışa aktar (CSV)", "secondary", "file-down")
+        self.export_button = Button(tr("Dışa aktar (CSV)"), "secondary", "file-down")
         self.export_button.clicked.connect(self._export_dialog)
         bar.add_right(self.export_button)
         self.body.addWidget(bar)
 
-        self.chips = ChipGroup(["Tümü", *[KIND_SHORT[k] for k in KIND_ORDER]])
+        self.chips = ChipGroup([tr("Tümü"), *[KIND_SHORT[k] for k in KIND_ORDER]])
         self.chips.changed.connect(self._fill)
         self.body.addWidget(self.chips)
 
@@ -117,12 +119,12 @@ class EventsPage(Page):
                                sort_column=0, descending=True)
         self.table.setMinimumHeight(360)
         self.table.itemSelectionChanged.connect(self._on_selection)
-        empty_msg = ("Seçilen aralıkta ve filtrelerde olay yok." if provider.connection_events
-                     else "Henüz kayıtlı olay yok.")
-        self.view = StatefulView(self.table, "Olay bulunamadı", empty_msg,
+        empty_msg = (tr("Seçilen aralıkta ve filtrelerde olay yok.") if provider.connection_events
+                     else tr("Henüz kayıtlı olay yok."))
+        self.view = StatefulView(self.table, tr("Olay bulunamadı"), empty_msg,
                                  on_retry=self.refresh)
         row.addWidget(self.view, 1)
-        self.details = DetailPanel("Olay ayrıntısı")
+        self.details = DetailPanel(tr("Olay ayrıntısı"))
         self.details.closed.connect(self.table.clearSelection)
         row.addWidget(self.details)
         self.body.addLayout(row, 1)
@@ -158,7 +160,7 @@ class EventsPage(Page):
         events, status, error = data
         self._show_log_status(status)
         if error:
-            self.notify.emit("Bağlantı günlüğü okunamadı", error, Status.WARNING)
+            self.notify.emit(tr("Bağlantı günlüğü okunamadı"), error, Status.WARNING)
         self._on_loaded(events)
 
     # ---- bağlantı günlüğü --------------------------------------------------------------
@@ -169,12 +171,12 @@ class EventsPage(Page):
             return
         warn = status.logging_enabled is False
         self.log_banner.set_content(
-            "Bağlantı günlüğü" + (" kapalı" if warn else ""), status.summary,
+            tr("Bağlantı günlüğü") + (tr(" kapalı") if warn else ""), status.summary,
             Status.WARNING if warn else Status.INFO)
         self.enable_log_button.setVisible(status.can_toggle and status.logging_enabled
                                           is not True)
-        self.import_button.setText("Günlüğü al (yetki istenir)" if status.needs_prompt
-                                   else "Günlüğü al")
+        self.import_button.setText(tr("Günlüğü al (yetki istenir)") if status.needs_prompt
+                                   else tr("Günlüğü al"))
         self.log_banner.setVisible(True)
 
     def import_log(self, privileged: bool = True) -> None:
@@ -186,16 +188,17 @@ class EventsPage(Page):
         def done(result: ImportResult) -> None:
             self.import_button.setEnabled(True)
             if result.note and not result.read:
-                self.notify.emit("Bağlantı günlüğü", result.note, Status.INFO)
+                self.notify.emit(tr("Bağlantı günlüğü"), result.note, Status.INFO)
             else:
-                self.notify.emit("Bağlantı günlüğü alındı",
-                                 f"{result.read} kayıt okundu, {result.added} yeni olay.",
+                self.notify.emit(tr("Bağlantı günlüğü alındı"),
+                                 tr("{read} kayıt okundu, {added} yeni olay.", read=result.read,
+                                    added=result.added),
                                  Status.SUCCESS)
             self.refresh()
 
         def fail(exc: Exception) -> None:
             self.import_button.setEnabled(True)
-            self.notify.emit("Bağlantı günlüğü okunamadı", str(exc), Status.DANGER)
+            self.notify.emit(tr("Bağlantı günlüğü okunamadı"), str(exc), Status.DANGER)
 
         self._log_task = run_in_background(lambda: log.import_new(privileged=privileged),
                                            done, fail)
@@ -205,10 +208,10 @@ class EventsPage(Page):
         if log is None:
             return
         confirm = ConfirmDialog(
-            "Windows Firewall günlüğü açılsın mı?",
-            "Engellenen bağlantılar tüm profillerde pfirewall.log dosyasına yazılacak.",
-            "Günlüğü aç",
-            details=("Bu, Windows Firewall'un günlük ayarını değiştirir (netsh advfirewall). "
+            tr("Windows Firewall günlüğü açılsın mı?"),
+            tr("Engellenen bağlantılar tüm profillerde pfirewall.log dosyasına yazılacak."),
+            tr("Günlüğü aç"),
+            details=tr("Bu, Windows Firewall'un günlük ayarını değiştirir (netsh advfirewall). "
                      "Firewall kuralları ve profilleri değişmez. Yönetici onayı (UAC) istenir. "
                      "İzin verilen bağlantıları da kaydetmek günlüğü hızla büyütebilir; "
                      "bu yüzden yalnızca engellenenler açılır."),
@@ -218,12 +221,12 @@ class EventsPage(Page):
             log.set_windows_logging(True, None)
 
         def done(_: object) -> None:
-            self.notify.emit("Windows Firewall günlüğü açıldı",
-                             "Engellenen bağlantılar kaydedilecek.", Status.SUCCESS)
+            self.notify.emit(tr("Windows Firewall günlüğü açıldı"),
+                             tr("Engellenen bağlantılar kaydedilecek."), Status.SUCCESS)
             self.refresh()
 
         def fail(exc: Exception) -> None:
-            self.notify.emit("Günlük açılamadı", str(exc), Status.DANGER)
+            self.notify.emit(tr("Günlük açılamadı"), str(exc), Status.DANGER)
 
         confirm.accepted.connect(lambda: setattr(
             self, "_log_task", run_in_background(work, done, fail)))
@@ -238,7 +241,7 @@ class EventsPage(Page):
 
     def _on_error(self, exc: Exception) -> None:
         self.refresh_button.setEnabled(True)
-        self.view.set_state(ViewState.ERROR, f"Olaylar okunamadı: {exc}")
+        self.view.set_state(ViewState.ERROR, tr("Olaylar okunamadı: {exc}", exc=exc))
 
     def _on_range(self, index: int) -> None:
         custom = index == CUSTOM
@@ -277,16 +280,16 @@ class EventsPage(Page):
         if not self._loaded:
             return
         ranged = self._in_range()
-        self.chips.set_label(0, f"Tümü  {len(ranged)}")
+        self.chips.set_label(0, tr("Tümü  {v0}", v0=len(ranged)))
         for i, k in enumerate(KIND_ORDER, start=1):
             self.chips.set_label(i, f"{KIND_SHORT[k]}  {sum(e.kind is k for e in ranged)}")
         events = self.visible_events()
         sort_values: dict[tuple[int, int], object] = {}
         for i, e in enumerate(events):
-            sort_values[(i, _COL["Zaman"])] = e.time.timestamp()
-            sort_values[(i, _COL["Kaynak IP"])] = ip_sort_key(e.source)
-            sort_values[(i, _COL["Hedef IP"])] = ip_sort_key(e.destination)
-            sort_values[(i, _COL["Port"])] = e.port if e.port is not None else _NO_PORT
+            sort_values[(i, _COL[tr("Zaman")])] = e.time.timestamp()
+            sort_values[(i, _COL[tr("Kaynak IP")])] = ip_sort_key(e.source)
+            sort_values[(i, _COL[tr("Hedef IP")])] = ip_sort_key(e.destination)
+            sort_values[(i, _COL[tr("Port")])] = e.port if e.port is not None else _NO_PORT
         self.table.set_rows(
             [[e.time.strftime("%d.%m.%Y %H:%M:%S"), KIND_SHORT[e.kind], e.action_text,
               e.source or "-", e.destination or "-", e.port_text or "-", e.protocol or "-",
@@ -299,7 +302,8 @@ class EventsPage(Page):
         )
         self.view.set_state(ViewState.CONTENT if events else ViewState.EMPTY)
         self.export_button.setEnabled(bool(events))
-        self.footer.setText(f"{len(events)} olay gösteriliyor  ·  toplam {len(self._events)}")
+        self.footer.setText(tr("{v0} olay gösteriliyor  ·  toplam {v1}", v0=len(events),
+                               v1=len(self._events)))
         if self.details.isVisible():
             self._on_selection()
 
@@ -313,20 +317,20 @@ class EventsPage(Page):
         if e is None:
             self.details.setVisible(False)
             return
-        rows = [("Zaman", e.time.strftime("%d.%m.%Y %H:%M:%S")),
-                ("Kategori", KIND_TR[e.kind]), ("İşlem", e.action_text)]
-        rows += [(k, v) for k, v in (("Kaynak IP", e.source), ("Hedef IP", e.destination),
-                                     ("Port", e.port_text), ("Protokol", e.protocol),
-                                     ("Süreç", e.process), ("İlgili kural", e.rule)) if v]
+        rows = [(tr("Zaman"), e.time.strftime("%d.%m.%Y %H:%M:%S")),
+                (tr("Kategori"), KIND_TR[e.kind]), (tr("İşlem"), e.action_text)]
+        rows += [(k, v) for k, v in ((tr("Kaynak IP"), e.source), (tr("Hedef IP"), e.destination),
+                                     (tr("Port"), e.port_text), (tr("Protokol"), e.protocol),
+                                     (tr("Süreç"), e.process), (tr("İlgili kural"), e.rule)) if v]
         self.details.show_item(e.title, rows,
-                               mono_keys=("Zaman", "Kaynak IP", "Hedef IP", "Port"),
+                               mono_keys=(tr("Zaman"), tr("Kaynak IP"), tr("Hedef IP"), tr("Port")),
                                subheading=e.detail)
 
     # ---- disa aktarma ------------------------------------------------------------------
     def _export_dialog(self) -> None:
         default = f"batcave-olaylar-{datetime.now():%Y%m%d-%H%M}.csv"
-        path, _ = QFileDialog.getSaveFileName(self, "Olayları dışa aktar",
-                                              str(Path.home() / default), "CSV (*.csv)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("Olayları dışa aktar"),
+                                              str(Path.home() / default), tr("CSV (*.csv)"))
         if path:
             self.export_to(Path(path))
 
@@ -335,7 +339,8 @@ class EventsPage(Page):
         try:
             n = export_csv(path, events)
         except OSError as exc:
-            self.notify.emit("Dışa aktarılamadı", str(exc), Status.DANGER)
+            self.notify.emit(tr("Dışa aktarılamadı"), str(exc), Status.DANGER)
             return -1
-        self.notify.emit("Olaylar dışa aktarıldı", f"{n} olay: {path}", Status.SUCCESS)
+        self.notify.emit(tr("Olaylar dışa aktarıldı"), tr("{n} olay: {path}", n=n, path=path),
+                         Status.SUCCESS)
         return n

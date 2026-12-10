@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
+from batcave.i18n import LANGUAGES, tr
+
 log = logging.getLogger(__name__)
 
 
@@ -22,15 +24,17 @@ class Settings:
 
     def validate(self) -> None:
         if self.theme not in {"dark"}:
-            raise ValueError(f"geçersiz tema: {self.theme}")
+            raise ValueError(tr("geçersiz tema: {theme}", theme=self.theme))
+        if self.language not in LANGUAGES:
+            raise ValueError(tr("desteklenmeyen dil: {language}", language=self.language))
         if not 500 <= self.refresh_interval_ms <= 60_000:
-            raise ValueError("refresh_interval_ms 500-60000 arasında olmalı")
+            raise ValueError(tr("refresh_interval_ms 500-60000 arasında olmalı"))
         if isinstance(self.log_retention_days, bool) or not isinstance(
                 self.log_retention_days, int) or not 1 <= self.log_retention_days <= 365:
-            raise ValueError("log_retention_days 1-365 arasında olmalı")
+            raise ValueError(tr("log_retention_days 1-365 arasında olmalı"))
         if self.confirm_critical_actions is not True:
             # Kritik islemlerde onay her zaman zorunlu (guvenlik ilkesi).
-            raise ValueError("confirm_critical_actions kapatılamaz")
+            raise ValueError(tr("confirm_critical_actions kapatılamaz"))
 
 
 class SettingsManager:
@@ -49,7 +53,7 @@ class SettingsManager:
         try:
             raw: Any = json.loads(self._path.read_text(encoding="utf-8"))
             if not isinstance(raw, dict):
-                raise ValueError("ayar dosyası bir nesne olmalı")
+                raise ValueError(tr("ayar dosyası bir nesne olmalı"))
             known = {f.name for f in fields(Settings)}
             candidate = Settings(**{k: v for k, v in raw.items() if k in known})
             candidate.validate()

@@ -7,7 +7,7 @@ Batcave **yalnızca kendi oluşturduğu kuralları** değiştirir. Sistemde var 
 (Windows'un kendi kuralları, iptables-nft, Docker, firewalld) salt-okunur gösterilir; silinmez,
 sıfırlanmaz. Firewall'u kapatma veya tüm trafiği açma işlemi yoktur.
 
-Sürüm 0.1.1 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
+Sürüm 0.2.0 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
 https://github.com/sylonx/batcave
 
 ---
@@ -125,7 +125,7 @@ Uygulama menüsünden "Batcave"i açın. Sol menü:
 | **Uygulama Denetimi** | Çalışan uygulamalar; Windows'ta uygulama bazlı izin ver/engelle |
 | **Güvenlik Olayları** | 6 kategori, arama, tarih aralığı, CSV dışa aktarma |
 | **Ağ İzleme** | Anlık indirme/yükleme hızı, toplamlar, ağ arayüzü seçimi, trafik geçmişi |
-| **Ayarlar** | Yenileme sıklığı, kayıt saklama süresi (1-365 gün), açılış servisi/görevi durumu ve kaldırma |
+| **Ayarlar** | Arayüz dili (Türkçe / English; yeniden başlatınca uygulanır), yenileme sıklığı, kayıt saklama süresi (1-365 gün), açılış servisi/görevi durumu ve kaldırma |
 | **Hakkında** | Sürüm, lisans, geliştirici |
 
 ### Kural ekleme
@@ -234,7 +234,6 @@ Kuralların tanınması:
 - Ayarlar sayfasındaki şu seçenekler henüz çalışmıyor ve arayüzde "yakında" diye işaretli:
   sistem tepsisine küçültme, animasyonlar, dar kenar çubuğu, bildirim ayarları, grafik geçmişi
   süresi, oturum açılınca başlatma, küçültülmüş başlatma.
-- İngilizce dil seçeneği henüz yok.
 
 ---
 

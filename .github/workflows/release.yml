@@ -66,6 +66,7 @@ jobs:
           test "$(stat -c '%U %a' /usr/libexec/batcave/batcave-helper)" = "root 755"
           test -z "$(find /opt/batcave /usr/libexec/batcave \( -perm -g+w -o -perm -o+w \) ! -type l)"
           batcave-cli --help
+          BATCAVE_LANG=en batcave-cli --help | grep -q 'Batcave backend tool'
           echo '{"version":1,"operation":"ping","params":{}}' | /usr/libexec/batcave/batcave-helper | grep '"ok": true'
           useradd -m deneme
           set +e

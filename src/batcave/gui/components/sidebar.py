@@ -25,6 +25,7 @@ from batcave.gui.components.text import Text
 from batcave.gui.icons import icon
 from batcave.gui.navigation import NAV_ITEMS, NavItem
 from batcave.gui.themes import MOTION, SIZES, SPACING
+from batcave.i18n import tr
 
 LOGO_SIZE = 28
 
@@ -37,7 +38,7 @@ class LogoMark(QWidget):
         width = int(size * 1.35)
         self.setFixedSize(width, size)
         self._logo = logo_pixmap(width)
-        self.setAccessibleName("Batcave logosu")
+        self.setAccessibleName(tr("Batcave logosu"))
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802
         p = QPainter(self)
@@ -93,14 +94,14 @@ class Sidebar(QFrame):
         names.setSpacing(0)
         self.app_name = Text(__app_name__, "section-title")
         self.app_name.setObjectName("SidebarAppName")
-        self.app_sub = Text("Firewall", "caption")
+        self.app_sub = Text(tr("Firewall"), "caption")
         names.addWidget(self.app_name)
         names.addWidget(self.app_sub)
         brand.addLayout(names, 1)
         root.addLayout(brand)
         root.addSpacing(SPACING.xl)
 
-        self.section_label = Text("MENÜ", "card-title")
+        self.section_label = Text(tr("MENÜ"), "card-title")
         self.section_label.setContentsMargins(SPACING.sm, 0, 0, SPACING.xs)
         root.addWidget(self.section_label)
 
@@ -169,7 +170,7 @@ class Sidebar(QFrame):
 
     def _update_toggle(self) -> None:
         name = "panel-left-open" if self.collapsed else "panel-left-close"
-        label = "Menüyü genişlet" if self.collapsed else "Menüyü daralt"
+        label = tr("Menüyü genişlet") if self.collapsed else tr("Menüyü daralt")
         self.toggle_button.setIcon(icon(name, size=SIZES.icon_lg))
         self.toggle_button.setText("" if self.collapsed else label)
         self.toggle_button.setToolTip(f"{label} (Ctrl+B)")

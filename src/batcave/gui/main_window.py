@@ -39,6 +39,7 @@ from batcave.gui.pages.firewall_rules import FirewallRulesPage
 from batcave.gui.pages.monitor import MonitorPage
 from batcave.gui.pages.settings import SettingsPage
 from batcave.gui.themes import SIZES, Status
+from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule, FirewallStatus
 from batcave.services.firewall_manager import FirewallManager
 
@@ -46,9 +47,9 @@ from batcave.services.firewall_manager import FirewallManager
 AUTO_COLLAPSE_WIDTH = 1180
 
 _PRIVILEGE_TEXT = {
-    PrivilegeLevel.STANDARD: "Standart kullanıcı",
-    PrivilegeLevel.ELEVATED: "Yönetici / root (önerilmez)",
-    PrivilegeLevel.UNKNOWN: "Yetki durumu bilinmiyor",
+    PrivilegeLevel.STANDARD: tr("Standart kullanıcı"),
+    PrivilegeLevel.ELEVATED: tr("Yönetici / root (önerilmez)"),
+    PrivilegeLevel.UNKNOWN: tr("Yetki durumu bilinmiyor"),
 }
 
 
@@ -162,7 +163,7 @@ class MainWindow(QMainWindow):
             (QKeySequence("F5"), self.refresh_current),
             (QKeySequence("Ctrl+R"), self.refresh_current),
             (QKeySequence("Ctrl+N"), self.new_rule),
-            (QKeySequence("Esc"), self.close_details),
+            (QKeySequence(tr("Esc")), self.close_details),
         )
         for seq, fn in bindings:
             sc = QShortcut(seq, self)
@@ -193,7 +194,7 @@ class MainWindow(QMainWindow):
             try:
                 retention(days)
             except Exception as exc:  # noqa: BLE001 - kullanıcıya bildirilir
-                self.notifications.notify("Eski olaylar silinemedi", str(exc), Status.WARNING)
+                self.notifications.notify(tr("Eski olaylar silinemedi"), str(exc), Status.WARNING)
 
     def _on_rules_changed(self, status: FirewallStatus, rules: list[FirewallRule]) -> None:
         self.dashboard.show_rules(status, rules)
@@ -203,7 +204,7 @@ class MainWindow(QMainWindow):
         from batcave.gui.data.dashboard import EventKind
 
         self.rules_page.mark_stale()
-        self.record_event(EventKind.APPLICATION, title, action="Erişim değiştirildi",
+        self.record_event(EventKind.APPLICATION, title, action=tr("Erişim değiştirildi"),
                           rule=app_name)
 
     def _on_rule_event(self, title: str, rule_name: str) -> None:
@@ -211,7 +212,7 @@ class MainWindow(QMainWindow):
         from batcave.gui.data.dashboard import EventKind
 
         action = title.split(":", 1)[0].strip()
-        kind = EventKind.SYSTEM if title.startswith("Açılış servisi") else EventKind.RULE_CHANGE
+        kind = EventKind.SYSTEM if title.startswith(tr("Açılış servisi")) else EventKind.RULE_CHANGE
         self.record_event(kind, title, rule=rule_name, action=action)
 
     def record_event(self, kind: object, title: str, rule: str = "", action: str = "") -> None:
@@ -221,7 +222,7 @@ class MainWindow(QMainWindow):
         try:
             self.providers.events.record(kind, title, rule, action)
         except Exception as exc:  # noqa: BLE001 - kayıt hatası kullanıcıya bildirilir
-            self.notifications.notify("Olay kaydedilemedi", str(exc), Status.WARNING)
+            self.notifications.notify(tr("Olay kaydedilemedi"), str(exc), Status.WARNING)
             return
         self.dashboard.refresh_events()
         if self.events_page.isVisible():
@@ -263,11 +264,12 @@ class MainWindow(QMainWindow):
         """Yetki gerektirmeyen bilgilerden sistem durumu (pkexec/UAC istemi acmaz)."""
         ov = self._manager.overview()
         if not ov.availability.available:
-            self.header.set_system_status(f"{ov.backend_name}: bulunamadı", Status.DANGER,
+            self.header.set_system_status(tr("{backend_name}: bulunamadı",
+                                             backend_name=ov.backend_name), Status.DANGER,
                                           ov.availability.reason)
         elif ov.privilege is PrivilegeLevel.ELEVATED:
-            self.header.set_system_status("Yönetici olarak çalışıyor", Status.WARNING,
-                                          "GUI'nin yetkili çalışması gerekmez ve önerilmez.")
+            self.header.set_system_status(tr("Yönetici olarak çalışıyor"), Status.WARNING,
+                                          tr("GUI'nin yetkili çalışması gerekmez ve önerilmez."))
         else:
             self.header.set_system_status(f"{ov.backend_name} hazir", Status.SUCCESS,
                                           ov.platform.display_name)
@@ -282,12 +284,12 @@ class MainWindow(QMainWindow):
 
             self.record_event(
                 EventKind.FIREWALL_STATUS,
-                "Firewall etkinleşti" if status.active else "Firewall pasif duruma geçti",
-                action="Durum değişti")
+                tr("Firewall etkinleşti") if status.active else tr("Firewall pasif duruma geçti"),
+                action=tr("Durum değişti"))
         if status.active:
-            self.header.set_system_status("Firewall aktif", Status.SUCCESS, status.summary)
+            self.header.set_system_status(tr("Firewall aktif"), Status.SUCCESS, status.summary)
         else:
-            self.header.set_system_status("Firewall pasif", Status.DANGER, status.summary)
+            self.header.set_system_status(tr("Firewall pasif"), Status.DANGER, status.summary)
 
     # ---- pencere boyutu --------------------------------------------------------------
     def _apply_default_size(self) -> None:

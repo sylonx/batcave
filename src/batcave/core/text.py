@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 
+from batcave.i18n import SOURCE_LANGUAGE, current_language
+
 _FOLD = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 # Türk alfabesi sırası: c < ç, g < ğ, h < ı < i, o < ö, s < ş, u < ü
 _COLLATE = str.maketrans({"ç": "c~", "ğ": "g~", "ı": "h~", "ö": "o~", "ş": "s~", "ü": "u~"})
@@ -30,10 +32,16 @@ def _upper_word(m: re.Match[str]) -> str:
 
 
 def tr_upper(text: str) -> str:
+    """Arayüz dilinin kuralıyla büyük harf (İngilizcede ``str.upper``)."""
+    if current_language() != SOURCE_LANGUAGE:
+        return text.upper()
     return _WORD.sub(_upper_word, text)
 
 
 def tr_lower(text: str) -> str:
+    """Arayüz dilinin kuralıyla küçük harf (İngilizcede ``str.lower``)."""
+    if current_language() != SOURCE_LANGUAGE:
+        return text.lower()
     return text.replace("I", "ı").replace("İ", "i").lower()
 
 

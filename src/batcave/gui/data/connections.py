@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from typing import Protocol
 
+from batcave.i18n import tr, trc
 from batcave.models.connection import ConnectionInfo, ConnectionSnapshot
 from batcave.services.connection_monitor import ConnectionMonitor
 
@@ -13,18 +14,18 @@ __all__ = ["STATE_FILTERS", "STATE_TR", "ConnectionInfo", "ConnectionSnapshot",
            "state_text"]
 
 STATE_TR = {
-    "ESTABLISHED": "Kurulu",
-    "LISTEN": "Dinliyor",
-    "TIME_WAIT": "Bekliyor (TIME_WAIT)",
-    "CLOSE_WAIT": "Kapanmayı bekliyor",
-    "SYN_SENT": "Bağlanıyor",
-    "SYN_RECV": "Bağlanıyor",
-    "FIN_WAIT1": "Kapanıyor",
-    "FIN_WAIT2": "Kapanıyor",
-    "LAST_ACK": "Kapanıyor",
-    "CLOSING": "Kapanıyor",
-    "CLOSE": "Kapalı",
-    "NONE": "Durumsuz (UDP)",
+    "ESTABLISHED": trc("bağlantı", "Kurulu"),
+    "LISTEN": tr("Dinliyor"),
+    "TIME_WAIT": tr("Bekliyor (TIME_WAIT)"),
+    "CLOSE_WAIT": tr("Kapanmayı bekliyor"),
+    "SYN_SENT": tr("Bağlanıyor"),
+    "SYN_RECV": tr("Bağlanıyor"),
+    "FIN_WAIT1": tr("Kapanıyor"),
+    "FIN_WAIT2": tr("Kapanıyor"),
+    "LAST_ACK": tr("Kapanıyor"),
+    "CLOSING": tr("Kapanıyor"),
+    "CLOSE": tr("Kapalı"),
+    "NONE": tr("Durumsuz (UDP)"),
 }
 STATE_FILTERS = ("ESTABLISHED", "LISTEN", "TIME_WAIT", "CLOSE_WAIT", "NONE")
 
@@ -52,7 +53,7 @@ _DEMO_PROCS = [
     ("chrome.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe", 4412),
     ("sshd", "/usr/sbin/sshd", 812),
     ("systemd-resolved", "/usr/lib/systemd/systemd-resolved", 401),
-    ("Code", "/usr/share/code/code", 3120),
+    (tr("Code"), "/usr/share/code/code", 3120),
     ("spotify", "/usr/bin/spotify", 5003),
     ("python3", "/usr/bin/python3", 6120),
     ("postgres", "/usr/lib/postgresql/16/bin/postgres", 990),

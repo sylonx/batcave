@@ -21,6 +21,7 @@ from batcave.backends.windows import WindowsFirewallBackend
 from batcave.core.errors import RuleNotFoundError, ValidationError
 from batcave.core.platform_info import OSFamily, detect_platform
 from batcave.core.validation import new_rule_id
+from batcave.i18n import tr
 from batcave.models.firewall import (
     Action,
     BackendAvailability,
@@ -39,27 +40,27 @@ from batcave.services.rule_store import utc_now
 
 def sample_rules() -> list[FirewallRule]:
     return [
-        FirewallRule("SSH sadece LAN", Direction.INBOUND, Action.ALLOW, Protocol.TCP,
+        FirewallRule(tr("SSH sadece LAN"), Direction.INBOUND, Action.ALLOW, Protocol.TCP,
                      local_ports="22", source="192.168.1.0/24", id="a1b2c3d4e5f6",
-                     managed=True, description="Yerel ağdan SSH"),
-        FirewallRule("Telnet engelle", Direction.OUTBOUND, Action.BLOCK, Protocol.TCP,
+                     managed=True, description=tr("Yerel ağdan SSH")),
+        FirewallRule(tr("Telnet engelle"), Direction.OUTBOUND, Action.BLOCK, Protocol.TCP,
                      remote_ports="23", id="0f1e2d3c4b5a", managed=True),
-        FirewallRule("Şüpheli ağ", Direction.INBOUND, Action.BLOCK, Protocol.ANY,
+        FirewallRule(tr("Şüpheli ağ"), Direction.INBOUND, Action.BLOCK, Protocol.ANY,
                      source="203.0.113.0/24", id="9a8b7c6d5e4f", managed=True, enabled=False),
-        FirewallRule("Core Networking - DNS (UDP-Out)", Direction.OUTBOUND, Action.ALLOW,
+        FirewallRule(tr("Core Networking - DNS (UDP-Out)"), Direction.OUTBOUND, Action.ALLOW,
                      Protocol.UDP, remote_ports="53"),
-        FirewallRule("ip filter/INPUT #4", Direction.INBOUND, Action.ALLOW, Protocol.OTHER,
-                     description="ct state established,related accept"),
-        FirewallRule("Web sunucusu", Direction.INBOUND, Action.ALLOW, Protocol.TCP,
+        FirewallRule(tr("ip filter/INPUT #4"), Direction.INBOUND, Action.ALLOW, Protocol.OTHER,
+                     description=tr("ct state established,related accept")),
+        FirewallRule(tr("Web sunucusu"), Direction.INBOUND, Action.ALLOW, Protocol.TCP,
                      local_ports="80,443", id="1c2d3e4f5a6b", managed=True),
-        FirewallRule("Core Networking - DHCP (UDP-In)", Direction.INBOUND, Action.ALLOW,
+        FirewallRule(tr("Core Networking - DHCP (UDP-In)"), Direction.INBOUND, Action.ALLOW,
                      Protocol.UDP, local_ports="68", remote_ports="67"),
-        FirewallRule("Remote Desktop - User Mode (TCP-In)", Direction.INBOUND, Action.ALLOW,
+        FirewallRule(tr("Remote Desktop - User Mode (TCP-In)"), Direction.INBOUND, Action.ALLOW,
                      Protocol.TCP, local_ports="3389", enabled=False),
-        FirewallRule("Veritabanı yalnızca yerel", Direction.INBOUND, Action.BLOCK,
+        FirewallRule(tr("Veritabanı yalnızca yerel"), Direction.INBOUND, Action.BLOCK,
                      Protocol.TCP, local_ports="5432", source="0.0.0.0/0",
                      id="7e8f9a0b1c2d", managed=True),
-        FirewallRule("NTP saat eşitleme", Direction.OUTBOUND, Action.ALLOW, Protocol.UDP,
+        FirewallRule(tr("NTP saat eşitleme"), Direction.OUTBOUND, Action.ALLOW, Protocol.UDP,
                      remote_ports="123", destination="162.159.200.1", id="3f4e5d6c7b8a",
                      managed=True),
         FirewallRule("mDNS", Direction.INBOUND, Action.ALLOW, Protocol.UDP,
@@ -92,11 +93,11 @@ class DemoBackend(FirewallBackend):
         profiles = []
         if self.platform_key == "windows":
             profiles = [
-                ProfileStatus("Etki alanı", True, False, Action.BLOCK, Action.ALLOW),
-                ProfileStatus("Özel", True, True, Action.BLOCK, Action.ALLOW),
-                ProfileStatus("Ortak", True, False, Action.BLOCK, Action.ALLOW),
+                ProfileStatus(tr("Etki alanı"), True, False, Action.BLOCK, Action.ALLOW),
+                ProfileStatus(tr("Özel"), True, True, Action.BLOCK, Action.ALLOW),
+                ProfileStatus(tr("Ortak"), True, False, Action.BLOCK, Action.ALLOW),
             ]
-        status = FirewallStatus(True, "Demo verisi", profiles, {"mod": "demo"},
+        status = FirewallStatus(True, tr("Demo verisi"), profiles, {"mod": "demo"},
                                 managed_rule_count=sum(r.managed for r in self._rules),
                                 total_rule_count=len(self._rules))
         return status, list(self._rules)
@@ -112,9 +113,9 @@ class DemoBackend(FirewallBackend):
                  boot_hook: bool = False) -> WriteResult:
         rule = self._prepare(rule)
         if not rule.enabled and not self.native_disable:
-            raise ValidationError("nftables'ta devre dışı kural kavramı yok (demo).")
+            raise ValidationError(tr("nftables'ta devre dışı kural kavramı yok (demo)."))
         if reuse_id is not None and any(r.id == reuse_id for r in self._rules):
-            raise ValidationError(f"Kimlik zaten kullanılıyor: {reuse_id}")
+            raise ValidationError(tr("Kimlik zaten kullanılıyor: {reuse_id}", reuse_id=reuse_id))
         rule.id = reuse_id or new_rule_id()
         rule.managed = True
         self._rules.append(rule)
@@ -131,19 +132,19 @@ class DemoBackend(FirewallBackend):
                     boot_hook: bool = False) -> WriteResult:
         rule = self._prepare(rule)
         if not rule.enabled and not self.native_disable:
-            raise ValidationError("nftables'ta devre dışı kural kavramı yok (demo).")
+            raise ValidationError(tr("nftables'ta devre dışı kural kavramı yok (demo)."))
         for i, r in enumerate(self._rules):
             if r.id == rule_id and r.managed:
                 rule.id, rule.managed = rule_id, True
                 self._rules[i] = rule
                 return WriteResult(rule_id, self._hook(boot_hook))
-        raise RuleNotFoundError(f"Batcave kuralı bulunamadı: {rule_id}")
+        raise RuleNotFoundError(tr("Batcave kuralı bulunamadı: {rule_id}", rule_id=rule_id))
 
     def remove_rule(self, rule_id: str) -> None:
         before = len(self._rules)
         self._rules = [r for r in self._rules if not (r.id == rule_id and r.managed)]
         if len(self._rules) == before:
-            raise RuleNotFoundError(f"Batcave kuralı bulunamadı: {rule_id}")
+            raise RuleNotFoundError(tr("Batcave kuralı bulunamadı: {rule_id}", rule_id=rule_id))
 
     def uninstall_boot_hook(self) -> bool:
         was, self.boot_hook = self.boot_hook, False
@@ -171,7 +172,7 @@ class DemoElevation(ElevationService):
         super().__init__(OSFamily.LINUX)
 
     def is_supported(self) -> tuple[bool, str]:
-        return True, "Demo (yetki istenmez)"
+        return True, tr("Demo (yetki istenmez)")
 
     def run(self, operation: str, params: dict[str, Any] | None = None) -> ElevationResult:
         return ElevationResult(True, {"privilege": "demo"})
@@ -195,9 +196,9 @@ def seed_notifications(window: Any) -> None:
     from batcave.gui.themes import Status
 
     nc = window.notifications
-    nc.notify("Firewall aktif", "Tüm profiller açık.", Status.SUCCESS, toast=False)
-    nc.notify("Kural eklendi", "SSH sadece LAN", Status.SUCCESS, toast=False)
-    nc.notify("Yetki gerekli", "Kuralları okumak için parola istenecek.", Status.WARNING,
+    nc.notify(tr("Firewall aktif"), tr("Tüm profiller açık."), Status.SUCCESS, toast=False)
+    nc.notify(tr("Kural eklendi"), tr("SSH sadece LAN"), Status.SUCCESS, toast=False)
+    nc.notify(tr("Yetki gerekli"), tr("Kuralları okumak için parola istenecek."), Status.WARNING,
               toast=False)
 
 

@@ -24,6 +24,11 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller başarısız" }
 # Hızlı kontrol: paketlenmiş CLI çalışıyor mu (yalnızca okuma)
 & build\dist\batcave\batcave-cli.exe --help | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "batcave-cli.exe çalışmadı" }
+# İngilizce çeviri kataloğu pakette mi
+$env:BATCAVE_LANG = "en"
+$CliHelp = & build\dist\batcave\batcave-cli.exe --help | Out-String
+Remove-Item Env:BATCAVE_LANG
+if ($CliHelp -notmatch "Batcave backend tool") { throw "İngilizce katalog pakette yok" }
 
 $Iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
 if (-not $Iscc) {

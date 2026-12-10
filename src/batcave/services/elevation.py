@@ -26,6 +26,7 @@ from typing import Any
 from batcave.core.errors import PrivilegeError
 from batcave.core.platform_info import OSFamily
 from batcave.helper import OPERATIONS, PROTOCOL_VERSION
+from batcave.i18n import current_language, tr
 
 log = logging.getLogger(__name__)
 
@@ -56,13 +57,14 @@ def helper_base_command() -> list[str]:
         if sys.platform.startswith("linux"):
             if not trusted_system_file(LINUX_HELPER_WRAPPER):
                 raise PrivilegeError(
-                    "Yetkili yardımcı süreç kurulu değil. Batcave'i .deb paketiyle kurun "
-                    f"({LINUX_HELPER_WRAPPER} root'a ait olmalı).")
+                    tr("Yetkili yardımcı süreç kurulu değil. Batcave'i .deb paketiyle kurun "
+                       "({LINUX_HELPER_WRAPPER} root'a ait olmalı).",
+                       LINUX_HELPER_WRAPPER=LINUX_HELPER_WRAPPER))
             return [str(LINUX_HELPER_WRAPPER)]
         if sys.platform == "win32" and not windows_protected_location(Path(sys.executable)):
             raise PrivilegeError(
-                "Batcave yönetici işlemleri için 'Program Files' altına kurulmalıdır. "
-                "Kurulum programını (Batcave-Setup.exe) kullanın.")
+                tr("Batcave yönetici işlemleri için 'Program Files' altına kurulmalıdır. "
+                "Kurulum programını (Batcave-Setup.exe) kullanın."))
         return [sys.executable, HELPER_FROZEN_FLAG]
     # -I: yetkili süreç geçerli klasörü, PYTHON* ortam değişkenlerini ve kullanıcı
     # site-packages'ını sys.path'e almaz (root olarak yabancı kod yüklenmesini önler).
@@ -92,8 +94,10 @@ def trusted_system_file(path: Path) -> bool:
 
 def build_request(operation: str, params: dict[str, Any] | None = None) -> str:
     if operation not in OPERATIONS:
-        raise PrivilegeError(f"İzin verilmeyen yetkili işlem: {operation!r}")
-    return json.dumps({"version": PROTOCOL_VERSION, "operation": operation, "params": params or {}})
+        raise PrivilegeError(tr("İzin verilmeyen yetkili işlem: {operation!r}",
+                                operation=operation))
+    return json.dumps({"version": PROTOCOL_VERSION, "operation": operation,
+                       "params": params or {}, "lang": current_language()})
 
 
 def request_digest(request: str) -> str:
@@ -106,13 +110,13 @@ def _parse_response(raw: str) -> ElevationResult:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise PrivilegeError(f"Yardımcı süreçten geçersiz yanıt: {exc.msg}") from exc
+        raise PrivilegeError(tr("Yardımcı süreçten geçersiz yanıt: {msg}", msg=exc.msg)) from exc
     if not isinstance(data, dict):
-        raise PrivilegeError("Yardımcı süreçten beklenmeyen yanıt biçimi.")
+        raise PrivilegeError(tr("Yardımcı süreçten beklenmeyen yanıt biçimi."))
     if data.get("ok"):
         return ElevationResult(True, dict(data.get("result") or {}))
     return ElevationResult(
-        False, {}, str(data.get("error", "bilinmeyen hata")), str(data.get("kind", ""))
+        False, {}, str(data.get("error", tr("bilinmeyen hata"))), str(data.get("kind", ""))
     )
 
 
@@ -133,11 +137,11 @@ class ElevationService:
     def is_supported(self) -> tuple[bool, str]:
         if self._family is OSFamily.LINUX:
             if self._which("pkexec") is None:
-                return False, "pkexec bulunamadı (Debian: sudo apt install pkexec)."
-            return True, "polkit (pkexec)"
+                return False, tr("pkexec bulunamadı (Debian: sudo apt install pkexec).")
+            return True, tr("polkit (pkexec)")
         if self._family is OSFamily.WINDOWS:
-            return True, "UAC (runas)"
-        return False, "Desteklenmeyen platform."
+            return True, tr("UAC (runas)")
+        return False, tr("Desteklenmeyen platform.")
 
     def run(self, operation: str, params: dict[str, Any] | None = None) -> ElevationResult:
         request = build_request(operation, params)
@@ -146,13 +150,13 @@ class ElevationService:
             return self._run_linux(request)
         if self._family is OSFamily.WINDOWS:
             return self._run_windows(request)
-        raise PrivilegeError("Bu platformda yetki yükseltme desteklenmiyor.")
+        raise PrivilegeError(tr("Bu platformda yetki yükseltme desteklenmiyor."))
 
     # ---- Linux -----------------------------------------------------------------
     def _run_linux(self, request: str) -> ElevationResult:
         pkexec = self._which("pkexec")
         if pkexec is None:
-            raise PrivilegeError("pkexec bulunamadı; yetki yükseltme yapılamıyor.")
+            raise PrivilegeError(tr("pkexec bulunamadı; yetki yükseltme yapılamıyor."))
         argv = [pkexec, *helper_base_command()]
         try:
             proc = self._runner(
@@ -165,13 +169,15 @@ class ElevationService:
                 shell=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise PrivilegeError("Yetkili işlem zaman aşımına uğradı.") from exc
+            raise PrivilegeError(tr("Yetkili işlem zaman aşımına uğradı.")) from exc
 
         if proc.returncode == PKEXEC_DISMISSED:
-            raise PrivilegeError("Yetki isteği kullanıcı tarafından iptal edildi veya reddedildi.")
+            raise PrivilegeError(tr("Yetki isteği kullanıcı tarafından iptal edildi veya "
+                                    "reddedildi."))
         if proc.returncode != 0:
             raise PrivilegeError(
-                f"Yardımcı süreç hata kodu {proc.returncode}: {proc.stderr.strip()[:500]}"
+                tr("Yardımcı süreç hata kodu {returncode}: {v0}", returncode=proc.returncode,
+                   v0=proc.stderr.strip()[:500])
             )
         return _parse_response(proc.stdout)
 
@@ -195,13 +201,15 @@ class ElevationService:
                       "--response-file", str(resp_file)]
             exit_code = _shell_execute_runas(base[0], params)
             if exit_code != 0:
-                raise PrivilegeError(f"Yardımcı süreç hata kodu {exit_code}.")
+                raise PrivilegeError(tr("Yardımcı süreç hata kodu {exit_code}.",
+                                        exit_code=exit_code))
             try:
                 response = resp_file.read_text(encoding="utf-8")
             except OSError as exc:
-                raise PrivilegeError(f"Yardımcı sürecin yanıtı okunamadı: {exc}") from exc
+                raise PrivilegeError(tr("Yardımcı sürecin yanıtı okunamadı: {exc}",
+                                        exc=exc)) from exc
             if not response:
-                raise PrivilegeError("Yardımcı süreç yanıt üretmedi.")
+                raise PrivilegeError(tr("Yardımcı süreç yanıt üretmedi."))
             return _parse_response(response)
 
 
@@ -248,8 +256,8 @@ def _shell_execute_runas(executable: str, params: list[str]) -> int:  # pragma: 
     if not shell32.ShellExecuteExW(ctypes.byref(info)):
         err = ctypes.GetLastError()  # type: ignore[attr-defined,unused-ignore]
         if err == error_cancelled:
-            raise PrivilegeError("Yetki isteği (UAC) kullanıcı tarafından iptal edildi.")
-        raise PrivilegeError(f"UAC ile başlatma başarısız (hata {err}).")
+            raise PrivilegeError(tr("Yetki isteği (UAC) kullanıcı tarafından iptal edildi."))
+        raise PrivilegeError(tr("UAC ile başlatma başarısız (hata {err}).", err=err))
     try:
         kernel32.WaitForSingleObject(info.hProcess, infinite)
         code = wintypes.DWORD()

@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from batcave.core.errors import BatcaveError
+from batcave.i18n import tr
 
 MAX_BACKUPS = 20
 LINUX_DIR = Path("/var/lib/batcave/backups")
@@ -60,13 +61,15 @@ def prepare_dir(path: Path) -> Path:
         path.mkdir(parents=True, exist_ok=True, mode=0o700)
         info = path.lstat()
     except OSError as exc:
-        raise BackupError(f"Yedek klasörü hazırlanamadı ({path}): {exc}") from exc
+        raise BackupError(tr("Yedek klasörü hazırlanamadı ({path}): {exc}", path=path,
+                             exc=exc)) from exc
     if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
-        raise BackupError(f"Yedek klasörü güvenli değil (bağlantı veya dosya): {path}")
+        raise BackupError(tr("Yedek klasörü güvenli değil (bağlantı veya dosya): {path}",
+                             path=path))
     geteuid = getattr(os, "geteuid", None)              # yalnızca POSIX'te var
     if geteuid is not None:
         if info.st_uid != geteuid():
-            raise BackupError(f"Yedek klasörü başka bir kullanıcıya ait: {path}")
+            raise BackupError(tr("Yedek klasörü başka bir kullanıcıya ait: {path}", path=path))
         if info.st_mode & 0o077:
             path.chmod(0o700)
     return path
@@ -107,12 +110,12 @@ def backup_linux(runner: Any, op: str, directory: Path = LINUX_DIR,
     try:
         text = runner.list_ruleset_text()
     except BatcaveError as exc:
-        raise BackupError(f"Yedek için kurallar okunamadı: {exc}") from exc
+        raise BackupError(tr("Yedek için kurallar okunamadı: {exc}", exc=exc)) from exc
     target = new_path(prepare_dir(directory), op, LINUX_SUFFIX, now)
     try:
         _write_new(target, linux_backup_text(text, op, now))
     except OSError as exc:
-        raise BackupError(f"Yedek yazılamadı ({target}): {exc}") from exc
+        raise BackupError(tr("Yedek yazılamadı ({target}): {exc}", target=target, exc=exc)) from exc
     prune(directory)
     return target
 
@@ -129,10 +132,11 @@ def backup_windows(netsh: str, op: str, directory: Path | None = None,
         res = runner(netsh_export_argv(netsh, target), capture_output=True, text=True,
                      timeout=60, check=False, shell=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise BackupError(f"Windows Firewall yedeği alınamadı: {exc}") from exc
+        raise BackupError(tr("Windows Firewall yedeği alınamadı: {exc}", exc=exc)) from exc
     if res.returncode != 0 or not target.exists():
         out = (res.stdout or res.stderr or "").strip()[:300]
-        raise BackupError(f"Windows Firewall yedeği alınamadı (netsh {res.returncode}): {out}")
+        raise BackupError(tr("Windows Firewall yedeği alınamadı (netsh {returncode}): {out}",
+                             returncode=res.returncode, out=out))
     prune(directory)
     return target
 

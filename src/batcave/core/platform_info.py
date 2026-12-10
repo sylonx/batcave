@@ -13,6 +13,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from batcave.core.errors import UnsupportedPlatformError
+from batcave.i18n import tr
 
 
 class OSFamily(StrEnum):
@@ -98,5 +99,6 @@ def detect_platform(
 def require_supported(info: PlatformInfo) -> None:
     if info.family is OSFamily.UNSUPPORTED:
         raise UnsupportedPlatformError(
-            f"Batcave yalnızca Windows ve Linux üzerinde çalışır (tespit edilen: {info.system})."
+            tr("Batcave yalnızca Windows ve Linux üzerinde çalışır (tespit edilen: {system}).",
+               system=info.system)
         )

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from batcave.i18n import tr
 from batcave.models.application import AccessResult, AppAccess, AppInfo
 from batcave.models.connection import ConnectionInfo
 from batcave.models.firewall import Action, Direction, FirewallRule
@@ -20,15 +21,15 @@ from batcave.services.firewall_manager import FirewallManager
 __all__ = ["ACCESS_TR", "AccessResult", "AppAccess", "AppInfo", "ApplicationsProvider",
            "DemoApplicationsProvider", "LiveApplicationsProvider", "risk_warning"]
 
-ACCESS_TR = {AppAccess.ALLOWED: "İzinli", AppAccess.BLOCKED: "Engelli",
-             AppAccess.NO_RULE: "Kural yok (varsayılan)"}
+ACCESS_TR = {AppAccess.ALLOWED: tr("İzinli"), AppAccess.BLOCKED: tr("Engelli"),
+             AppAccess.NO_RULE: tr("Kural yok (varsayılan)")}
 
-SUPPORTED_NOTE = (
+SUPPORTED_NOTE = tr(
     "Erişim, Windows Defender Firewall'da uygulamanın yoluna bağlı Batcave kurallarıyla "
     "değiştirilir. Engelleme kuralları izin kurallarından önceliklidir. Sistem kurallarına "
     "dokunulmaz."
 )
-UNSUPPORTED_NOTE = (
+UNSUPPORTED_NOTE = tr(
     "Linux'ta nftables bir paketin hangi programdan geldiğini bilemez; bu nedenle "
     "uygulama bazlı izin/engelleme desteklenmiyor. Liste yalnızca bilgi amaçlıdır: "
     "çalışan uygulamalar ve ağ bağlantıları. IP, port ve protokol kuralları için "
@@ -111,18 +112,18 @@ def _seed_demo_rules(manager: FirewallManager) -> None:
     chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
     telemetry = r"C:\Program Files\Vendor\telemetry.exe"
     manager.rules.apply_batch([
-        FirewallRule("chrome.exe - izin giden", Direction.OUTBOUND, Action.ALLOW,
+        FirewallRule(tr("chrome.exe - izin giden"), Direction.OUTBOUND, Action.ALLOW,
                      NetProtocol.ANY, program_path=chrome,
-                     description="Batcave uygulama kontrolü"),
-        FirewallRule("telemetry.exe - engelle giden", Direction.OUTBOUND, Action.BLOCK,
+                     description=tr("Batcave uygulama kontrolü")),
+        FirewallRule(tr("telemetry.exe - engelle giden"), Direction.OUTBOUND, Action.BLOCK,
                      NetProtocol.ANY, program_path=telemetry,
-                     description="Batcave uygulama kontrolü"),
+                     description=tr("Batcave uygulama kontrolü")),
     ], [])
     backend = manager.backend
     rules = getattr(backend, "_rules", None)
     if isinstance(rules, list):
         rules.append(FirewallRule(
-            "OpenSSH Server (sshd)", Direction.INBOUND, Action.ALLOW, NetProtocol.TCP,
+            tr("OpenSSH Server (sshd)"), Direction.INBOUND, Action.ALLOW, NetProtocol.TCP,
             local_ports="22", program_path=r"C:\Windows\System32\OpenSSH\sshd.exe",
             id=None, managed=False))
 
@@ -144,4 +145,4 @@ class DemoApplicationsProvider(LiveApplicationsProvider):
         super().__init__(manager, ApplicationControl(
             manager, processes=lambda: procs, connections=lambda: conns, read_rules=windows))
         if windows:
-            self.support_note = "Demo verisi (gerçek firewall'a yazılmaz). " + SUPPORTED_NOTE
+            self.support_note = tr("Demo verisi (gerçek firewall'a yazılmaz). ") + SUPPORTED_NOTE

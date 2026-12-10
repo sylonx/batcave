@@ -19,6 +19,7 @@ from batcave.gui.components.text import Text
 from batcave.gui.icons import pixmap
 from batcave.gui.themes import SPACING, Status
 from batcave.gui.themes.dark_theme import STATUS_COLOR
+from batcave.i18n import tr
 
 
 class Dialog(QDialog):
@@ -39,7 +40,7 @@ class Dialog(QDialog):
         hl.setContentsMargins(SPACING.xl, SPACING.lg, SPACING.md, SPACING.lg)
         self.title_label = Text(title, "section-title")
         hl.addWidget(self.title_label, 1)
-        close = IconButton("x", "Kapat")
+        close = IconButton("x", tr("Kapat"))
         close.clicked.connect(self.reject)
         hl.addWidget(close)
         root.addWidget(header)
@@ -90,7 +91,7 @@ class ConfirmDialog(Dialog):
       (or. tüm kuralları silme).
     """
 
-    def __init__(self, title: str, message: str, confirm_text: str = "Onayla",
+    def __init__(self, title: str, message: str, confirm_text: str = tr("Onayla"),
                  danger: bool = False, details: str = "", require_text: str = "",
                  parent: QWidget | None = None) -> None:
         super().__init__(title, parent, width=460)
@@ -109,7 +110,7 @@ class ConfirmDialog(Dialog):
         row.addLayout(col, 1)
         self.body.addLayout(row)
 
-        self.cancel = self.add_button(Button("Vazgeç", "secondary"))
+        self.cancel = self.add_button(Button(tr("Vazgeç"), "secondary"))
         self.cancel.clicked.connect(self.reject)
         self.confirm = self.add_button(Button(confirm_text, "danger" if danger else "primary"))
         self.confirm.clicked.connect(self.accept)
@@ -118,7 +119,8 @@ class ConfirmDialog(Dialog):
 
         self.guard: TextField | None = None
         if require_text:
-            self.guard = TextField(f'Onaylamak için "{require_text}" yazın', require_text)
+            self.guard = TextField(tr('Onaylamak için "{require_text}" yazın',
+                                      require_text=require_text), require_text)
             self.body.addWidget(self.guard)
             self.confirm.setEnabled(False)
             self.guard.input.textChanged.connect(

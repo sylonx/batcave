@@ -14,6 +14,7 @@ from batcave.gui.components.text import Text
 from batcave.gui.icons import pixmap
 from batcave.gui.themes import SPACING, Status, repolish
 from batcave.gui.themes.dark_theme import STATUS_COLOR
+from batcave.i18n import tr
 
 _BANNER_ICON = {
     Status.INFO: "info", Status.WARNING: "triangle-alert", Status.DANGER: "circle-alert",
@@ -65,11 +66,11 @@ class DetailPanel(Card):
 
     closed = Signal()
 
-    def __init__(self, title: str = "Ayrıntılar", width: int = 320,
+    def __init__(self, title: str = tr("Ayrıntılar"), width: int = 320,
                  parent: QWidget | None = None) -> None:
         super().__init__(title, parent)
         self.setFixedWidth(width)
-        close = IconButton("x", "Ayrıntı panelini kapat")
+        close = IconButton("x", tr("Ayrıntı panelini kapat"))
         close.clicked.connect(self.close_panel)
         self.header.addWidget(close)
         self.heading = Text("", "section-title", wrap=True)

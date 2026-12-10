@@ -22,6 +22,7 @@ from batcave.core.errors import FeatureNotSupportedError, ValidationError
 from batcave.core.platform_info import OSFamily
 from batcave.core.text import sort_key
 from batcave.core.validation import MAX_NAME_LEN
+from batcave.i18n import tr
 from batcave.models.application import AccessResult, AppAccess, AppInfo
 from batcave.models.connection import ConnectionInfo
 from batcave.models.firewall import (
@@ -37,7 +38,7 @@ from batcave.services.firewall_manager import FirewallManager
 
 log = logging.getLogger(__name__)
 
-APP_RULE_DESCRIPTION = "Batcave uygulama kontrolü"
+APP_RULE_DESCRIPTION = tr("Batcave uygulama kontrolü")
 
 #: Engellenmesi uzak erişimi veya sistemi bozabilecek süreçler (küçük harf, dosya adı).
 CRITICAL_PROCESSES = frozenset({
@@ -80,8 +81,8 @@ def basename(path: str) -> str:
 
 def rule_base_name(app_name: str) -> str:
     """Uygulama adından geçerli bir kural adı kökü üretir."""
-    clean = _UNSAFE_NAME.sub("_", app_name).strip(" ._-") or "uygulama"
-    return clean[: MAX_NAME_LEN - len(" - engelle giden")]
+    clean = _UNSAFE_NAME.sub("_", app_name).strip(" ._-") or tr("uygulama")
+    return clean[: MAX_NAME_LEN - len(tr(" - engelle giden"))]
 
 
 def risk_warning(app: AppInfo, access: AppAccess) -> str:
@@ -90,10 +91,10 @@ def risk_warning(app: AppInfo, access: AppAccess) -> str:
         return ""
     name = basename(app.path).lower()
     if name in REMOTE_ACCESS_PROCESSES:
-        return ("Bu uygulama uzak erişim için kullanılıyor olabilir. Bu bilgisayara uzaktan "
+        return tr("Bu uygulama uzak erişim için kullanılıyor olabilir. Bu bilgisayara uzaktan "
                 "bağlıysanız bağlantınız kesilebilir.")
     if name in CRITICAL_PROCESSES:
-        return ("Bu bir sistem sürecidir. Engellemek ağ bağlantısını, ad çözümlemeyi veya "
+        return tr("Bu bir sistem sürecidir. Engellemek ağ bağlantısını, ad çözümlemeyi veya "
                 "uzak masaüstünü bozabilir.")
     return ""
 
@@ -180,7 +181,7 @@ class ApplicationControl:
         if access is AppAccess.NO_RULE:
             return [], remove
         action = Action.ALLOW if access is AppAccess.ALLOWED else Action.BLOCK
-        verb = "izin" if action is Action.ALLOW else "engelle"
+        verb = tr("izin") if action is Action.ALLOW else tr("engelle")
         base = rule_base_name(name)
         add = [
             FirewallRule(
@@ -188,21 +189,21 @@ class ApplicationControl:
                 protocol=Protocol.ANY, program_path=path,
                 description=APP_RULE_DESCRIPTION,
             )
-            for direction, label in ((Direction.OUTBOUND, "giden"),
-                                     (Direction.INBOUND, "gelen"))
+            for direction, label in ((Direction.OUTBOUND, tr("giden")),
+                                     (Direction.INBOUND, tr("gelen")))
         ]
         return add, remove
 
     def set_access(self, path: str, name: str, access: AppAccess) -> AccessResult:
         if not self.supported:
             raise FeatureNotSupportedError(
-                "Bu platformda uygulama bazlı izin/engelleme desteklenmiyor.")
+                tr("Bu platformda uygulama bazlı izin/engelleme desteklenmiyor."))
         if not path:
-            raise ValidationError("Uygulama yolu bilinmiyor.")
+            raise ValidationError(tr("Uygulama yolu bilinmiyor."))
         rules = self._rules()
         add, remove = self.plan(path, name, access, rules)
         if not add and not remove:
-            return AccessResult([], [], ["Bu uygulama için kaldırılacak Batcave kuralı yok."])
+            return AccessResult([], [], [tr("Bu uygulama için kaldırılacak Batcave kuralı yok.")])
         added = self._manager.rules.apply_batch(add, remove)
         warnings = []
         key = self._key(path)
@@ -210,7 +211,7 @@ class ApplicationControl:
                            and r.program_path and self._key(r.program_path) == key
                            for r in rules)
         if access is not AppAccess.BLOCKED and system_block:
-            warnings.append("Sistemde bu uygulamayı engelleyen başka bir kural var; Windows'ta "
-                            "engelleme kuralları izin kurallarından önceliklidir.")
+            warnings.append(tr("Sistemde bu uygulamayı engelleyen başka bir kural var; Windows'ta "
+                               "engelleme kuralları izin kurallarından önceliklidir."))
         log.info("Uygulama erişimi: %s -> %s", path, access.value)
         return AccessResult(added, remove, warnings)

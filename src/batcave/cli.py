@@ -23,6 +23,7 @@ from batcave.core.errors import BatcaveError
 from batcave.core.platform_info import detect_platform, require_supported
 from batcave.core.risk import risk_warning
 from batcave.gui_free import rule_row_plain
+from batcave.i18n import tr
 from batcave.models.firewall import Action, Direction, FirewallRule, Protocol
 
 
@@ -35,14 +36,14 @@ def _rule_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--remote-ports", default="")
     p.add_argument("--source", default="")
     p.add_argument("--destination", default="")
-    p.add_argument("--program", default="", help="Yalnızca Windows")
+    p.add_argument("--program", default="", help=tr("Yalnızca Windows"))
     p.add_argument("--description", default="")
     p.add_argument("--disabled", action="store_true",
-                   help="Devre dışı oluştur (Linux'ta yalnızca Batcave kaydında saklanır)")
+                   help=tr("Devre dışı oluştur (Linux'ta yalnızca Batcave kaydında saklanır)"))
     p.add_argument("--temporary", action="store_true",
-                   help="Geçici kural: yeniden başlatmada silinir")
+                   help=tr("Geçici kural: yeniden başlatmada silinir"))
     p.add_argument("--log", action="store_true",
-                   help="Eşleşen yeni bağlantıları kaydet (yalnızca Linux)")
+                   help=tr("Eşleşen yeni bağlantıları kaydet (yalnızca Linux)"))
 
 
 def _rule_from(ns: argparse.Namespace) -> FirewallRule:
@@ -58,23 +59,23 @@ def _rule_from(ns: argparse.Namespace) -> FirewallRule:
 def _confirm(question: str, assume_yes: bool) -> bool:
     if assume_yes:
         return True
-    answer = input(f"{question} [e/H]: ").strip().lower()
+    answer = input(tr("{question} [e/H]: ", question=question)).strip().lower()
     return answer in {"e", "evet", "y", "yes"}
 
 
 def _warn_risky(rule: FirewallRule) -> None:
     warning = risk_warning(rule)
     if warning:
-        print(f"UYARI: {warning}", file=sys.stderr)
+        print(tr("UYARI: {warning}", warning=warning), file=sys.stderr)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="batcave-cli", description="Batcave backend aracı")
-    parser.add_argument("--yes", action="store_true", help="Onay sorma")
+    parser = argparse.ArgumentParser(prog="batcave-cli", description=tr("Batcave backend aracı"))
+    parser.add_argument("--yes", action="store_true", help=tr("Onay sorma"))
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
     ls = sub.add_parser("list")
-    ls.add_argument("--own", action="store_true", help="Yalnızca Batcave kuralları")
+    ls.add_argument("--own", action="store_true", help=tr("Yalnızca Batcave kuralları"))
     _rule_args(sub.add_parser("add"))
     up = sub.add_parser("update")
     up.add_argument("id")
@@ -104,10 +105,11 @@ def main(argv: list[str] | None = None) -> int:
         mgr = build_manager(info, open_rule_store(info))
         if ns.cmd == "status":
             st = mgr.backend.get_status()
-            print(f"Aktif: {'evet' if st.active else 'hayır'}\n{st.summary}")
+            active = tr("evet") if st.active else tr("hayır")
+            print(tr("Aktif: {v0}", v0=active) + f"\n{st.summary}")
             for p in st.profiles:
-                print(f"  {p.name}: {'açık' if p.enabled else 'KAPALI'}"
-                      f"{' (aktif)' if p.active else ''}")
+                state = tr("açık") if p.enabled else tr("KAPALI")
+                print(f"  {p.name}: {state}" + (tr(" (aktif)") if p.active else ""))
             for k, v in st.details.items():
                 print(f"  {k}: {v}")
         elif ns.cmd == "list":
@@ -116,7 +118,8 @@ def main(argv: list[str] | None = None) -> int:
         elif ns.cmd in ("add", "update"):
             rule = _rule_from(ns)
             _warn_risky(rule)
-            if not _confirm(f"Kural {'eklensin' if ns.cmd == 'add' else 'güncellensin'}?",
+            if not _confirm(tr("Kural {v0}?",
+                               v0=tr('eklensin') if ns.cmd == 'add' else tr('güncellensin')),
                             ns.yes):
                 return 1
             if ns.cmd == "add":
@@ -125,18 +128,18 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 result = mgr.rules.update(ns.id, rule)
             if result.boot_hook_failed:
-                print(f"UYARI: kural uygulandı ama açılış adımı başarısız: "
-                      f"{result.boot_hook_error}", file=sys.stderr)
+                print(tr("UYARI: kural uygulandı ama açılış adımı başarısız: {boot_hook_error}",
+                         boot_hook_error=result.boot_hook_error), file=sys.stderr)
         elif ns.cmd == "remove":
-            if not _confirm(f"Kural {ns.id} silinsin?", ns.yes):
+            if not _confirm(tr("Kural {id} silinsin?", id=ns.id), ns.yes):
                 return 1
             mgr.rules.remove(ns.id)
         elif ns.cmd == "remove-all":
-            if not _confirm("Batcave'in oluşturduğu TÜM kurallar silinsin?", ns.yes):
+            if not _confirm(tr("Batcave'in oluşturduğu TÜM kurallar silinsin?"), ns.yes):
                 return 1
             print(mgr.rules.remove_all_managed())
     except BatcaveError as exc:
-        print(f"Hata: {exc}", file=sys.stderr)
+        print(tr("Hata: {exc}", exc=exc), file=sys.stderr)
         return 2
     return 0
 

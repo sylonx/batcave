@@ -34,14 +34,15 @@ from batcave.gui.pages.common import Page
 from batcave.gui.text import search_key
 from batcave.gui.themes import SPACING, Status
 from batcave.gui.workers import Task, run_in_background
+from batcave.i18n import tr
 
-COLUMNS = ("Uygulama", "Çalıştırılabilir dosya yolu", "Ağ erişimi", "Kural bilgisi",
-           "Süreç", "Bağlantı")
+COLUMNS = (tr("Uygulama"), tr("Çalıştırılabilir dosya yolu"), tr("Ağ erişimi"), tr("Kural bilgisi"),
+           tr("Süreç"), tr("Bağlantı"))
 _ACCESS_STATUS = {AppAccess.ALLOWED: Status.SUCCESS, AppAccess.BLOCKED: Status.DANGER,
                   AppAccess.NO_RULE: Status.MUTED}
-_FILTERS = ("Tüm erişimler", "İzinli", "Engelli", "Kural yok")
-_SCOPES = ("Tüm uygulamalar", "Çalışanlar", "Ağ kullananlar", "Kuralı olanlar")
-INBOUND_ALLOW_NOTE = ("İzin, giden ve gelen bağlantıları kapsar: uygulama bu bilgisayarda "
+_FILTERS = (tr("Tüm erişimler"), tr("İzinli"), tr("Engelli"), tr("Kural yok"))
+_SCOPES = (tr("Tüm uygulamalar"), tr("Çalışanlar"), tr("Ağ kullananlar"), tr("Kuralı olanlar"))
+INBOUND_ALLOW_NOTE = tr("İzin, giden ve gelen bağlantıları kapsar: uygulama bu bilgisayarda "
                       "dinlediği portlardan dışarıdan bağlantı kabul edebilir. Yalnızca "
                       "güvendiğiniz uygulamalar için kullanın.")
 
@@ -53,7 +54,7 @@ class ApplicationsPage(Page):
     access_changed = Signal(str, str)
 
     def __init__(self, provider: ApplicationsProvider) -> None:
-        super().__init__("Uygulama Denetimi")
+        super().__init__(tr("Uygulama Denetimi"))
         self._provider = provider
         self._apps: list[AppInfo] = []
         self._task: Task | None = None
@@ -62,16 +63,16 @@ class ApplicationsPage(Page):
         self._icon_cache: dict[str, QIcon] = {}
 
         if not provider.supported:
-            title, status = "Bu platformda desteklenmiyor", Status.WARNING
+            title, status = tr("Bu platformda desteklenmiyor"), Status.WARNING
         elif not provider.can_modify:
-            title, status = "Salt-okunur önizleme", Status.INFO
+            title, status = tr("Salt-okunur önizleme"), Status.INFO
         else:
-            title, status = "Uygulama bazlı kurallar", Status.INFO
+            title, status = tr("Uygulama bazlı kurallar"), Status.INFO
         self.banner = Banner(title, provider.support_note, status)
         self.body.addWidget(self.banner)
 
         bar = Toolbar()
-        self.search = SearchBar("Uygulama adı veya yol ara...")
+        self.search = SearchBar(tr("Uygulama adı veya yol ara..."))
         self.search.textChanged.connect(self._fill)
         bar.add_left(self.search, 1)
         self.access_filter = Dropdown(_FILTERS)
@@ -82,7 +83,7 @@ class ApplicationsPage(Page):
         self.scope_filter.currentIndexChanged.connect(self._fill)
         bar.add_filter(self.scope_filter)
         bar.add_filter(self.access_filter)
-        self.refresh_button = IconButton("refresh-cw", "Listeyi yenile (F5)")
+        self.refresh_button = IconButton("refresh-cw", tr("Listeyi yenile (F5)"))
         self.refresh_button.clicked.connect(self.refresh)
         bar.add_right(self.refresh_button)
         self.body.addWidget(bar)
@@ -92,15 +93,15 @@ class ApplicationsPage(Page):
         self.table = DataTable(COLUMNS, mono_columns=(1, 4, 5), stretch_column=1)
         self.table.setMinimumHeight(360)
         self.table.itemSelectionChanged.connect(self._on_selection)
-        self.view = StatefulView(self.table, "Uygulama bulunamadı",
-                                 "Şu an ağ kullanan veya kuralı olan uygulama yok.",
+        self.view = StatefulView(self.table, tr("Uygulama bulunamadı"),
+                                 tr("Şu an ağ kullanan veya kuralı olan uygulama yok."),
                                  on_retry=self.refresh)
         row.addWidget(self.view, 1)
-        self.details = DetailPanel("Uygulama")
-        self.allow_button = self.details.add_action(Button("İzin ver", "secondary",
+        self.details = DetailPanel(tr("Uygulama"))
+        self.allow_button = self.details.add_action(Button(tr("İzin ver"), "secondary",
                                                            "circle-check"))
-        self.block_button = self.details.add_action(Button("Engelle", "danger", "ban"))
-        self.clear_button = self.details.add_action(Button("Kuralı kaldır", "ghost",
+        self.block_button = self.details.add_action(Button(tr("Engelle"), "danger", "ban"))
+        self.clear_button = self.details.add_action(Button(tr("Kuralı kaldır"), "ghost",
                                                            "trash-2"))
         self.allow_button.clicked.connect(lambda: self._change(AppAccess.ALLOWED))
         self.block_button.clicked.connect(lambda: self._change(AppAccess.BLOCKED))
@@ -132,7 +133,7 @@ class ApplicationsPage(Page):
 
     def _on_error(self, exc: Exception) -> None:
         self.refresh_button.setEnabled(True)
-        self.view.set_state(ViewState.ERROR, f"Uygulamalar okunamadı: {exc}")
+        self.view.set_state(ViewState.ERROR, tr("Uygulamalar okunamadı: {exc}", exc=exc))
 
     def _app_icon(self, path: str) -> QIcon:
         cached = self._icon_cache.get(path)
@@ -179,8 +180,8 @@ class ApplicationsPage(Page):
         self.view.set_state(ViewState.CONTENT if apps else ViewState.EMPTY)
         blocked = sum(a.access is AppAccess.BLOCKED for a in self._apps)
         running = sum(1 for a in self._apps if a.running)
-        self.footer.setText(f"{len(apps)} uygulama gösteriliyor  ·  {running} çalışıyor  ·  "
-                            f"{blocked} engelli")
+        self.footer.setText(tr("{v0} uygulama gösteriliyor  ·  {running} çalışıyor  ·  {blocked} "
+                               "engelli", v0=len(apps), running=running, blocked=blocked))
         if self.details.isVisible():
             self._on_selection()
 
@@ -194,24 +195,24 @@ class ApplicationsPage(Page):
             self.details.setVisible(False)
             return
         self.details.show_item(a.name, [
-            ("Yol", a.path),
-            ("Ağ erişimi", ACCESS_TR[a.access]),
-            ("Kurallar", ", ".join(a.rules) or "Yok"),
-            ("Kural sahibi", _owner(a)),
-            ("Çalışan süreç", str(a.running)),
-            ("Aktif bağlantı", str(a.connections)),
-        ], mono_keys=("Yol",))
+            (tr("Yol"), a.path),
+            (tr("Ağ erişimi"), ACCESS_TR[a.access]),
+            (tr("Kurallar"), ", ".join(a.rules) or tr("Yok")),
+            (tr("Kural sahibi"), _owner(a)),
+            (tr("Çalışan süreç"), str(a.running)),
+            (tr("Aktif bağlantı"), str(a.connections)),
+        ], mono_keys=(tr("Yol"),))
         can = self._provider.supported and self._provider.can_modify
         self.allow_button.setEnabled(can and a.access is not AppAccess.ALLOWED)
         self.block_button.setEnabled(can and a.access is not AppAccess.BLOCKED)
         self.clear_button.setEnabled(can and a.managed)
         if not self._provider.supported:
-            self.action_note.setText("Bu platformda uygulama bazlı kural oluşturulamaz.")
+            self.action_note.setText(tr("Bu platformda uygulama bazlı kural oluşturulamaz."))
         elif not self._provider.can_modify:
-            self.action_note.setText("Erişim bu sürümde değiştirilemez.")
+            self.action_note.setText(tr("Erişim bu sürümde değiştirilemez."))
         elif a.system_block:
-            self.action_note.setText("Sistemde bu uygulamayı engelleyen bir kural var; "
-                                     "engelleme izinden önceliklidir.")
+            self.action_note.setText(tr("Sistemde bu uygulamayı engelleyen bir kural var; "
+                                     "engelleme izinden önceliklidir."))
         else:
             self.action_note.setText("")
         self.action_note.setVisible(bool(self.action_note.text()))
@@ -221,27 +222,29 @@ class ApplicationsPage(Page):
         if a is None:
             return
         texts = {
-            AppAccess.BLOCKED: ("Uygulama engellensin mi?",
-                                f"{a.name} uygulamasının tüm ağ erişimi engellenecek.",
-                                "Engelle", True),
-            AppAccess.ALLOWED: ("Uygulamaya izin verilsin mi?",
-                                f"{a.name} uygulamasının ağ erişimine izin verilecek.",
-                                "İzin ver", False),
-            AppAccess.NO_RULE: ("Uygulama kuralı kaldırılsın mı?",
-                                f"{a.name} için Batcave kuralı silinecek; varsayılan "
-                                "politika geçerli olacak.", "Kaldır", True),
+            AppAccess.BLOCKED: (tr("Uygulama engellensin mi?"),
+                                tr("{name} uygulamasının tüm ağ erişimi engellenecek.",
+                                   name=a.name),
+                                tr("Engelle"), True),
+            AppAccess.ALLOWED: (tr("Uygulamaya izin verilsin mi?"),
+                                tr("{name} uygulamasının ağ erişimine izin verilecek.",
+                                   name=a.name),
+                                tr("İzin ver"), False),
+            AppAccess.NO_RULE: (tr("Uygulama kuralı kaldırılsın mı?"),
+                                tr("{name} için Batcave kuralı silinecek; varsayılan politika "
+                                   "geçerli olacak.", name=a.name), tr("Kaldır"), True),
         }
         title, message, verb, danger = texts[access]
         notes = [a.path]
         if access is AppAccess.ALLOWED:
             notes.append(INBOUND_ALLOW_NOTE)
         elif access is AppAccess.BLOCKED:
-            notes.append("Giden ve gelen tüm bağlantılar engellenir.")
+            notes.append(tr("Giden ve gelen tüm bağlantılar engellenir."))
             risk = risk_warning(a, access)
             if risk:
-                notes.append("UYARI: " + risk)
+                notes.append(tr("UYARI: {warning}", warning=risk))
         if a.managed:
-            notes.append("Bu uygulamanın mevcut Batcave kuralları değiştirilecek.")
+            notes.append(tr("Bu uygulamanın mevcut Batcave kuralları değiştirilecek."))
         confirm = ConfirmDialog(title, message, verb, danger=danger, details="\n\n".join(notes),
                                 parent=self)
 
@@ -249,16 +252,17 @@ class ApplicationsPage(Page):
             return self._provider.set_access(a, access)
 
         def done(result: AccessResult) -> None:
-            self.notify.emit("Uygulama erişimi güncellendi",
+            self.notify.emit(tr("Uygulama erişimi güncellendi"),
                              f"{a.name}: {ACCESS_TR[access]}", Status.SUCCESS)
             for w in result.warnings:
-                self.notify.emit("Dikkat", w, Status.WARNING)
-            self.access_changed.emit(f"Uygulama erişimi: {a.name} → {ACCESS_TR[access]}",
+                self.notify.emit(tr("Dikkat"), w, Status.WARNING)
+            self.access_changed.emit(tr("Uygulama erişimi: {name} → {v0}", name=a.name,
+                                        v0=ACCESS_TR[access]),
                                      a.name)
             self.refresh()
 
         def fail(exc: Exception) -> None:
-            self.notify.emit("Uygulama erişimi değiştirilemedi", str(exc), Status.DANGER)
+            self.notify.emit(tr("Uygulama erişimi değiştirilemedi"), str(exc), Status.DANGER)
 
         confirm.accepted.connect(lambda: setattr(
             self, "_task", run_in_background(work, done, fail)))
@@ -269,4 +273,4 @@ class ApplicationsPage(Page):
 def _owner(a: AppInfo) -> str:
     if not a.rules:
         return "-"
-    return "Batcave" if a.managed else "Sistem"
+    return tr("Batcave") if a.managed else tr("Sistem")

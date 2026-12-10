@@ -19,6 +19,7 @@ from typing import Protocol
 
 from batcave.core.platform_info import OSFamily
 from batcave.core.privileges import PrivilegeLevel
+from batcave.i18n import tr
 from batcave.models.event import EventCategory
 from batcave.models.firewall import (
     Action,
@@ -113,30 +114,30 @@ class DashboardProvider(Protocol):
 
 
 _CAP_LABELS = {
-    "read_status": "Firewall durumunu okuma",
-    "list_system_rules": "Sistem kurallarını listeleme",
-    "manage_own_rules": "Kendi kurallarını yönetme",
-    "firewall_profiles": "Firewall profilleri",
-    "application_filtering": "Uygulama bazlı filtreleme",
-    "ip_cidr_filtering": "IP / CIDR filtreleme",
-    "port_filtering": "Port filtreleme",
-    "packet_logging": "Paket loglama",
+    "read_status": tr("Firewall durumunu okuma"),
+    "list_system_rules": tr("Sistem kurallarını listeleme"),
+    "manage_own_rules": tr("Kendi kurallarını yönetme"),
+    "firewall_profiles": tr("Firewall profilleri"),
+    "application_filtering": tr("Uygulama bazlı filtreleme"),
+    "ip_cidr_filtering": tr("IP / CIDR filtreleme"),
+    "port_filtering": tr("Port filtreleme"),
+    "packet_logging": tr("Paket loglama"),
 }
 _PRIV = {
-    PrivilegeLevel.STANDARD: "Standart kullanıcı",
-    PrivilegeLevel.ELEVATED: "Yönetici / root",
-    PrivilegeLevel.UNKNOWN: "Bilinmiyor",
+    PrivilegeLevel.STANDARD: tr("Standart kullanıcı"),
+    PrivilegeLevel.ELEVATED: tr("Yönetici / root"),
+    PrivilegeLevel.UNKNOWN: tr("Bilinmiyor"),
 }
 
 
 def _system_info(ov: SystemOverview) -> SystemInfo:
     rows = [
-        ("İşletim sistemi", ov.platform.display_name),
-        ("Çekirdek / sürüm", ov.platform.release),
-        ("Firewall altyapısı",
-         ov.backend_name + ("" if ov.availability.available else " (bulunamadı)")),
-        ("Uygulama yetkisi", _PRIV[ov.privilege]),
-        ("Yetki yükseltme", ov.elevation_method),
+        (tr("İşletim sistemi"), ov.platform.display_name),
+        (tr("Çekirdek / sürüm"), ov.platform.release),
+        (tr("Firewall altyapısı"),
+         ov.backend_name + ("" if ov.availability.available else tr(" (bulunamadı)"))),
+        (tr("Uygulama yetkisi"), _PRIV[ov.privilege]),
+        (tr("Yetki yükseltme"), ov.elevation_method),
         ("Python", ov.platform.python_version),
     ]
     caps = [CapabilityRow(_CAP_LABELS.get(c.capability.value, c.capability.value), c.level,
@@ -250,17 +251,17 @@ class DemoDashboardProvider:
     def recent_events(self, limit: int = 8) -> list[EventItem]:
         now = datetime.now()
         samples = [
-            (2, EventKind.BLOCKED, "Gelen bağlantı engellendi", "203.0.113.45", "22", "TCP"),
-            (5, EventKind.RULE_CHANGE, "Kural eklendi: SSH sadece LAN", "", "", ""),
-            (9, EventKind.ALLOWED, "Giden bağlantıya izin verildi", "192.168.1.24",
+            (2, EventKind.BLOCKED, tr("Gelen bağlantı engellendi"), "203.0.113.45", "22", "TCP"),
+            (5, EventKind.RULE_CHANGE, tr("Kural eklendi: SSH sadece LAN"), "", "", ""),
+            (9, EventKind.ALLOWED, tr("Giden bağlantıya izin verildi"), "192.168.1.24",
              "140.82.121.4:443", "TCP"),
-            (14, EventKind.APPLICATION, "Uygulama engellendi: telemetry.exe", "", "", ""),
-            (21, EventKind.BLOCKED, "Giden bağlantı engellendi", "192.168.1.24",
+            (14, EventKind.APPLICATION, tr("Uygulama engellendi: telemetry.exe"), "", "", ""),
+            (21, EventKind.BLOCKED, tr("Giden bağlantı engellendi"), "192.168.1.24",
              "198.51.100.7:23", "TCP"),
-            (33, EventKind.FIREWALL_STATUS, "Firewall etkin (tüm profiller)", "", "", ""),
-            (48, EventKind.BLOCKED, "Gelen bağlantı engellendi", "198.51.100.200", "3389",
+            (33, EventKind.FIREWALL_STATUS, tr("Firewall etkin (tüm profiller)"), "", "", ""),
+            (48, EventKind.BLOCKED, tr("Gelen bağlantı engellendi"), "198.51.100.200", "3389",
              "TCP"),
-            (63, EventKind.SYSTEM, "Batcave başladı", "", "", ""),
+            (63, EventKind.SYSTEM, tr("Batcave başladı"), "", "", ""),
         ]
         return [EventItem(now - timedelta(minutes=m), k, t, s, d, p)
                 for m, k, t, s, d, p in samples][:limit]

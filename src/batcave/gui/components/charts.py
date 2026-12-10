@@ -23,9 +23,10 @@ from batcave.gui.components.inputs import Dropdown
 from batcave.gui.components.text import Text
 from batcave.gui.formatting import format_bytes, format_rate
 from batcave.gui.themes import PALETTE, SPACING, TYPE
+from batcave.i18n import tr
 
 HISTORY_SECONDS = 300
-WINDOWS = {"Son 1 dakika": 60, "Son 5 dakika": 300}
+WINDOWS = {tr("Son 1 dakika"): 60, tr("Son 5 dakika"): 300}
 
 
 class TrafficSampler(QObject):
@@ -99,7 +100,7 @@ class RateAxis(pg.AxisItem):  # type: ignore[misc]
 
 class SecondsAxis(pg.AxisItem):  # type: ignore[misc]
     def tickStrings(self, values: Sequence[float], scale: float, spacing: float) -> list[str]:  # noqa: N802
-        return ["şimdi" if abs(v) < 0.5 else f"{int(-v)} sn" for v in values]
+        return [tr("şimdi") if abs(v) < 0.5 else tr("{v0} sn", v0=int(-v)) for v in values]
 
 
 def _pen(color: str, width: float = 2.0) -> Any:
@@ -134,7 +135,7 @@ class LegendSwatch(QWidget):
 class TrafficChart(Card):
     """Kart içinde: baslik, anlık hiz lejanti, zaman penceresi seçimi ve grafik."""
 
-    def __init__(self, sampler: TrafficSampler, title: str = "Ağ trafiği",
+    def __init__(self, sampler: TrafficSampler, title: str = tr("Ağ trafiği"),
                  parent: QWidget | None = None, plot_height: int = 260) -> None:
         super().__init__(title, parent)
         self.sampler = sampler
@@ -148,8 +149,8 @@ class TrafficChart(Card):
 
         legend = QHBoxLayout()
         legend.setSpacing(SPACING.xl)
-        self.down_value = self._legend(legend, "İndirme", PALETTE.primary)
-        self.up_value = self._legend(legend, "Yükleme", PALETTE.info)
+        self.down_value = self._legend(legend, tr("İndirme"), PALETTE.primary)
+        self.up_value = self._legend(legend, tr("Yükleme"), PALETTE.info)
         legend.addStretch(1)
         self.layout_.addLayout(legend)
 
@@ -214,8 +215,8 @@ class TrafficChart(Card):
         self.down_value.setText(format_rate(down))
         self.up_value.setText(format_rate(up))
         self.setToolTip(
-            f"Bu oturumda: indirilen {format_bytes(self.sampler.total_down)}, "
-            f"yüklenen {format_bytes(self.sampler.total_up)}"
+            tr("Bu oturumda: indirilen {v0}, yüklenen {v1}",
+               v0=format_bytes(self.sampler.total_down), v1=format_bytes(self.sampler.total_up))
         )
 
     # Gorunmezken ornekleme durur

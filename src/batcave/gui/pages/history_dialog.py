@@ -17,32 +17,34 @@ from batcave.gui.components.tables import KEY_ROLE, DataTable
 from batcave.gui.components.text import Text
 from batcave.gui.data.rules import HistoryProvider, risk_warning
 from batcave.gui.themes import Status
+from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule
 from batcave.services.rule_history import RuleSnapshot
 from batcave.services.rule_manager import RestorePlan
 
-COLUMNS = ("Zaman", "Değişiklik", "Kural sayısı", "Tam yedek")
+COLUMNS = (tr("Zaman"), tr("Değişiklik"), tr("Kural sayısı"), tr("Tam yedek"))
 MAX_NAMES = 6
 
 
 def _names(rules: list[FirewallRule]) -> str:
     names = [f'"{r.name}"' for r in rules[:MAX_NAMES]]
     more = len(rules) - MAX_NAMES
-    return ", ".join(names) + (f" ve {more} kural daha" if more > 0 else "")
+    return ", ".join(names) + (tr(" ve {more} kural daha", more=more) if more > 0 else "")
 
 
 def plan_summary(plan: RestorePlan) -> list[str]:
     """Onay penceresindeki satırlar: ne değişecek, hangi uyarılar var."""
     lines = []
     if plan.add:
-        lines.append(f"Geri eklenecek ({len(plan.add)}): {_names(plan.add)}")
+        lines.append(tr("Geri eklenecek ({v0}): {v1}", v0=len(plan.add), v1=_names(plan.add)))
     if plan.remove:
-        lines.append(f"Silinecek ({len(plan.remove)}): {_names(plan.remove)}")
+        lines.append(tr("Silinecek ({v0}): {v1}", v0=len(plan.remove), v1=_names(plan.remove)))
     if plan.change:
-        lines.append(f"Önceki haline dönecek ({len(plan.change)}): {_names(plan.change)}")
+        lines.append(tr("Önceki haline dönecek ({v0}): {v1}", v0=len(plan.change),
+                        v1=_names(plan.change)))
     if plan.skipped:
-        lines.append(f"Geri getirilmeyecek ({len(plan.skipped)}, önceki açılışa ait geçici "
-                     f"kural): {_names(plan.skipped)}")
+        lines.append(tr("Geri getirilmeyecek ({v0}, önceki açılışa ait geçici kural): {v1}",
+                        v0=len(plan.skipped), v1=_names(plan.skipped)))
     return lines
 
 
@@ -63,30 +65,30 @@ class RuleHistoryDialog(Dialog):
 
     def __init__(self, provider: HistoryProvider, write_prompt_note: str = "",
                  parent: QWidget | None = None) -> None:
-        super().__init__("Kural geçmişi", parent, width=760)
+        super().__init__(tr("Kural geçmişi"), parent, width=760)
         self._provider = provider
         self._prompt_note = write_prompt_note
         self._snapshots: list[RuleSnapshot] = []
         self.last_confirm: ConfirmDialog | None = None
 
         self.body.addWidget(Text(
-            "Batcave her kural değişikliğinden önce kendi kurallarının bir kopyasını saklar. "
+            tr("Batcave her kural değişikliğinden önce kendi kurallarının bir kopyasını saklar. "
             "Bir satırı seçip o değişiklikten önceki hale dönebilirsiniz. Yalnızca Batcave "
-            "kuralları geri yüklenir; sistem kurallarına dokunulmaz.", "secondary", wrap=True))
+            "kuralları geri yüklenir; sistem kurallarına dokunulmaz."), "secondary", wrap=True))
         self.table = DataTable(COLUMNS, stretch_column=1)
         self.table.setMinimumHeight(260)
         self.table.itemSelectionChanged.connect(self._on_selection)
-        self.view = StatefulView(self.table, "Henüz geçmiş yok",
-                                 "Kural eklediğinizde, değiştirdiğinizde veya sildiğinizde "
-                                 "burada görünür.")
+        self.view = StatefulView(self.table, tr("Henüz geçmiş yok"),
+                                 tr("Kural eklediğinizde, değiştirdiğinizde veya sildiğinizde "
+                                 "burada görünür."))
         self.body.addWidget(self.view, 1)
         self.backup_note = Text(provider.backup_note, "caption", wrap=True)
         self.body.addWidget(self.backup_note)
 
-        close = self.add_button(Button("Kapat", "secondary"))
+        close = self.add_button(Button(tr("Kapat"), "secondary"))
         close.clicked.connect(self.reject)
         self.restore_button = self.add_button(
-            Button("Bu değişiklikten önceki hale dön", "primary", "history"))
+            Button(tr("Bu değişiklikten önceki hale dön"), "primary", "history"))
         self.restore_button.clicked.connect(self.confirm_selected)
         self.reload()
 
@@ -99,7 +101,7 @@ class RuleHistoryDialog(Dialog):
             self._on_selection()
             return
         rows = [[s.time.astimezone().strftime("%d.%m.%Y %H:%M"), s.operation,
-                 str(s.rule_count), "Var" if s.system_backup else "-"]
+                 str(s.rule_count), tr("Var") if s.system_backup else tr("-")]
                 for s in self._snapshots]
         tips = {s.id: s.system_backup for s in self._snapshots}
         self.table.set_rows(rows, keys=[s.id for s in self._snapshots],
@@ -127,26 +129,27 @@ class RuleHistoryDialog(Dialog):
         try:
             plan = self._provider.plan_restore(snap_id)
         except Exception as exc:  # noqa: BLE001 - kullanıcıya gösterilir
-            self.notify.emit("Geçmiş okunamadı", str(exc), Status.DANGER)
+            self.notify.emit(tr("Geçmiş okunamadı"), str(exc), Status.DANGER)
             return None
         if plan.empty:
-            self.notify.emit("Değişiklik yok",
-                             "Batcave kuralları zaten bu kayıttaki haliyle aynı.", Status.INFO)
+            self.notify.emit(tr("Değişiklik yok"),
+                             tr("Batcave kuralları zaten bu kayıttaki haliyle aynı."), Status.INFO)
             return None
         warnings = plan_warnings(plan)
         notes = [*plan_summary(plan), *warnings]
         if plan.boot_hook:
-            notes.append("Kalıcı/geçici kuralların yeniden başlatmadan sonra doğru uygulanması "
-                         "için açılış servisi/görevi de kurulacak.")
-        notes.append("Geri yüklemeden önce mevcut durum geçmişe kaydedilir; bu işlem de geri "
-                     "alınabilir.")
+            notes.append(tr("Kalıcı/geçici kuralların yeniden başlatmadan sonra doğru uygulanması "
+                         "için açılış servisi/görevi de kurulacak."))
+        notes.append(tr("Geri yüklemeden önce mevcut durum geçmişe kaydedilir; bu işlem de geri "
+                     "alınabilir."))
         if self._prompt_note:
             notes.append(self._prompt_note)
         when = plan.snapshot.time.astimezone().strftime("%d.%m.%Y %H:%M")
         confirm = ConfirmDialog(
-            "Kurallar geri yüklensin mi?",
-            f"Batcave kuralları \"{plan.snapshot.operation}\" değişikliğinden ({when}) "
-            "önceki haline dönecek.", "Geri yükle", danger=bool(warnings or plan.remove),
+            tr("Kurallar geri yüklensin mi?"),
+            tr('Batcave kuralları "{operation}" değişikliğinden ({when}) önceki haline dönecek.',
+               operation=plan.snapshot.operation, when=when),
+            tr("Geri yükle"), danger=bool(warnings or plan.remove),
             details="\n\n".join(notes), parent=self)
         confirm.accepted.connect(lambda: self._accepted(plan))
         confirm.open()

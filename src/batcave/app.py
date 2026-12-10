@@ -14,6 +14,7 @@ from batcave.core.logging_setup import configure_logging
 from batcave.core.paths import default_paths
 from batcave.core.platform_info import PlatformInfo, detect_platform, require_supported
 from batcave.core.privileges import PrivilegeLevel, current_privilege
+from batcave.i18n import tr
 from batcave.services.database_manager import (
     DatabaseError,
     DatabaseManager,
@@ -63,9 +64,9 @@ def open_database(path: Path, now: datetime | None = None) -> tuple[DatabaseMana
         path.replace(aside)
         db = DatabaseManager(path)
         db.initialize()
-        return db, (f"Veritabanı bozuk olduğu için yenisi oluşturuldu. Eski dosya: {aside}. "
-                    "Firewall'daki Batcave kuralları korunur; geçmiş ve olay kayıtları "
-                    "eski dosyada kalır.")
+        return db, tr("Veritabanı bozuk olduğu için yenisi oluşturuldu. Eski dosya: {aside}. "
+                      "Firewall'daki Batcave kuralları korunur; geçmiş ve olay kayıtları eski "
+                      "dosyada kalır.", aside=aside)
 
 
 def open_rule_store(info: PlatformInfo) -> RuleStore:
@@ -74,7 +75,7 @@ def open_rule_store(info: PlatformInfo) -> RuleStore:
     paths.ensure()
     db, warning = open_database(paths.database_file)
     if warning:
-        print(f"UYARI: {warning}", file=sys.stderr)
+        print(tr("UYARI: {warning}", warning=warning), file=sys.stderr)
     return RuleStore(db)
 
 
@@ -110,10 +111,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     events = LogManager(db)
     if db_warning:
-        events.record(EventCategory.SYSTEM, db_warning, action="Uyarı")
+        events.record(EventCategory.SYSTEM, db_warning, action=tr("Uyarı"))
     events.prune(settings.settings.log_retention_days)
-    events.record(EventCategory.SYSTEM, f"Uygulama başladı ({info.display_name})",
-                  action="Başlatıldı")
+    events.record(EventCategory.SYSTEM, tr("Uygulama başladı ({display_name})",
+                                           display_name=info.display_name),
+                  action=tr("Başlatıldı"))
 
     if current_privilege(info.family) is PrivilegeLevel.ELEVATED:
         log.warning("GUI yönetici/root olarak çalışıyor; bu gerekli değil ve önerilmez.")
@@ -142,10 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     if db_warning:
         from batcave.gui.themes import Status
 
-        window.notifications.notify("Veritabanı yenilendi", db_warning, Status.WARNING)
+        window.notifications.notify(tr("Veritabanı yenilendi"), db_warning, Status.WARNING)
     window.show()
     code = app.exec()
-    events.record(EventCategory.SYSTEM, "Uygulama kapandı", action="Kapatıldı")
+    events.record(EventCategory.SYSTEM, tr("Uygulama kapandı"), action=tr("Kapatıldı"))
     return int(code)
 
 

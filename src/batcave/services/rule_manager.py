@@ -19,6 +19,7 @@ from datetime import datetime
 from batcave.backends.base import FirewallBackend
 from batcave.core.errors import RuleNotFoundError, ValidationError
 from batcave.core.validation import new_rule_id
+from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule, WriteResult
 from batcave.services.rule_history import RuleHistory, RuleSnapshot
 from batcave.services.rule_store import RuleStore, StoredRule, utc_now
@@ -193,7 +194,7 @@ class RuleManager:
 
     # ---- yazma ------------------------------------------------------------------------
     def add(self, rule: FirewallRule) -> WriteResult:
-        with self._tracked(f"Kural eklendi: {rule.name}"):
+        with self._tracked(tr("Kural eklendi: {name}", name=rule.name)):
             return self._add(rule)
 
     def _add(self, rule: FirewallRule) -> WriteResult:
@@ -209,7 +210,7 @@ class RuleManager:
         return result
 
     def update(self, rule_id: str, rule: FirewallRule, operation: str = "") -> WriteResult:
-        with self._tracked(operation or f"Kural güncellendi: {rule.name}"):
+        with self._tracked(operation or tr("Kural güncellendi: {name}", name=rule.name)):
             return self._update(rule_id, rule)
 
     def _update(self, rule_id: str, rule: FirewallRule) -> WriteResult:
@@ -233,15 +234,16 @@ class RuleManager:
     def set_enabled(self, rule_id: str, enabled: bool) -> WriteResult:
         s = self.store.get(rule_id)
         if s is None:
-            raise RuleNotFoundError(f"Batcave kuralı bulunamadı: {rule_id}")
+            raise RuleNotFoundError(tr("Batcave kuralı bulunamadı: {rule_id}", rule_id=rule_id))
         rule = copy.deepcopy(s.rule)
         rule.enabled = enabled
-        verb = "etkinleştirildi" if enabled else "devre dışı bırakıldı"
-        return self.update(rule_id, rule, operation=f"Kural {verb}: {rule.name}")
+        verb = tr("etkinleştirildi") if enabled else tr("devre dışı bırakıldı")
+        return self.update(rule_id, rule, operation=tr("Kural {verb}: {name}", verb=verb,
+                                                       name=rule.name))
 
     def remove(self, rule_id: str) -> None:
         s = self.store.get(rule_id)
-        with self._tracked(f"Kural silindi: {s.rule.name if s else rule_id}"):
+        with self._tracked(tr("Kural silindi: {v0}", v0=s.rule.name if s else rule_id)):
             self._remove(rule_id, s)
 
     def _remove(self, rule_id: str, s: StoredRule | None) -> None:
@@ -266,10 +268,11 @@ class RuleManager:
         """
         for rule in add:
             if rule.temporary or not rule.enabled:
-                raise ValidationError("Toplu işlemde yalnızca kalıcı ve etkin kural eklenir.")
+                raise ValidationError(tr("Toplu işlemde yalnızca kalıcı ve etkin kural eklenir."))
         stored = {rid: self.store.get(rid) for rid in remove}
         in_fw = [rid for rid in remove if self._active_in_firewall(rid, stored[rid])]
-        with self._tracked(f"Toplu değişiklik: {len(add)} ekleme, {len(remove)} silme"):
+        with self._tracked(tr("Toplu değişiklik: {v0} ekleme, {v1} silme", v0=len(add),
+                              v1=len(remove))):
             ids = self._apply_batch(add, remove, in_fw)
         return ids
 
@@ -287,17 +290,17 @@ class RuleManager:
         """Kayıtta etkin olup firewall'da bulunamayan kuralı aynı kimlikle yeniden ekler."""
         s = self.store.get(rule_id)
         if s is None:
-            raise RuleNotFoundError(f"Batcave kuralı bulunamadı: {rule_id}")
+            raise RuleNotFoundError(tr("Batcave kuralı bulunamadı: {rule_id}", rule_id=rule_id))
         if not s.rule.enabled:
-            raise ValidationError("Devre dışı kural geri yüklenmez; önce etkinleştirin.")
-        with self._tracked(f"Kural yeniden uygulandı: {s.rule.name}"):
+            raise ValidationError(tr("Devre dışı kural geri yüklenmez; önce etkinleştirin."))
+        with self._tracked(tr("Kural yeniden uygulandı: {name}", name=s.rule.name)):
             result = self._backend.add_rule(copy.deepcopy(s.rule), reuse_id=rule_id,
                                             boot_hook=self.boot_hook_required(s.rule))
         log.info("Kural yeniden uygulandı: %s", rule_id)
         return result
 
     def remove_all_managed(self) -> object:
-        with self._tracked("Tüm Batcave kuralları kaldırıldı"):
+        with self._tracked(tr("Tüm Batcave kuralları kaldırıldı")):
             result = self._backend.remove_all_managed()
             self.store.clear()
         log.warning("Tüm Batcave kuralları kaldırıldı: %s", result)
@@ -308,7 +311,8 @@ class RuleManager:
         """Bir anlık görüntüye dönüşün etkisini hesaplar (hiçbir şey değiştirmez)."""
         snap = self.history.get(snapshot_id)
         if snap is None:
-            raise RuleNotFoundError(f"Geçmiş kaydı bulunamadı: {snapshot_id}")
+            raise RuleNotFoundError(tr("Geçmiş kaydı bulunamadı: {snapshot_id}",
+                                       snapshot_id=snapshot_id))
         boot = self._boot_time()
         plan = RestorePlan(snap, [])
         for rec in snap.records:
@@ -337,9 +341,9 @@ class RuleManager:
 
         Önce mevcut durumun görüntüsü alınır; böylece geri yükleme de geri alınabilir."""
         if plan.empty:
-            raise ValidationError("Bu kayıt mevcut kurallarla aynı; değişiklik yok.")
+            raise ValidationError(tr("Bu kayıt mevcut kurallarla aynı; değişiklik yok."))
         when = plan.snapshot.time.astimezone().strftime("%d.%m.%Y %H:%M")
-        with self._tracked(f"Geçmişten geri yüklendi: {when} öncesi"):
+        with self._tracked(tr("Geçmişten geri yüklendi: {when} öncesi", when=when)):
             result = self._backend.replace_managed(self._active_targets(plan),
                                                    boot_hook=plan.boot_hook)
             self.store.replace_all(plan.records)

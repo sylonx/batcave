@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from typing import Protocol
 
+from batcave.i18n import tr
 from batcave.services.settings_manager import Settings, SettingsManager
 
 
@@ -29,13 +30,15 @@ class SettingCategory:
 
 
 CATEGORIES = [
-    SettingCategory("general", "Genel", "settings", "Dil ve temel davranışlar."),
-    SettingCategory("appearance", "Görünüm", "layout-dashboard", "Tema ve arayüz yoğunluğu."),
-    SettingCategory("notifications", "Bildirimler", "bell", "Hangi olaylarda bildirim alacağınız."),
-    SettingCategory("monitoring", "Ağ izleme", "activity", "Yenileme sıklığı ve izleme."),
-    SettingCategory("logging", "Kayıtlar", "scroll-text", "Olay kaydı ve saklama süresi."),
-    SettingCategory("security", "Güvenlik", "shield", "Onaylar ve koruma ilkeleri."),
-    SettingCategory("startup", "Başlangıç", "circle-dot", "Uygulamanın açılış davranışı."),
+    SettingCategory("general", tr("Genel"), "settings", tr("Dil ve temel davranışlar.")),
+    SettingCategory("appearance", tr("Görünüm"), "layout-dashboard",
+                    tr("Tema ve arayüz yoğunluğu.")),
+    SettingCategory("notifications", tr("Bildirimler"), "bell",
+                    tr("Hangi olaylarda bildirim alacağınız.")),
+    SettingCategory("monitoring", tr("Ağ izleme"), "activity", tr("Yenileme sıklığı ve izleme.")),
+    SettingCategory("logging", tr("Kayıtlar"), "scroll-text", tr("Olay kaydı ve saklama süresi.")),
+    SettingCategory("security", tr("Güvenlik"), "shield", tr("Onaylar ve koruma ilkeleri.")),
+    SettingCategory("startup", tr("Başlangıç"), "circle-dot", tr("Uygulamanın açılış davranışı.")),
 ]
 
 
@@ -59,63 +62,63 @@ class SettingDef:
     extra: dict[str, str] = field(default_factory=dict)
 
 
-_SOON = "Sonraki sürümde"
+_SOON = tr("Sonraki sürümde")
 
 SETTINGS = [
     # Genel
-    SettingDef("language", "general", "Arayüz dili", "Uygulamada kullanılan dil.",
-               SettingKind.CHOICE, "tr", (("tr", "Türkçe"),), editable=False,
-               note="Şu an yalnızca Türkçe"),
-    SettingDef("minimize_to_tray", "general", "Kapatınca sistem tepsisine küçült",
-               "Pencere kapatıldığında uygulama arka planda çalışmaya devam eder.",
+    SettingDef("language", "general", tr("Arayüz dili"), tr("Uygulamada kullanılan dil."),
+               SettingKind.CHOICE, "tr", (("tr", "Türkçe"), ("en", "English")),
+               note=tr("Yeniden başlatınca uygulanır")),
+    SettingDef("minimize_to_tray", "general", tr("Kapatınca sistem tepsisine küçült"),
+               tr("Pencere kapatıldığında uygulama arka planda çalışmaya devam eder."),
                SettingKind.TOGGLE, False, editable=False, note=_SOON),
     # Gorunum
-    SettingDef("theme", "appearance", "Tema", "Batcave koyu tema için tasarlandı.",
-               SettingKind.CHOICE, "dark", (("dark", "Koyu"),), editable=False,
-               note="Yalnızca koyu tema"),
-    SettingDef("animations", "appearance", "Animasyonlar",
-               "Sayfa geçişleri ve bildirimlerde kısa animasyonlar.",
+    SettingDef("theme", "appearance", tr("Tema"), tr("Batcave koyu tema için tasarlandı."),
+               SettingKind.CHOICE, "dark", (("dark", tr("Koyu")),), editable=False,
+               note=tr("Yalnızca koyu tema")),
+    SettingDef("animations", "appearance", tr("Animasyonlar"),
+               tr("Sayfa geçişleri ve bildirimlerde kısa animasyonlar."),
                SettingKind.TOGGLE, True, editable=False, note=_SOON),
-    SettingDef("sidebar_collapsed", "appearance", "Kenar çubuğunu dar başlat",
-               "Uygulama açıldığında menü yalnızca ikonlarla gösterilir.",
+    SettingDef("sidebar_collapsed", "appearance", tr("Kenar çubuğunu dar başlat"),
+               tr("Uygulama açıldığında menü yalnızca ikonlarla gösterilir."),
                SettingKind.TOGGLE, False, editable=False, note=_SOON),
     # Bildirimler
-    SettingDef("notify_blocked", "notifications", "Engellenen bağlantılar",
-               "Bir bağlantı engellendiğinde bildirim göster.",
+    SettingDef("notify_blocked", "notifications", tr("Engellenen bağlantılar"),
+               tr("Bir bağlantı engellendiğinde bildirim göster."),
                SettingKind.TOGGLE, True, editable=False, note=_SOON),
-    SettingDef("notify_rule_change", "notifications", "Kural değişiklikleri",
-               "Kural eklendiğinde, silindiğinde veya değiştiğinde bildirim göster.",
+    SettingDef("notify_rule_change", "notifications", tr("Kural değişiklikleri"),
+               tr("Kural eklendiğinde, silindiğinde veya değiştiğinde bildirim göster."),
                SettingKind.TOGGLE, True, editable=False, note=_SOON),
-    SettingDef("desktop_notifications", "notifications", "Masaüstü bildirimleri",
-               "Uygulama arka plandayken işletim sistemi bildirimleri.",
+    SettingDef("desktop_notifications", "notifications", tr("Masaüstü bildirimleri"),
+               tr("Uygulama arka plandayken işletim sistemi bildirimleri."),
                SettingKind.TOGGLE, False, editable=False, note=_SOON),
     # Ag izleme
-    SettingDef("refresh_interval_ms", "monitoring", "Yenileme sıklığı",
-               "Aktif bağlantılar ve sayaçlar bu aralıkla yenilenir (500 - 60000 ms).",
+    SettingDef("refresh_interval_ms", "monitoring", tr("Yenileme sıklığı"),
+               tr("Aktif bağlantılar ve sayaçlar bu aralıkla yenilenir (500 - 60000 ms)."),
                SettingKind.NUMBER, 2000, minimum=500, maximum=60_000, step=500,
                suffix=" ms"),
-    SettingDef("history_window", "monitoring", "Grafik geçmişi",
-               "Trafik grafiğinde tutulan süre.",
-               SettingKind.CHOICE, "300", (("300", "5 dakika"),), editable=False,
+    SettingDef("history_window", "monitoring", tr("Grafik geçmişi"),
+               tr("Trafik grafiğinde tutulan süre."),
+               SettingKind.CHOICE, "300", (("300", tr("5 dakika")),), editable=False,
                note=_SOON),
     # Kayitlar
-    SettingDef("log_retention_days", "logging", "Kayıt saklama süresi",
-               "Bu süreden eski olaylar otomatik silinir.",
-               SettingKind.NUMBER, 30, minimum=1, maximum=365, suffix=" gün"),
+    SettingDef("log_retention_days", "logging", tr("Kayıt saklama süresi"),
+               tr("Bu süreden eski olaylar otomatik silinir."),
+               SettingKind.NUMBER, 30, minimum=1, maximum=365, suffix=tr(" gün")),
     # Guvenlik
-    SettingDef("confirm_critical_actions", "security", "Kritik işlemlerde onay iste",
-               "Kural silme, devre dışı bırakma ve uygulama gibi işlemlerden önce onay.",
+    SettingDef("confirm_critical_actions", "security", tr("Kritik işlemlerde onay iste"),
+               tr("Kural silme, devre dışı bırakma ve uygulama gibi işlemlerden önce onay."),
                SettingKind.TOGGLE, True, editable=False,
-               note="Güvenlik ilkesi gereği kapatılamaz"),
-    SettingDef("typed_confirm_bulk", "security", "Toplu silmede yazılı onay",
-               "Tüm Batcave kurallarını kaldırmak için onay metni yazmak gerekir.",
-               SettingKind.TOGGLE, True, editable=False, note="Her zaman açık"),
+               note=tr("Güvenlik ilkesi gereği kapatılamaz")),
+    SettingDef("typed_confirm_bulk", "security", tr("Toplu silmede yazılı onay"),
+               tr("Tüm Batcave kurallarını kaldırmak için onay metni yazmak gerekir."),
+               SettingKind.TOGGLE, True, editable=False, note=tr("Her zaman açık")),
     # Baslangic
-    SettingDef("start_on_login", "startup", "Oturum açılınca başlat",
-               "Bilgisayar açıldığında Batcave'i otomatik başlat.",
+    SettingDef("start_on_login", "startup", tr("Oturum açılınca başlat"),
+               tr("Bilgisayar açıldığında Batcave'i otomatik başlat."),
                SettingKind.TOGGLE, False, editable=False, note=_SOON),
-    SettingDef("start_minimized", "startup", "Küçültülmüş başlat",
-               "Uygulama pencere göstermeden başlar.",
+    SettingDef("start_minimized", "startup", tr("Küçültülmüş başlat"),
+               tr("Uygulama pencere göstermeden başlar."),
                SettingKind.TOGGLE, False, editable=False, note=_SOON),
 ]
 
@@ -140,7 +143,7 @@ class ManagerSettingsProvider:
     def __init__(self, manager: SettingsManager | None = None) -> None:
         self._manager = manager
         self._memory = Settings()
-        self.location = str(manager.path) if manager else "Bellekte (kaydedilmez)"
+        self.location = str(manager.path) if manager else tr("Bellekte (kaydedilmez)")
 
     def _settings(self) -> Settings:
         return self._manager.settings if self._manager else self._memory

@@ -16,14 +16,15 @@ from batcave.gui.components.text import Text
 from batcave.gui.data.about import PROJECT_INFO, THIRD_PARTY, ProjectInfo, package_version
 from batcave.gui.pages.common import Page
 from batcave.gui.themes import SPACING, Status
+from batcave.i18n import tr
 from batcave.services.firewall_manager import FirewallManager
 
-NOT_SET = "Belirtilmedi"
+NOT_SET = tr("Belirtilmedi")
 
 
 class AboutPage(Page):
     def __init__(self, manager: FirewallManager, info: ProjectInfo = PROJECT_INFO) -> None:
-        super().__init__("Hakkında")
+        super().__init__(tr("Hakkında"))
         self.limit_width()
         self._info = info
 
@@ -33,7 +34,7 @@ class AboutPage(Page):
         row.setSpacing(SPACING.xl)
         logo = QLabel()
         logo.setPixmap(logo_pixmap(150))
-        logo.setAccessibleName("Batcave logosu")
+        logo.setAccessibleName(tr("Batcave logosu"))
         logo.setContentsMargins(0, SPACING.sm, SPACING.sm, 0)
         row.addWidget(logo, 0, Qt.AlignmentFlag.AlignTop)
         col = QVBoxLayout()
@@ -46,14 +47,14 @@ class AboutPage(Page):
         title_row.addWidget(self.version_badge, 0, Qt.AlignmentFlag.AlignVCenter)
         title_row.addStretch(1)
         col.addLayout(title_row)
-        col.addWidget(Text("Platformlar arası masaüstü firewall", "secondary"))
+        col.addWidget(Text(tr("Platformlar arası masaüstü firewall"), "secondary"))
         col.addSpacing(SPACING.sm)
         col.addWidget(Text(info.description, wrap=True))
         actions = QHBoxLayout()
         actions.setSpacing(SPACING.sm)
         self.github_button = Button("GitHub deposu", "secondary", "globe")
         self.github_button.setEnabled(bool(info.github_url))
-        self.github_button.setToolTip(info.github_url or "Depo adresi henüz belirtilmedi")
+        self.github_button.setToolTip(info.github_url or tr("Depo adresi henüz belirtilmedi"))
         self.github_button.clicked.connect(self._open_github)
         actions.addWidget(self.github_button)
         actions.addStretch(1)
@@ -68,15 +69,15 @@ class AboutPage(Page):
         grid.setVerticalSpacing(SPACING.lg)
 
         # ---- proje ---------------------------------------------------------------------
-        project = Card("Proje")
+        project = Card(tr("Proje"))
         self.project_list = KeyValueList()
         self.project_list.set_rows([
-            ("Geliştirici", info.developer or NOT_SET),
+            (tr("Geliştirici"), info.developer or NOT_SET),
             ("GitHub", info.github_url or NOT_SET),
-            ("Lisans", info.license_name or NOT_SET),
-            ("Sürüm", __version__),
-        ], mono_keys=("GitHub", "Sürüm"))
-        for key in ("Geliştirici", "GitHub", "Lisans"):
+            (tr("Lisans"), info.license_name or NOT_SET),
+            (tr("Sürüm"), __version__),
+        ], mono_keys=("GitHub", tr("Sürüm")))
+        for key in (tr("Geliştirici"), "GitHub", tr("Lisans")):
             v = self.project_list.values[key]
             if v.text() == NOT_SET:
                 v.set_status(Status.MUTED)
@@ -85,12 +86,12 @@ class AboutPage(Page):
         grid.addWidget(project, 0, 0)
 
         # ---- sistem --------------------------------------------------------------------
-        system = Card("Çalışma ortamı")
+        system = Card(tr("Çalışma ortamı"))
         p = manager.platform
         sys_list = KeyValueList()
         sys_list.set_rows([
-            ("Platform", p.display_name),
-            ("Firewall altyapısı", manager.backend.display_name),
+            (tr("Platform"), p.display_name),
+            (tr("Firewall altyapısı"), manager.backend.display_name),
             ("Python", p.python_version),
             ("PySide6", package_version("PySide6")),
             ("pyqtgraph", package_version("pyqtgraph")),
@@ -101,7 +102,7 @@ class AboutPage(Page):
         grid.addWidget(system, 0, 1)
 
         # ---- ucuncu taraf --------------------------------------------------------------
-        libs = Card("Üçüncü taraf bileşenler ve lisansları")
+        libs = Card(tr("Üçüncü taraf bileşenler ve lisansları"))
         lib_grid = QGridLayout()
         lib_grid.setHorizontalSpacing(SPACING.lg)
         lib_grid.setVerticalSpacing(SPACING.sm)

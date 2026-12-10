@@ -16,6 +16,7 @@ from batcave.core.privileges import PrivilegeLevel
 from batcave.core.risk import REMOTE_ACCESS_PORTS as REMOTE_ACCESS_PORTS
 from batcave.core.risk import risk_warning as risk_warning
 from batcave.core.validation import parse_ports
+from batcave.i18n import tr
 from batcave.models.firewall import (
     Action,
     Capability,
@@ -32,18 +33,18 @@ from batcave.services.firewall_manager import FirewallManager
 from batcave.services.rule_history import RuleSnapshot
 from batcave.services.rule_manager import EXTRA_MISSING, EXTRA_STORED, RestorePlan
 
-DIRECTION_TR = {Direction.INBOUND: "Gelen", Direction.OUTBOUND: "Giden",
-                Direction.OTHER: "Diğer"}
-ACTION_TR = {Action.ALLOW: "İzin ver", Action.BLOCK: "Engelle", Action.OTHER: "Diğer"}
-PROTOCOL_TR = {NetProtocol.TCP: "TCP", NetProtocol.UDP: "UDP", NetProtocol.ANY: "Tümü",
-               NetProtocol.OTHER: "Diğer"}
+DIRECTION_TR = {Direction.INBOUND: tr("Gelen"), Direction.OUTBOUND: tr("Giden"),
+                Direction.OTHER: tr("Diğer")}
+ACTION_TR = {Action.ALLOW: tr("İzin ver"), Action.BLOCK: tr("Engelle"), Action.OTHER: tr("Diğer")}
+PROTOCOL_TR = {NetProtocol.TCP: "TCP", NetProtocol.UDP: "UDP", NetProtocol.ANY: tr("Tümü"),
+               NetProtocol.OTHER: tr("Diğer")}
 
-BOOT_HOOK_NOTE_LINUX = (
+BOOT_HOOK_NOTE_LINUX = tr(
     "Kalıcı kural: nftables kuralları yeniden başlatmada silinir. Kalıcı kuralları açılışta "
     "geri yüklemek için 'batcave-restore' systemd servisi kurulacak. Servis yalnızca "
     "Batcave'in kendi tablosunu yükler; Ayarlar > Başlangıç'tan kaldırılabilir."
 )
-BOOT_HOOK_NOTE_WINDOWS = (
+BOOT_HOOK_NOTE_WINDOWS = tr(
     "Geçici kural: Windows kuralları kalıcıdır. Geçici kuralları açılışta silmek için "
     "'Batcave\\RemoveTemporaryRules' zamanlanmış görevi kurulacak. Görev yalnızca Batcave'in "
     "geçici olarak işaretlediği kuralları siler; Ayarlar > Başlangıç'tan kaldırılabilir."
@@ -94,12 +95,12 @@ class HistoryProvider(Protocol):
     def apply_restore(self, plan: RestorePlan) -> WriteResult: ...
 
 
-BACKUP_NOTE_LINUX = (
+BACKUP_NOTE_LINUX = tr(
     "Her değişiklikten önce tüm nftables yapılandırmasının yedeği /var/lib/batcave/backups "
     "klasörüne alınır (son 20 yedek, yalnızca root okuyabilir). Yedek alınamazsa değişiklik "
     "yapılmaz. Tam geri yükleme Batcave dışındaki kuralları da değiştirdiği için uygulama "
     "bunu kendisi yapmaz; gerekirse: sudo nft -f <yedek dosyası>")
-BACKUP_NOTE_WINDOWS = (
+BACKUP_NOTE_WINDOWS = tr(
     "Her değişiklikten önce tüm Windows Firewall yapılandırmasının yedeği "
     "%ProgramData%\\Batcave\\backups klasörüne alınır (son 20 yedek). Yedek alınamazsa "
     "değişiklik yapılmaz. Tam geri yükleme Batcave dışındaki kuralları da değiştirdiği için "
@@ -120,33 +121,33 @@ class ManagerRulesProvider:
         # tanimi Batcave kaydinda saklanir (RuleManager).
         self.supports_disable = True
         self.disable_note = (
-            "nftables'ta devre dışı kural kavramı yoktur. Devre dışı bırakılan kural "
+            tr("nftables'ta devre dışı kural kavramı yoktur. Devre dışı bırakılan kural "
             "firewall'dan kaldırılır, tanımı Batcave'de saklanır ve etkinleştirilince "
-            "aynen geri eklenir." if linux else ""
+            "aynen geri eklenir.") if linux else ""
         )
         self.supports_logging = manager.backend.per_rule_logging
-        self.logging_note = "" if self.supports_logging else (
+        self.logging_note = "" if self.supports_logging else tr(
             "Windows kural bazında kayıt tutmaz. Engellenen bağlantıları görmek için "
             "Güvenlik Olayları sayfasından Windows Firewall günlüğünü açın.")
         level = manager.backend.support_level(Capability.APPLICATION_FILTERING)
         self.supports_program = level is not SupportLevel.UNSUPPORTED
-        self.program_note = "" if self.supports_program else (
+        self.program_note = "" if self.supports_program else tr(
             "Bu platformda uygulama bazlı kural desteklenmiyor."
         )
         self.write_prompt_note = (
-            "Değişiklik için yönetici parolası istenecek." if linux
-            else "Değişiklik için Windows yönetici onayı (UAC) istenecek."
+            tr("Değişiklik için yönetici parolası istenecek.") if linux
+            else tr("Değişiklik için Windows yönetici onayı (UAC) istenecek.")
         )
         self.backup_note = BACKUP_NOTE_LINUX if linux else BACKUP_NOTE_WINDOWS
         if linux:
-            self.boot_hook_title = "Kalıcı kuralları açılışta geri yükle"
-            self.boot_hook_description = (
+            self.boot_hook_title = tr("Kalıcı kuralları açılışta geri yükle")
+            self.boot_hook_description = tr(
                 "nftables kuralları yeniden başlatmada silinir. 'batcave-restore' systemd "
                 "servisi açılışta yalnızca Batcave tablosunu ve kalıcı kuralları yükler. "
                 "İlk kalıcı kuralı oluşturduğunuzda onayınızla kurulur.")
         else:
-            self.boot_hook_title = "Geçici kuralları açılışta sil"
-            self.boot_hook_description = (
+            self.boot_hook_title = tr("Geçici kuralları açılışta sil")
+            self.boot_hook_description = tr(
                 "Windows kuralları kalıcıdır. 'Batcave\\RemoveTemporaryRules' zamanlanmış "
                 "görevi açılışta yalnızca Batcave'in geçici kurallarını siler. İlk geçici "
                 "kuralı oluşturduğunuzda onayınızla kurulur.")
@@ -196,9 +197,9 @@ class ManagerRulesProvider:
 
 
 #: Sistem kurallarında (nftables) yön, kuralın bağlı olduğu hook'tan gelir.
-HOOK_TR = {"forward": "Yönlendirme", "prerouting": "Ön yönlendirme",
-           "postrouting": "Son yönlendirme", "ingress": "Giriş (ingress)",
-           "egress": "Çıkış (egress)", "multi": "Birden çok"}
+HOOK_TR = {"forward": tr("Yönlendirme"), "prerouting": tr("Ön yönlendirme"),
+           "postrouting": tr("Son yönlendirme"), "ingress": tr("Giriş (ingress)"),
+           "egress": tr("Çıkış (egress)"), "multi": tr("Birden çok")}
 
 
 def direction_text(rule: FirewallRule) -> str:
@@ -224,15 +225,16 @@ def protocol_text(rule: FirewallRule) -> str:
 def system_rule_summary(rule: FirewallRule) -> str:
     """Salt-okunur sistem kuralı için tek satırlık özet (form alanları her şeyi gösteremez)."""
     row = rule_row(rule)
-    return (f"Yön: {row[1]} · Eylem: {row[2]} · Protokol: {row[3]} · Kaynak: {row[4]} · "
-            f"Hedef: {row[5]} · Port: {row[6]}")
+    return tr("Yön: {v0} · Eylem: {v1} · Protokol: {v2} · Kaynak: {v3} · Hedef: {v4} · Port: {v5}",
+              v0=row[1], v1=row[2], v2=row[3], v3=row[4], v4=row[5], v5=row[6])
 
 
 def _endpoint_text(address: str, iface: str) -> str:
     """Adres; sistem kuralı yalnızca ağ arayüzüyle eşleşiyorsa arayüz adı."""
     if iface:
-        return f"{address} · arayüz {iface}" if address else f"Arayüz {iface}"
-    return address or "Herhangi"
+        return tr("{address} · arayüz {iface}", address=address,
+                  iface=iface) if address else tr("Arayüz {iface}", iface=iface)
+    return address or tr("Herhangi")
 
 
 def port_text(rule: FirewallRule) -> str:
@@ -240,7 +242,7 @@ def port_text(rule: FirewallRule) -> str:
     local, remote = rule.local_ports, rule.remote_ports
     if local and remote:
         return f"{local} > {remote}"
-    return local or remote or "Tümü"
+    return local or remote or tr("Tümü")
 
 
 def rule_row(rule: FirewallRule) -> list[str]:
@@ -269,22 +271,22 @@ def is_stored_only(rule: FirewallRule) -> bool:
 
 def state_text(rule: FirewallRule) -> str:
     if is_missing(rule):
-        text = "Firewall'da yok"
+        text = tr("Firewall'da yok")
     else:
-        text = "Etkin" if rule.enabled else "Devre dışı"
+        text = tr("Etkin") if rule.enabled else tr("Devre dışı")
     if rule.managed and rule.temporary:
-        text += " · geçici"
+        text += tr(" · geçici")
     if rule.managed and rule.log:
-        text += " · kayıt"
+        text += tr(" · kayıt")
     return text
 
 
     no_ports = not rule.local_ports and not rule.remote_ports
     no_addr = not rule.source and not rule.destination
     if no_ports and no_addr and not rule.program_path:
-        way = "gelen" if rule.direction is Direction.INBOUND else "giden"
-        return (f"Bu kural TÜM {way} trafiği engeller. Uzak masaüstü/SSH bağlantınız ve "
-                "internet erişiminiz kesilebilir.")
+        way = tr("gelen") if rule.direction is Direction.INBOUND else tr("giden")
+        return tr("Bu kural TÜM {way} trafiği engeller. Uzak masaüstü/SSH bağlantınız ve internet "
+                  "erişiminiz kesilebilir.", way=way)
     if rule.direction is Direction.INBOUND:
         try:
             ranges = parse_ports(rule.local_ports)
@@ -294,6 +296,6 @@ def state_text(rule: FirewallRule) -> str:
                 if any(r.start <= p <= r.end for r in ranges)
                 and (rule.protocol is NetProtocol.ANY or rule.protocol in protos)]
         if hits:
-            return (f"Bu kural uzak erişim portunu engeller: {', '.join(hits)}. Bu makineye "
-                    "uzaktan bağlıysanız bağlantınız kesilebilir.")
+            return tr("Bu kural uzak erişim portunu engeller: {v0}. Bu makineye uzaktan "
+                      "bağlıysanız bağlantınız kesilebilir.", v0=', '.join(hits))
     return ""

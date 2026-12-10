@@ -30,14 +30,16 @@ from batcave.gui.pages.common import Page
 from batcave.gui.text import search_key
 from batcave.gui.themes import SPACING, Status
 from batcave.gui.workers import Task, run_in_background
+from batcave.i18n import tr
 from batcave.models.connection import ip_sort_key
 from batcave.models.firewall import Action, Direction, FirewallRule, Protocol
 
 # Protokol ve durum öne alınır: ayrıntı paneli açıkken de görünür kalırlar.
-COLUMNS = ("Süreç", "PID", "Protokol", "Durum", "Yerel IP", "Yerel port", "Uzak IP",
-           "Uzak port")
+COLUMNS = (tr("Süreç"), "PID", tr("Protokol"), tr("Durum"), tr("Yerel IP"), tr("Yerel port"),
+           tr("Uzak IP"),
+           tr("Uzak port"))
 _COL = {name: i for i, name in enumerate(COLUMNS)}
-STATE_COLUMN = COLUMNS.index("Durum")
+STATE_COLUMN = COLUMNS.index(tr("Durum"))
 FAMILIES = ("IPv4", "IPv6")
 #: Sayısal sütunlarda boş değer ("-") her zaman sona sıralanır.
 _NO_NUMBER = 1 << 20
@@ -53,30 +55,30 @@ class ConnectionsPage(Page):
 
     def __init__(self, provider: ConnectionsProvider,
                  interval_ms: int = DEFAULT_INTERVAL_MS) -> None:
-        super().__init__("Aktif Bağlantılar")
+        super().__init__(tr("Aktif Bağlantılar"))
         self._provider = provider
         self._items: list[ConnectionInfo] = []
         self._task: Task | None = None
         self._busy = False
 
         bar = Toolbar()
-        self.search = SearchBar("Süreç, IP, port veya PID ara...")
+        self.search = SearchBar(tr("Süreç, IP, port veya PID ara..."))
         self.search.textChanged.connect(self._fill)
         bar.add_left(self.search, 1)
-        self.protocol_filter = Dropdown(["Tüm protokoller", "TCP", "UDP"])
-        self.state_filter = Dropdown(["Tüm durumlar", *[STATE_TR[s] for s in STATE_FILTERS]])
+        self.protocol_filter = Dropdown([tr("Tüm protokoller"), "TCP", "UDP"])
+        self.state_filter = Dropdown([tr("Tüm durumlar"), *[STATE_TR[s] for s in STATE_FILTERS]])
         self.family_filter = Dropdown(["IPv4 ve IPv6", *FAMILIES])
         for f in (self.protocol_filter, self.state_filter, self.family_filter):
             f.setMinimumWidth(140)
             f.currentIndexChanged.connect(self._fill)
             bar.add_filter(f)
         self.auto = ToggleSwitch(True)
-        self.auto.setToolTip("Sayfa açıkken listeyi düzenli yenile")
+        self.auto.setToolTip(tr("Sayfa açıkken listeyi düzenli yenile"))
         self.auto.toggled.connect(self._on_auto)
         self.auto_label = Text("", "secondary")
         bar.add_right(self.auto)
         bar.add_right(self.auto_label)
-        self.refresh_button = IconButton("refresh-cw", "Şimdi yenile (F5)")
+        self.refresh_button = IconButton("refresh-cw", tr("Şimdi yenile (F5)"))
         self.refresh_button.clicked.connect(self.refresh)
         bar.add_right(self.refresh_button)
         self.body.addWidget(bar)
@@ -90,13 +92,13 @@ class ConnectionsPage(Page):
         self.table = DataTable(COLUMNS, mono_columns=(1, 4, 5, 6, 7), stretch_column=6)
         self.table.setMinimumHeight(360)
         self.table.itemSelectionChanged.connect(self._on_selection)
-        self.view = StatefulView(self.table, "Bağlantı yok",
-                                 "Filtrelere uyan aktif bağlantı bulunamadı.",
+        self.view = StatefulView(self.table, tr("Bağlantı yok"),
+                                 tr("Filtrelere uyan aktif bağlantı bulunamadı."),
                                  on_retry=self.refresh)
         row.addWidget(self.view, 1)
-        self.details = DetailPanel("Bağlantı ayrıntısı")
+        self.details = DetailPanel(tr("Bağlantı ayrıntısı"))
         self.block_button = self.details.add_action(
-            Button("Uzak adres için engelleme kuralı...", "secondary", "ban"))
+            Button(tr("Uzak adres için engelleme kuralı..."), "secondary", "ban"))
         self.block_button.clicked.connect(self._request_block_rule)
         self.details.closed.connect(self.table.clearSelection)
         row.addWidget(self.details)
@@ -113,7 +115,7 @@ class ConnectionsPage(Page):
     # ---- zamanlama ---------------------------------------------------------------------
     def set_interval(self, ms: int) -> None:
         self._timer.setInterval(ms)
-        self.auto_label.setText(f"Otomatik yenile ({ms / 1000:g} sn)")
+        self.auto_label.setText(tr("Otomatik yenile ({v0:g} sn)", v0=ms / 1000))
 
     def _on_auto(self, on: bool) -> None:
         if on and self.isVisible():
@@ -144,7 +146,7 @@ class ConnectionsPage(Page):
     def _on_loaded(self, snap: ConnectionSnapshot) -> None:
         self._busy = False
         self.refresh_button.setEnabled(True)
-        self.note.set_content("Kısmi bilgi", snap.note, Status.INFO)
+        self.note.set_content(tr("Kısmi bilgi"), snap.note, Status.INFO)
         self.note.setVisible(bool(snap.note))
         if snap.connections == self._items and self.table.rowCount():
             return                       # değişiklik yok: tabloyu yeniden kurma
@@ -156,7 +158,7 @@ class ConnectionsPage(Page):
         self.refresh_button.setEnabled(True)
         self._timer.stop()
         self.auto.setChecked(False)
-        self.view.set_state(ViewState.ERROR, f"Bağlantılar okunamadı: {exc}")
+        self.view.set_state(ViewState.ERROR, tr("Bağlantılar okunamadı: {exc}", exc=exc))
 
     def visible_items(self) -> list[ConnectionInfo]:
         needle = search_key(self.search.text().strip())
@@ -195,18 +197,18 @@ class ConnectionsPage(Page):
                 str(c.remote_port) if c.remote_port is not None else "-",
             ])
             sort_values[(i, _COL["PID"])] = c.pid if c.pid is not None else _NO_NUMBER
-            sort_values[(i, _COL["Yerel IP"])] = ip_sort_key(c.local_ip)
-            sort_values[(i, _COL["Yerel port"])] = c.local_port or _NO_NUMBER
-            sort_values[(i, _COL["Uzak IP"])] = ip_sort_key(c.remote_ip)
-            sort_values[(i, _COL["Uzak port"])] = (c.remote_port if c.remote_port is not None
+            sort_values[(i, _COL[tr("Yerel IP")])] = ip_sort_key(c.local_ip)
+            sort_values[(i, _COL[tr("Yerel port")])] = c.local_port or _NO_NUMBER
+            sort_values[(i, _COL[tr("Uzak IP")])] = ip_sort_key(c.remote_ip)
+            sort_values[(i, _COL[tr("Uzak port")])] = (c.remote_port if c.remote_port is not None
                                                    else _NO_NUMBER)
         self.table.set_rows(rows, statuses, keys=[c.key for c in items],
                             sort_values=sort_values)
         self.view.set_state(ViewState.CONTENT if items else ViewState.EMPTY)
         est = sum(c.state == "ESTABLISHED" for c in self._items)
         lis = sum(c.state == "LISTEN" for c in self._items)
-        self.footer.setText(f"{len(items)} gösteriliyor  ·  toplam {len(self._items)}  ·  "
-                            f"{est} kurulu, {lis} dinleyen")
+        self.footer.setText(tr("{v0} gösteriliyor  ·  toplam {v1}  ·  {est} kurulu, {lis} dinleyen",
+                               v0=len(items), v1=len(self._items), est=est, lis=lis))
         if self.details.isVisible():
             self._on_selection()
 
@@ -223,13 +225,13 @@ class ConnectionsPage(Page):
         self.details.show_item(
             c.process, [
                 ("PID", str(c.pid) if c.pid is not None else "-"),
-                ("Uygulama yolu", c.exe or "-"),
-                ("Yerel adres", c.local),
-                ("Uzak adres", c.remote),
-                ("Protokol", f"{c.protocol} / {c.family}"),
-                ("Durum", state_text(c.state)),
-            ], mono_keys=("PID", "Yerel adres", "Uzak adres", "Uygulama yolu"),
-            subheading="Bilgiler yenilemeyle güncellenir.")
+                (tr("Uygulama yolu"), c.exe or "-"),
+                (tr("Yerel adres"), c.local),
+                (tr("Uzak adres"), c.remote),
+                (tr("Protokol"), f"{c.protocol} / {c.family}"),
+                (tr("Durum"), state_text(c.state)),
+            ], mono_keys=("PID", tr("Yerel adres"), tr("Uzak adres"), tr("Uygulama yolu")),
+            subheading=tr("Bilgiler yenilemeyle güncellenir."))
         self.block_button.setEnabled(bool(c.remote_ip))
 
     def _request_block_rule(self) -> None:
@@ -240,12 +242,12 @@ class ConnectionsPage(Page):
                                           c.remote_port >= 49152)
         direction = Direction.INBOUND if inbound else Direction.OUTBOUND
         draft = FirewallRule(
-            name=f"Engelle {c.remote_ip}",
+            name=tr("Engelle {ip}", ip=c.remote_ip),
             direction=direction,
             action=Action.BLOCK,
             protocol=Protocol.TCP if c.protocol == "TCP" else Protocol.UDP,
             source=c.remote_ip if inbound else "",
             destination="" if inbound else c.remote_ip,
-            description=f"{c.process} bağlantısından oluşturuldu",
+            description=tr("{process} bağlantısından oluşturuldu", process=c.process),
         )
         self.create_rule_requested.emit(draft)

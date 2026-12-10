@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from batcave.core.errors import BatcaveError
+from batcave.i18n import tr
 
 SCHEMA_VERSION = 4
 
@@ -125,15 +126,17 @@ class DatabaseManager:
         except DatabaseError:
             raise
         except sqlite3.DatabaseError as exc:
-            raise DatabaseError(f"Veritabanı açılamadı ({self._path}): {exc}") from exc
+            raise DatabaseError(tr("Veritabanı açılamadı ({path}): {exc}", path=self._path,
+                                   exc=exc)) from exc
 
     def _initialize(self) -> int:
         with self.connect() as conn:
             current = int(conn.execute("PRAGMA user_version").fetchone()[0])
             if current > SCHEMA_VERSION:
                 raise DatabaseTooNewError(
-                    f"Veritabanı daha yeni bir Batcave sürümüne ait (şema {current} > "
-                    f"{SCHEMA_VERSION}); değiştirilmedi.")
+                    tr("Veritabanı daha yeni bir Batcave sürümüne ait (şema {current} > "
+                       "{SCHEMA_VERSION}); değiştirilmedi.", current=current,
+                       SCHEMA_VERSION=SCHEMA_VERSION))
             for version in sorted(v for v in _MIGRATIONS if v > current):
                 conn.executescript(_MIGRATIONS[version])
                 # PRAGMA parametre kabul etmez; deger sabit int oldugundan guvenli.
