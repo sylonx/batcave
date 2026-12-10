@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from batcave.gui.components.text import Text
 from batcave.gui.icons import icon
+from batcave.gui.motion import animations_enabled
 from batcave.gui.themes import MOTION, PALETTE, SPACING, repolish
 
 
@@ -128,6 +129,10 @@ class ToggleSwitch(QAbstractButton):
 
     def _animate(self, checked: bool) -> None:
         self._anim.stop()
+        if not animations_enabled():
+            self._set_knob(1.0 if checked else 0.0)
+            self.toggled_value.emit(checked)
+            return
         self._anim.setStartValue(self._pos)
         self._anim.setEndValue(1.0 if checked else 0.0)
         self._anim.start()

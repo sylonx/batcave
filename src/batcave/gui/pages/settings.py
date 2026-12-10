@@ -1,7 +1,7 @@
 """Settings sayfasi: solda 7 kategori, sagda ayar satirlari, altta kaydet cubugu.
 
 Degistirilemeyen ayarlar gizlenmez; nedeni (or. "Güvenlik ilkesi gereği
-kapatılamaz", "Sonraki sürümde") yaninda yazar.
+kapatılamaz") yaninda yazar.
 """
 
 from __future__ import annotations
@@ -276,6 +276,9 @@ class SettingsPage(Page):
     def _on_changed(self, key: str, value: object) -> None:
         self._values[key] = value
         self._update_state()
+
+    def saved_values(self) -> dict[str, object]:
+        return dict(self._saved)
 
     def current_refresh_interval(self) -> int:
         value = self._saved.get("refresh_interval_ms", 2000)

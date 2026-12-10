@@ -21,10 +21,12 @@ from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
 
+from batcave.backends.windows_security_center import SecurityProduct
 from batcave.gui.components.buttons import Button
 from batcave.gui.components.cards import Card, StatCard
 from batcave.gui.components.charts import SplitBar, TrafficChart, TrafficSampler
 from batcave.gui.components.lists import EventList, EventRow, KeyValueList
+from batcave.gui.components.panels import Banner
 from batcave.gui.components.states import StatefulView, ViewState
 from batcave.gui.components.status import Badge
 from batcave.gui.components.text import Text
@@ -236,6 +238,8 @@ class SystemInfoCard(Card):
 class DashboardPage(Page):
     navigate_requested = Signal(str)
     firewall_status_changed = Signal(object)
+    #: Bugün engellenen sayısı arttı (artış miktarı); ilk okumada yayılmaz.
+    blocked_increased = Signal(int)
 
     def __init__(self, manager: FirewallManager,
                  provider: DashboardProvider | None = None,
@@ -246,6 +250,7 @@ class DashboardPage(Page):
         self._events = events
         self._tasks: list[Task] = []
         self._loaded_once = False
+        self._last_blocked: int | None = None
         live = isinstance(self._provider, LiveDashboardProvider)
 
         self.status_card = FirewallStatusCard()
@@ -273,6 +278,12 @@ class DashboardPage(Page):
         # Backward-compatible handles (tests / Phase 1 API)
         self.elev_button = self.system_card.elev_button
         self.elev_result = self.system_card.elev_result
+
+        # Kaspersky vb. kendi firewall/web korumasını çalıştırıyorsa kurallar atlanabilir.
+        self.security_banner = Banner(tr("Başka bir güvenlik yazılımı etkin"), "",
+                                      Status.WARNING)
+        self.security_banner.setVisible(False)
+        self.body.addWidget(self.security_banner)
 
         self.grid = QGridLayout()
         self.grid.setSpacing(SPACING.lg)
@@ -328,6 +339,7 @@ class DashboardPage(Page):
             self._loaded_once = True
             self.refresh_counters()
             self.refresh_events()
+            self.refresh_security_products()
             if not self._provider.status_requires_prompt:
                 self.refresh_firewall()
 
@@ -343,6 +355,37 @@ class DashboardPage(Page):
         self.status_card.show_loading()
         self.rules_card.view.set_state(ViewState.LOADING)
         self._bg(self._provider.firewall, self._on_firewall, self._on_firewall_error)
+
+    def refresh_security_products(self) -> None:
+        self._bg(self._provider.security_products, self._on_security_products,
+                 self._on_security_products_error)
+
+    def _on_security_products(self, products: list[SecurityProduct]) -> None:
+        if not products:
+            self.security_banner.setVisible(False)
+            return
+        names = ", ".join(p.name for p in products)
+        if any(p.is_firewall for p in products):
+            message = tr(
+                "{names} kendi güvenlik duvarını çalıştırıyor. Bu ürün trafiği Windows "
+                "Güvenlik Duvarı'ndan önce denetleyebildiği için Batcave kuralları atlanabilir "
+                "veya etkisiz kalabilir. Bir kural beklendiği gibi engellemiyorsa bu ürünün "
+                "güvenlik duvarı ve web koruması ayarlarını kontrol edin.", names=names)
+        else:
+            message = tr(
+                "{names} Windows Güvenlik Merkezi'ne kayıtlı. Web ve ağ koruması trafiği "
+                "kendisi denetleyebildiği için Batcave kuralları beklendiği gibi "
+                "çalışmayabilir. Bir kural engellemiyorsa bu ürünün web koruması "
+                "ayarlarını kontrol edin.", names=names)
+        self.security_banner.set_content(tr("Başka bir güvenlik yazılımı etkin"), message,
+                                         Status.WARNING)
+        self.security_banner.setVisible(True)
+
+    def _on_security_products_error(self, exc: Exception) -> None:
+        # Beklenmeyen hata: gizleme, sebebini göster.
+        self.security_banner.set_content(tr("Güvenlik yazılımları denetlenemedi"), str(exc),
+                                         Status.INFO)
+        self.security_banner.setVisible(True)
 
     def _on_firewall(self, data: tuple[FirewallStatus, RuleSummary]) -> None:
         status, summary = data
@@ -375,6 +418,10 @@ class DashboardPage(Page):
         self._bg(load, self._on_counters, lambda e: None)
 
     def _on_counters(self, c: Counters) -> None:
+        if c.blocked_today is not None:
+            previous, self._last_blocked = self._last_blocked, c.blocked_today
+            if previous is not None and c.blocked_today > previous:
+                self.blocked_increased.emit(c.blocked_today - previous)
         self.active_card.set_value(format_count(c.active_connections),
                                    caption=tr("Kurulmuş TCP bağlantıları")
                                    if c.active_connections is not None else tr("Okunamadı"))

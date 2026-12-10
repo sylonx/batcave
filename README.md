@@ -7,7 +7,7 @@ Batcave **yalnızca kendi oluşturduğu kuralları** değiştirir. Sistemde var 
 (Windows'un kendi kuralları, iptables-nft, Docker, firewalld) salt-okunur gösterilir; silinmez,
 sıfırlanmaz. Firewall'u kapatma veya tüm trafiği açma işlemi yoktur.
 
-Sürüm 0.2.1 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
+Sürüm 0.3.0 · Lisans: MIT ([LICENSE](LICENSE)) · Geliştirici: Özer Işıkhan ·
 https://github.com/sylonx/batcave
 
 ---
@@ -119,13 +119,13 @@ Uygulama menüsünden "Batcave"i açın. Sol menü:
 
 | Sayfa | Ne yapar |
 |---|---|
-| **Genel Bakış** | Firewall durumu, işletim sistemi, aktif bağlantı sayısı, canlı trafik grafiği, kural özeti, bugünün engellenen/izin verilen sayıları, son olaylar |
+| **Genel Bakış** | Firewall durumu, işletim sistemi, aktif bağlantı sayısı, canlı trafik grafiği, kural özeti, bugünün engellenen/izin verilen sayıları, son olaylar; Windows'ta kurallar atlayabilecek üçüncü taraf güvenlik duvarı/antivirüs uyarısı |
 | **Firewall Kuralları** | Kural ekle, düzenle, devre dışı bırak, sil; sistem kurallarını salt-okunur incele; kural geçmişi ve geri yükleme |
 | **Aktif Bağlantılar** | Yerel/uzak adres ve port, protokol, durum, süreç, PID; arama, filtre, sıralama |
 | **Uygulama Denetimi** | Çalışan uygulamalar; Windows'ta uygulama bazlı izin ver/engelle |
 | **Güvenlik Olayları** | 6 kategori, arama, tarih aralığı, CSV dışa aktarma |
 | **Ağ İzleme** | Anlık indirme/yükleme hızı, toplamlar, ağ arayüzü seçimi, trafik geçmişi |
-| **Ayarlar** | Arayüz dili (Türkçe / English; yeniden başlatınca uygulanır), yenileme sıklığı, kayıt saklama süresi (1-365 gün), açılış servisi/görevi durumu ve kaldırma |
+| **Ayarlar** | Arayüz dili (Türkçe / English; yeniden başlatınca uygulanır), sistem tepsisine küçültme, animasyonlar, dar menü, bildirimler (engellenen bağlantı, kural değişikliği, masaüstü), yenileme sıklığı, grafik geçmişi (5 dk - 1 saat), kayıt saklama süresi (1-365 gün), oturum açılınca başlatma (yalnızca kendin için ya da yönetici izniyle tüm kullanıcılar için), küçültülmüş başlatma, açılış servisi/görevi durumu ve kaldırma |
 | **Hakkında** | Sürüm, lisans, geliştirici |
 
 ### Kural ekleme
@@ -223,17 +223,25 @@ Kuralların tanınması:
   günlük kural adı içermez.
 - Kural başına tek kaynak ve tek hedef adres (IP/CIDR) desteklenir. Linux'ta kural adı `:`
   içeremez.
-- **Windows sürümü henüz gerçek bir Windows makinede denenmedi.** Windows kodu sahte COM
-  nesneleriyle test edildi; Windows derlemesi ve kurulum programı GitHub Actions ile
-  üretilecek şekilde hazırlandı ama henüz çalıştırılmadı.
+- Windows sürümü gerçek bir Windows makinede kural ekleme ve engelleme ile denendi.
+  Kaspersky gibi kendi güvenlik duvarını veya web korumasını çalıştıran ürünler trafiği
+  Windows Güvenlik Duvarı'ndan önce yakalayıp Batcave kurallarını etkisiz bırakabilir;
+  Genel Bakış bu ürünleri Windows Güvenlik Merkezi'nden okuyup uyarır (Windows Server'da
+  Güvenlik Merkezi olmadığı için uyarı gösterilmez).
 - Açılış servisi (Linux) ve geçici kural temizleme görevi (Windows) gerçek bir yeniden
   başlatmada denenmedi.
 - `.deb` paketi Debian 13 konteynerinde kuruldu ve çalıştırıldı (yardımcı süreç gerçek nft ile
   kural ekleyip sildi, arayüz ekransız modda açıldı). Gerçek bir masaüstünde (X11/Wayland)
   denenmesi gerekiyor. Yalnızca amd64 paketi var.
-- Ayarlar sayfasındaki şu seçenekler henüz çalışmıyor ve arayüzde "yakında" diye işaretli:
-  sistem tepsisine küçültme, animasyonlar, dar kenar çubuğu, bildirim ayarları, grafik geçmişi
-  süresi, oturum açılınca başlatma, küçültülmüş başlatma.
+- Sistem tepsisine küçültme ve masaüstü bildirimleri sistem tepsisi olan masaüstlerinde
+  çalışır (GNOME'da AppIndicator uzantısı gerekir); tepsi yoksa ayar kaydedilirken uyarı
+  verilir. Oturum açılınca başlatma Linux'ta `~/.config/autostart/batcave.desktop`,
+  Windows'ta `HKCU\...\Run` kaydını kullanır; yönetici izni gerekmez. Tüm kullanıcılar
+  için seçeneği `/etc/xdg/autostart/batcave.desktop` ya da `HKLM\...\Run` yazar ve yönetici
+  izni ister. İkisi birden açıksa Batcave yine tek pencere açar (ikinci kopya kapanır).
+- Engellenen bağlantı bildirimi, bağlantı günlüğünden yeni kayıt alındığında çalışır;
+  Batcave trafiği kendisi canlı izlemez. Grafik geçmişi yalnızca grafik görünürken
+  kaydedilir.
 
 ---
 

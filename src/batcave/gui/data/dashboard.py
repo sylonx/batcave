@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import random
 import time
@@ -17,6 +18,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 
+from batcave.backends.windows_security_center import (
+    SecurityCenterUnavailable,
+    SecurityProduct,
+    third_party_active,
+)
 from batcave.core.platform_info import OSFamily
 from batcave.core.privileges import PrivilegeLevel
 from batcave.i18n import tr
@@ -29,6 +35,8 @@ from batcave.models.firewall import (
     SupportLevel,
 )
 from batcave.services.firewall_manager import FirewallManager, SystemOverview
+
+log = logging.getLogger(__name__)
 
 # ---- modeller ---------------------------------------------------------------------------
 
@@ -111,6 +119,7 @@ class DashboardProvider(Protocol):
     def recent_events(self, limit: int = 8) -> list[EventItem]: ...
     def system_info(self) -> SystemInfo: ...
     def test_elevation(self) -> str: ...
+    def security_products(self) -> list[SecurityProduct]: ...
 
 
 _CAP_LABELS = {
@@ -188,9 +197,17 @@ class SyntheticTrafficSource:
 # ---- saglayicilar ------------------------------------------------------------------------
 
 
+def _query_security_center() -> list[SecurityProduct]:  # pragma: no cover - Windows
+    from batcave.backends.windows_security_center import query_products
+
+    return query_products()
+
+
 class LiveDashboardProvider:
-    def __init__(self, manager: FirewallManager) -> None:
+    def __init__(self, manager: FirewallManager,
+                 security_center: Callable[[], list[SecurityProduct]] | None = None) -> None:
         self._manager = manager
+        self._security_center = security_center or _query_security_center
         self.traffic: TrafficSource = PsutilTrafficSource()
         ov = manager.overview()
         self.status_requires_prompt = (
@@ -225,6 +242,17 @@ class LiveDashboardProvider:
         if not res.ok:
             raise RuntimeError(res.error)
         return str(res.result.get("privilege", "?"))
+
+    def security_products(self) -> list[SecurityProduct]:
+        """Windows'ta kayıtlı, açık üçüncü taraf güvenlik ürünleri (yalnızca okur)."""
+        if self._manager.platform.family is not OSFamily.WINDOWS:
+            return []
+        try:
+            return third_party_active(self._security_center())
+        except SecurityCenterUnavailable as exc:
+            # Windows Server'da SecurityCenter2 yoktur; uyarı gösterilmez, nedeni kaydedilir.
+            log.warning("%s", exc)
+            return []
 
 
 class DemoDashboardProvider:
@@ -271,3 +299,6 @@ class DemoDashboardProvider:
 
     def test_elevation(self) -> str:
         return "demo"
+
+    def security_products(self) -> list[SecurityProduct]:
+        return []

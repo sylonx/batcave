@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from batcave.gui.components.buttons import IconButton
 from batcave.gui.components.text import Text
 from batcave.gui.icons import pixmap
+from batcave.gui.motion import duration
 from batcave.gui.themes import MOTION, SPACING, Status
 from batcave.gui.themes.dark_theme import STATUS_COLOR
 from batcave.i18n import tr
@@ -51,6 +52,7 @@ class Toast(QFrame):
         self._anim.setDuration(MOTION.normal)
 
     def appear(self, timeout_ms: int) -> None:
+        self._anim.setDuration(duration(MOTION.normal))
         self._anim.setStartValue(0.0)
         self._anim.setEndValue(1.0)
         self._anim.start()
@@ -62,6 +64,7 @@ class Toast(QFrame):
         if not self.isVisible():
             return
         self._anim.stop()
+        self._anim.setDuration(duration(MOTION.normal))
         self._anim.setStartValue(self._fx.opacity())
         self._anim.setEndValue(0.0)
         self._anim.finished.connect(self.deleteLater)
@@ -139,6 +142,8 @@ class NotificationCenter(QObject):
     """Uygulama bildirimlerinin tek kaynagi: header'daki zil + toast'lar."""
 
     changed = Signal()
+    #: Her yeni bildirimde (bildirim, toast gösterildi mi)
+    posted = Signal(object, bool)
     MAX_ITEMS = 50
 
     def __init__(self, toasts: ToastManager | None = None, parent: QObject | None = None) -> None:
@@ -154,6 +159,7 @@ class NotificationCenter(QObject):
         if toast and self._toasts is not None:
             self._toasts.show(title, message, status)
         self.changed.emit()
+        self.posted.emit(n, toast)
         return n
 
     @property

@@ -12,7 +12,12 @@ from batcave.backends.factory import create_backend
 from batcave.core.errors import UnsupportedPlatformError
 from batcave.core.logging_setup import configure_logging
 from batcave.core.paths import default_paths
-from batcave.core.platform_info import PlatformInfo, detect_platform, require_supported
+from batcave.core.platform_info import (
+    OSFamily,
+    PlatformInfo,
+    detect_platform,
+    require_supported,
+)
 from batcave.core.privileges import PrivilegeLevel, current_privilege
 from batcave.i18n import tr
 from batcave.services.database_manager import (
@@ -30,17 +35,19 @@ from batcave.services.settings_manager import SettingsManager
 log = logging.getLogger("batcave")
 
 
+def executor_for(info: PlatformInfo, elevation: ElevationService | None = None) -> Executor:
+    """Yetkili işlemleri çalıştıran: zaten yetkiliyse aynı süreçte, değilse yardımcı süreçle."""
+    if current_privilege(info.family) is PrivilegeLevel.ELEVATED:
+        return LocalExecutor()
+    return ElevatedExecutor(elevation or ElevationService(info.family))
+
+
 def build_manager(info: PlatformInfo, store: RuleStore | None = None) -> FirewallManager:
     """Bilesenleri birbirine baglar. GUI ve CLI aynı yapiyi kullanır."""
     elevation = ElevationService(info.family)
-    executor: Executor
-    if current_privilege(info.family) is PrivilegeLevel.ELEVATED:
-        executor = LocalExecutor()
-    else:
-        executor = ElevatedExecutor(elevation)
     return FirewallManager(
         platform=info,
-        backend=create_backend(info.family, executor),
+        backend=create_backend(info.family, executor_for(info, elevation)),
         elevation=elevation,
         store=store,
     )
@@ -113,10 +120,6 @@ def main(argv: list[str] | None = None) -> int:
     if db_warning:
         events.record(EventCategory.SYSTEM, db_warning, action=tr("Uyarı"))
     events.prune(settings.settings.log_retention_days)
-    events.record(EventCategory.SYSTEM, tr("Uygulama başladı ({display_name})",
-                                           display_name=info.display_name),
-                  action=tr("Başlatıldı"))
-
     if current_privilege(info.family) is PrivilegeLevel.ELEVATED:
         log.warning("GUI yönetici/root olarak çalışıyor; bu gerekli değil ve önerilmez.")
 
@@ -138,14 +141,34 @@ def main(argv: list[str] | None = None) -> int:
 
     app.setWindowIcon(app_icon())
 
-    from batcave.gui.data.providers import PageProviders
+    from batcave.gui.single_instance import SingleInstance
 
-    window = MainWindow(manager, providers=PageProviders.live(manager, settings, events))
+    instance = SingleInstance(parent=app)
+    if not instance.acquire():
+        log.info("Batcave zaten çalışıyor; mevcut pencere öne getirildi.")
+        return 0
+    events.record(EventCategory.SYSTEM, tr("Uygulama başladı ({display_name})",
+                                           display_name=info.display_name),
+                  action=tr("Başlatıldı"))
+
+    from batcave.gui.data.providers import PageProviders
+    from batcave.services.autostart import AllUsersAutostart, for_platform
+
+    windows = info.family is OSFamily.WINDOWS
+    providers = PageProviders.live(
+        manager, settings, events, autostart=for_platform(windows),
+        autostart_all_users=AllUsersAutostart(windows, executor_for(info)))
+    window = MainWindow(manager, providers=providers)
+    # Tepsiye küçültme için: pencere gizlenince uygulama kapanmasın; gerçek kapanışta
+    # MainWindow uygulamayı kendisi sonlandırır.
+    app.setQuitOnLastWindowClosed(False)
+    window.quit_app_on_close = True
     if db_warning:
         from batcave.gui.themes import Status
 
         window.notifications.notify(tr("Veritabanı yenilendi"), db_warning, Status.WARNING)
-    window.show()
+    instance.activated.connect(window.restore_from_tray)
+    window.show_initial()
     code = app.exec()
     events.record(EventCategory.SYSTEM, tr("Uygulama kapandı"), action=tr("Kapatıldı"))
     return int(code)
