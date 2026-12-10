@@ -95,15 +95,15 @@ sudo apt install python3-venv nftables pkexec
 |---|---|---|
 | Debian 13 `.deb` | `sh packaging/linux/build_deb.sh` (Debian 13 üzerinde; `binutils`, `python3-venv` gerekir) | `build/batcave_<sürüm>-1_amd64.deb` |
 | Windows EXE + kurulum | `powershell -ExecutionPolicy Bypass -File packaging\windows\build_exe.ps1` (Inno Setup 6 varsa kurulum programı da üretilir) | `build\dist\batcave\Batcave.exe`, `build\Batcave-Setup-<sürüm>.exe` |
-| İkisi birden (GitHub) | Actions > "Paketler" > Run workflow | indirilebilir paketler (yalnızca test) |
+| İkisi birden (GitHub) | Actions > "Paketler" > Run workflow | indirilebilir paketler |
 
 ### Yeni sürüm yayınlama
 
-1. `src/batcave/__init__.py` içindeki `__version__` değerini artırın (ör. `0.1.1`) ve gönderin.
-2. Aynı sürümle etiket atın: `git tag v0.1.1 && git push origin v0.1.1`.
-3. "Paketler" iş akışı `.deb` ve Windows kurulum programını derler, test eder, GitHub
-   Release oluşturur ve apt deposunu (`gh-pages` dalı, GitHub Pages) günceller. Depoda her
-   paketin son 3 sürümü tutulur.
+1. `src/batcave/__init__.py` içindeki `__version__` değerini artırın (ör. `0.1.1`) ve `main`
+   dalına birleştirin.
+2. "Paketler" iş akışı kendiliğinden başlar: `.deb` ve Windows kurulum programını derler, test
+   eder, `v0.1.1` etiketiyle GitHub Release oluşturur ve apt deposunu (`gh-pages` dalı, GitHub
+   Pages) günceller. Depoda her paketin son 3 sürümü tutulur. (`v*` etiketi göndermek de olur.)
 
 İmzalama anahtarı depo ayarlarında `APT_SIGNING_KEY` secret'ı olarak durur; açık anahtarı
 `batcave-archive-keyring.gpg` olarak yayımlanır.
