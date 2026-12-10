@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import stat
 from pathlib import Path
 from typing import Any
@@ -88,7 +89,8 @@ def test_install_sync_uninstall(tmp_path: Path) -> None:
     linux_boot.install([_own(PERM), _own(TEMP)], "/usr/sbin/nft", paths, systemctl)
     assert linux_boot.is_installed(paths)
     assert calls == [("daemon-reload",), ("enable", linux_boot.UNIT_NAME)]
-    assert stat.S_IMODE(paths.rules_file.stat().st_mode) == 0o600
+    if os.name == "posix":                    # Windows dosya izinlerini böyle tutmaz
+        assert stat.S_IMODE(paths.rules_file.stat().st_mode) == 0o600
     data = json.loads(paths.rules_file.read_text(encoding="utf-8"))
     assert sum("rule" in c.get("add", {}) for c in data["nftables"]) == 1
 
