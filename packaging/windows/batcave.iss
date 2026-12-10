@@ -1,4 +1,4 @@
-; Batcave kurulum programı (Inno Setup 6).  ISCC /DAppVersion=0.1.0 packaging\windows\batcave.iss
+﻿; Batcave kurulum programı (Inno Setup 6).  ISCC /DAppVersion=0.1.0 packaging\windows\batcave.iss
 ; Uygulama "Program Files" altına kurulur: yönetici işlemleri (UAC) yalnızca standart
 ; kullanıcının yazamadığı bu konumdaki exe ile yapılır.
 #ifndef AppVersion
