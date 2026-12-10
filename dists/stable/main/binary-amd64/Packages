@@ -1,28 +1,4 @@
 Package: batcave
-Version: 0.1.1-1
-Architecture: amd64
-Maintainer: Özer Işıkhan
-Installed-Size: 200672
-Depends: pkexec, nftables, libc6 (>= 2.36), libglib2.0-0t64, libdbus-1-3, libfontconfig1, libfreetype6, libxkbcommon0, libxkbcommon-x11-0, libegl1, libgl1, libopengl0, libx11-6, libx11-xcb1, libxcb1, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-shape0, libxcb-xfixes0, libxcb-xkb1, libxcb-shm0, libxcb-sync1, libxcb-render0, libxcb-util1, libxcb-glx0, libwayland-client0, libwayland-cursor0, libwayland-egl1
-Recommends: systemd
-Filename: pool/main/b/batcave/batcave_0.1.1-1_amd64.deb
-Size: 56597280
-MD5sum: dcb906787161a4cff60c9bb7e543924d
-SHA1: d1449b7890f322730f8d204dca1c11e3e9b7bee3
-SHA256: ba818887102d27b6732c53075ea102a023d5fbbc006959d20a2c17381ff79a2f
-Section: net
-Priority: optional
-Homepage: https://github.com/sylonx/batcave
-Description: Batcave - desktop firewall for nftables
- Graphical firewall manager with a dark Qt interface. Rules are kept only in
- the separate "inet batcave" nftables table; existing system rules (iptables-nft,
- Docker, firewalld) are shown read-only and never modified. Privileged work runs
- through a whitelisted helper started with pkexec (polkit).
- .
- Per-application filtering is not available on Linux (nftables cannot see which
- program sent a packet).
-
-Package: batcave
 Version: 0.2.0-1
 Architecture: amd64
 Maintainer: Özer Işıkhan
@@ -58,6 +34,30 @@ Size: 56674448
 MD5sum: d487d060b0c89cb80e260fb583f47b7b
 SHA1: 8c052dd5a8a3e08cf18f63698b04d3869ca99bc5
 SHA256: a2cae8de3fba5a97b90cea816feef24933244e8385e69ba6cd613a112c105b7f
+Section: net
+Priority: optional
+Homepage: https://github.com/sylonx/batcave
+Description: Batcave - desktop firewall for nftables
+ Graphical firewall manager with a dark Qt interface. Rules are kept only in
+ the separate "inet batcave" nftables table; existing system rules (iptables-nft,
+ Docker, firewalld) are shown read-only and never modified. Privileged work runs
+ through a whitelisted helper started with pkexec (polkit).
+ .
+ Per-application filtering is not available on Linux (nftables cannot see which
+ program sent a packet).
+
+Package: batcave
+Version: 0.3.0-1
+Architecture: amd64
+Maintainer: Özer Işıkhan
+Installed-Size: 200824
+Depends: pkexec, nftables, libc6 (>= 2.36), libglib2.0-0t64, libdbus-1-3, libfontconfig1, libfreetype6, libxkbcommon0, libxkbcommon-x11-0, libegl1, libgl1, libopengl0, libx11-6, libx11-xcb1, libxcb1, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-shape0, libxcb-xfixes0, libxcb-xkb1, libxcb-shm0, libxcb-sync1, libxcb-render0, libxcb-util1, libxcb-glx0, libwayland-client0, libwayland-cursor0, libwayland-egl1
+Recommends: systemd
+Filename: pool/main/b/batcave/batcave_0.3.0-1_amd64.deb
+Size: 56744636
+MD5sum: abd5264424bbf0cd9765d5fcaebb3d33
+SHA1: 03352e39cdfe15a6fcdc9e0362b548e20f1bd05d
+SHA256: 3750a1dd68f9b1e6d6c52110a27fcf537db78467d6c3e30ae9e2059dbd64c574
 Section: net
 Priority: optional
 Homepage: https://github.com/sylonx/batcave
