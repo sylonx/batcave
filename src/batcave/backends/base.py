@@ -8,6 +8,7 @@ from typing import Any
 
 from batcave.core.errors import FeatureNotSupportedError, PrivilegeError, ValidationError
 from batcave.core.validation import validate_rule
+from batcave.i18n import tr
 from batcave.models.firewall import (
     BackendAvailability,
     Capability,
@@ -58,7 +59,8 @@ class FirewallBackend(ABC):
     def require(self, capability: Capability) -> None:
         if self.support_level(capability) is SupportLevel.UNSUPPORTED:
             raise FeatureNotSupportedError(
-                f"{self.display_name}: '{capability.value}' bu platformda desteklenmiyor."
+                tr("{display_name}: '{value}' bu platformda desteklenmiyor.",
+                   display_name=self.display_name, value=capability.value)
             )
 
     # ---- okuma ----------------------------------------------------------------------
@@ -81,8 +83,8 @@ class FirewallBackend(ABC):
             self.require(Capability.APPLICATION_FILTERING)
         if rule.log and not self.per_rule_logging:
             raise ValidationError(
-                "Bu platformda kural bazında kayıt yok. Windows Firewall günlüğünü "
-                "Ayarlar > Kayıtlar'dan açabilirsiniz.")
+                tr("Bu platformda kural bazında kayıt yok. Windows Firewall günlüğünü "
+                "Ayarlar > Kayıtlar'dan açabilirsiniz."))
         return rule
 
     def check(self, rule: FirewallRule) -> FirewallRule:
@@ -91,7 +93,7 @@ class FirewallBackend(ABC):
 
     def _call(self, op: str, params: dict[str, Any]) -> dict[str, Any]:
         if self._executor is None:
-            raise PrivilegeError("Yetkili işlem çalıştırıcısı yapılandırılmamış.")
+            raise PrivilegeError(tr("Yetkili işlem çalıştırıcısı yapılandırılmamış."))
         self.last_backup = ""
         result = self._executor(f"{self.platform_key}.{op}", params)
         # Yardımcı süreç her yazmadan önce tam sistem yedeği alır; yolu kayda geçer.
@@ -160,7 +162,7 @@ class FirewallBackend(ABC):
         payload = []
         for rule in rules:
             if not rule.id:
-                raise ValidationError("Geri yüklenecek kuralın kimliği olmalı.")
+                raise ValidationError(tr("Geri yüklenecek kuralın kimliği olmalı."))
             checked = self._prepare(rule)
             payload.append(checked.to_dict() | {"id": rule.id})
         params: dict[str, Any] = {"rules": payload}

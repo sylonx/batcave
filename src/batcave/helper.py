@@ -27,6 +27,7 @@ from batcave.core.errors import BatcaveError, UnsupportedPlatformError, Validati
 from batcave.core.platform_info import OSFamily, detect_platform
 from batcave.core.privileges import current_privilege
 from batcave.core.validation import new_rule_id, validate_rule_id
+from batcave.i18n import LANGUAGES, set_language, tr
 from batcave.models.firewall import FirewallRule, status_to_dict
 
 PROTOCOL_VERSION = 1
@@ -44,20 +45,20 @@ def _expect_keys(params: dict[str, Any], *keys: str) -> None:
     extra = set(params) - set(keys)
     missing = set(keys) - set(params)
     if extra or missing:
-        raise ValidationError(f"Beklenen parametreler: {sorted(keys)}")
+        raise ValidationError(tr("Beklenen parametreler: {v0}", v0=sorted(keys)))
 
 
 def _rule_param(params: dict[str, Any]) -> FirewallRule:
     raw = params.get("rule")
     if not isinstance(raw, dict):
-        raise ValidationError("'rule' nesne olmalı")
+        raise ValidationError(tr("'rule' nesne olmalı"))
     return FirewallRule.from_dict(raw)
 
 
 def _boot_hook_param(params: dict[str, Any]) -> bool:
     value = params.get("boot_hook", False)
     if not isinstance(value, bool):
-        raise ValidationError("'boot_hook' bool olmalı")
+        raise ValidationError(tr("'boot_hook' bool olmalı"))
     return value
 
 
@@ -79,13 +80,14 @@ def _add_params(params: dict[str, Any]) -> tuple[FirewallRule, str, bool]:
 def _id_param(params: dict[str, Any]) -> str:
     rid = params.get("id")
     if not isinstance(rid, str):
-        raise ValidationError("'id' metin olmalı")
+        raise ValidationError(tr("'id' metin olmalı"))
     return validate_rule_id(rid)
 
 
 def _require(family: OSFamily) -> None:
     if detect_platform().family is not family:
-        raise UnsupportedPlatformError(f"Bu işlem yalnızca {family.value} üzerinde çalışır.")
+        raise UnsupportedPlatformError(tr("Bu işlem yalnızca {value} üzerinde çalışır.",
+                                          value=family.value))
 
 
 # ---- genel --------------------------------------------------------------------------
@@ -111,7 +113,7 @@ def _nft() -> Any:
     _require(OSFamily.LINUX)
     path = find_nft()
     if path is None:
-        raise UnsupportedPlatformError("nft bulunamadı (sudo apt install nftables)")
+        raise UnsupportedPlatformError(tr("nft bulunamadı (sudo apt install nftables)"))
     return NftRunner(path)
 
 
@@ -197,11 +199,11 @@ def _replace_params(params: dict[str, Any]) -> tuple[list[FirewallRule], bool]:
     _optional_keys(params, ("rules",), ("boot_hook",))
     raw = params["rules"]
     if not isinstance(raw, list):
-        raise ValidationError("'rules' liste olmalı")
+        raise ValidationError(tr("'rules' liste olmalı"))
     rules: list[FirewallRule] = []
     for item in raw:
         if not isinstance(item, dict):
-            raise ValidationError("Kural bir nesne olmalı")
+            raise ValidationError(tr("Kural bir nesne olmalı"))
         rule = _rule_param({"rule": item})
         rule.id = validate_rule_id(str(item.get("id") or ""))
         rules.append(rule)
@@ -226,9 +228,9 @@ def _op_linux_read_packet_log(params: dict[str, Any]) -> dict[str, Any]:
     _expect_keys(params, "cursor", "since")
     cursor, since = params["cursor"], params["since"]
     if cursor is not None and not isinstance(cursor, str):
-        raise ValidationError("'cursor' metin olmalı")
+        raise ValidationError(tr("'cursor' metin olmalı"))
     if not isinstance(since, int) or isinstance(since, bool) or since < 0:
-        raise ValidationError("'since' pozitif tamsayı olmalı")
+        raise ValidationError(tr("'since' pozitif tamsayı olmalı"))
     entries = pl.read_journal(pl.validate_cursor(cursor), since)
     return {"entries": [{"ts_us": e.ts_us, "message": e.message, "cursor": e.cursor}
                         for e in entries]}
@@ -318,13 +320,14 @@ def _batch_params(params: dict[str, Any]) -> tuple[list[tuple[FirewallRule, str]
     _expect_keys(params, "add", "remove")
     raw_add, raw_remove = params["add"], params["remove"]
     if not isinstance(raw_add, list) or not isinstance(raw_remove, list):
-        raise ValidationError("'add' ve 'remove' liste olmalı")
+        raise ValidationError(tr("'add' ve 'remove' liste olmalı"))
     if len(raw_add) + len(raw_remove) > MAX_BATCH or not (raw_add or raw_remove):
-        raise ValidationError(f"Toplu işlem 1-{MAX_BATCH} değişiklik içermeli")
+        raise ValidationError(tr("Toplu işlem 1-{MAX_BATCH} değişiklik içermeli",
+                                 MAX_BATCH=MAX_BATCH))
     add = [(_rule_param({"rule": r}), new_rule_id()) for r in raw_add]
     remove = [_id_param({"id": rid}) for rid in raw_remove]
     if len(set(remove)) != len(remove):
-        raise ValidationError("Aynı kural iki kez silinemez")
+        raise ValidationError(tr("Aynı kural iki kez silinemez"))
     return add, remove
 
 
@@ -345,7 +348,7 @@ def _op_windows_read_firewall_log(params: dict[str, Any]) -> dict[str, Any]:  # 
     _expect_keys(params, "max_lines")
     n = params["max_lines"]
     if not isinstance(n, int) or isinstance(n, bool):
-        raise ValidationError("'max_lines' tamsayı olmalı")
+        raise ValidationError(tr("'max_lines' tamsayı olmalı"))
     settings = pl.windows_log_settings()
     lines: list[str] = []
     for f in settings.files:
@@ -356,7 +359,7 @@ def _op_windows_read_firewall_log(params: dict[str, Any]) -> dict[str, Any]:  # 
 def _logging_flag(params: dict[str, Any], key: str) -> bool | None:
     v = params[key]
     if v is not None and not isinstance(v, bool):
-        raise ValidationError(f"'{key}' bool veya null olmalı")
+        raise ValidationError(tr("'{key}' bool veya null olmalı", key=key))
     return v
 
 
@@ -371,13 +374,13 @@ def _op_windows_set_firewall_logging(params: dict[str, Any]) -> dict[str, Any]:
     _expect_keys(params, "dropped", "allowed")
     dropped, allowed = _logging_flag(params, "dropped"), _logging_flag(params, "allowed")
     if dropped is None and allowed is None:
-        raise ValidationError("Değiştirilecek ayar yok")
+        raise ValidationError(tr("Değiştirilecek ayar yok"))
     backup = _windows_backup("set_logging")  # pragma: no cover
     for argv in pl.netsh_logging_argv(pl.netsh_path(), dropped, allowed):  # pragma: no cover
         res = subprocess.run(argv, capture_output=True, text=True, timeout=30,  # noqa: S603
                              check=False)                     # sabit argv, kullanıcı girdisi yok
         if res.returncode != 0:
-            raise pl.PacketLogError((res.stdout or res.stderr or "netsh hatası").strip())
+            raise pl.PacketLogError((res.stdout or res.stderr or tr("netsh hatası")).strip())
     return backup  # pragma: no cover
 
 
@@ -429,7 +432,8 @@ def dispatch(op_name: str, params: dict[str, Any]) -> dict[str, Any]:
     """İslemi çalıştırır ve protokol yanitini dondurur. Hatalar yanita yazilir."""
     if op_name not in OPERATIONS:
         return {
-            "ok": False, "kind": "PrivilegeError", "error": f"izin verilmeyen işlem: {op_name!r}"
+            "ok": False, "kind": "PrivilegeError", "error": tr("izin verilmeyen işlem: {op_name!r}",
+                                                               op_name=op_name)
         }
     try:
         result = OPERATIONS[op_name](params)
@@ -443,21 +447,28 @@ def dispatch(op_name: str, params: dict[str, Any]) -> dict[str, Any]:
 def handle_request(raw: str) -> dict[str, Any]:
     """Ham JSON isteğini dogrular ve çalıştırır. Her zaman bir yanıt sozlugu dondurur."""
     if len(raw.encode("utf-8")) > MAX_REQUEST_BYTES:
-        return {"ok": False, "error": "istek çok büyük"}
+        return {"ok": False, "error": tr("istek çok büyük")}
     try:
         req = json.loads(raw)
     except json.JSONDecodeError as exc:
-        return {"ok": False, "error": f"geçersiz JSON: {exc.msg}"}
+        return {"ok": False, "error": tr("geçersiz JSON: {msg}", msg=exc.msg)}
     if not isinstance(req, dict):
-        return {"ok": False, "error": "istek bir nesne olmalı"}
+        return {"ok": False, "error": tr("istek bir nesne olmalı")}
     if req.get("version") != PROTOCOL_VERSION:
-        return {"ok": False, "error": "desteklenmeyen protokol sürümü"}
+        return {"ok": False, "error": tr("desteklenmeyen protokol sürümü")}
+    if "lang" in req:
+        if req["lang"] not in LANGUAGES:
+            return {"ok": False, "error": tr("desteklenmeyen dil")}
+        # Hata metinleri kullanıcının arayüz dilinde dönsün (yardımcı süreç root/yönetici
+        # olarak çalışır ve kullanıcının ayar dosyasını okumaz). İstemci kendi dilini gönderir;
+        # aynı süreçte çağrıldığında bu, geçerli dili değiştirmez.
+        set_language(req["lang"])
     op_name = req.get("operation")
     params = req.get("params", {})
     if not isinstance(op_name, str):
-        return {"ok": False, "error": "işlem adı metin olmalı"}
+        return {"ok": False, "error": tr("işlem adı metin olmalı")}
     if not isinstance(params, dict):
-        return {"ok": False, "error": "params bir nesne olmalı"}
+        return {"ok": False, "error": tr("params bir nesne olmalı")}
     return dispatch(op_name, params)
 
 
@@ -470,17 +481,17 @@ def _handle_file_request(path: Path, expected_sha256: str | None) -> dict[str, A
     import hmac
 
     if not expected_sha256:
-        return {"ok": False, "error": "istek özeti (--request-sha256) eksik"}
+        return {"ok": False, "error": tr("istek özeti (--request-sha256) eksik")}
     try:
         if path.stat().st_size > MAX_REQUEST_BYTES:
-            return {"ok": False, "error": "istek çok büyük"}
+            return {"ok": False, "error": tr("istek çok büyük")}
         data = path.read_bytes()
     except OSError as exc:
-        return {"ok": False, "error": f"istek dosyası okunamadı: {exc}"}
+        return {"ok": False, "error": tr("istek dosyası okunamadı: {exc}", exc=exc)}
     actual = hashlib.sha256(data).hexdigest()
     if not hmac.compare_digest(actual, expected_sha256.lower()):
         return {"ok": False, "kind": "PrivilegeError",
-                "error": "istek dosyası değiştirilmiş; işlem reddedildi"}
+                "error": tr("istek dosyası değiştirilmiş; işlem reddedildi")}
     return handle_request(data.decode("utf-8", errors="replace"))
 
 

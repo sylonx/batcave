@@ -12,6 +12,8 @@ from importlib import resources
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtGui import QIcon, QImage, QPixmap
 
+from batcave.i18n import tr
+
 _PKG = "batcave.gui.resources.branding"
 
 
@@ -20,7 +22,7 @@ def _image(name: str) -> QImage:
     data = resources.files(_PKG).joinpath(name).read_bytes()
     img = QImage()
     if not img.loadFromData(QByteArray(data), "PNG"):
-        raise RuntimeError(f"Logo yüklenemedi: {name}")
+        raise RuntimeError(tr("Logo yüklenemedi: {name}", name=name))
     return img
 
 

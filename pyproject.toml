@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "batcave"
-version = "0.1.1"
+version = "0.2.0"
 description = "Batcave - Cross-platform desktop firewall (Windows Firewall / nftables)"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -44,6 +44,7 @@ Repository = "https://github.com/sylonx/batcave"
 
 [tool.setuptools.package-data]
 "batcave.gui" = ["resources/icons/*.svg", "resources/icons/*.txt", "resources/branding/*.png", "themes/*.qss"]
+"batcave.locale" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

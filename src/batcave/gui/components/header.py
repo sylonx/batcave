@@ -26,6 +26,7 @@ from batcave.gui.components.text import Text
 from batcave.gui.icons import icon, pixmap
 from batcave.gui.themes import SIZES, SPACING, Status
 from batcave.gui.themes.dark_theme import STATUS_COLOR
+from batcave.i18n import tr
 
 _ICONS = {Status.SUCCESS: "circle-check", Status.WARNING: "triangle-alert",
           Status.DANGER: "circle-x", Status.INFO: "info"}
@@ -64,8 +65,8 @@ class NotificationPanel(QFrame):
         root.setSpacing(0)
         head = QHBoxLayout()
         head.setContentsMargins(SPACING.lg, SPACING.md, SPACING.sm, SPACING.md)
-        head.addWidget(Text("Bildirimler", "section-title"), 1)
-        self.mark_read = Button("Tümünü okundu say", "ghost")
+        head.addWidget(Text(tr("Bildirimler"), "section-title"), 1)
+        self.mark_read = Button(tr("Tümünü okundu say"), "ghost")
         self.mark_read.clicked.connect(center.mark_all_read)
         head.addWidget(self.mark_read)
         root.addLayout(head)
@@ -91,8 +92,8 @@ class NotificationPanel(QFrame):
                 widget.setParent(None)
                 widget.deleteLater()
         if not self._center.items:
-            self._list.addWidget(StateMessage("bell", "Bildirim yok",
-                                              "Kural değişiklikleri ve uyarılar burada görünür."))
+            self._list.addWidget(StateMessage(
+                "bell", tr("Bildirim yok"), tr("Kural değişiklikleri ve uyarılar burada görünür.")))
         for n in self._center.items:
             self._list.addWidget(NotificationRow(n))
         self._list.addStretch(1)
@@ -139,14 +140,14 @@ class Header(QFrame):
 
         bell_box = QHBoxLayout()
         bell_box.setSpacing(0)
-        self.bell = IconButton("bell", "Bildirimler")
+        self.bell = IconButton("bell", tr("Bildirimler"))
         self.bell.clicked.connect(self._open_notifications)
         self.unread_badge = Badge("0", Status.ACCENT)
         bell_box.addWidget(self.bell)
         bell_box.addWidget(self.unread_badge)
         row.addLayout(bell_box)
 
-        self.user_button = IconButton("user", "Kullanıcı ve ayarlar")
+        self.user_button = IconButton("user", tr("Kullanıcı ve ayarlar"))
         self.user_button.clicked.connect(self._open_user_menu)
         row.addWidget(self.user_button)
 
@@ -155,9 +156,9 @@ class Header(QFrame):
         self.user_info.setEnabled(False)
         self.user_menu.addAction(self.user_info)
         self.user_menu.addSeparator()
-        act_settings = self.user_menu.addAction(icon("settings"), "Ayarlar")
+        act_settings = self.user_menu.addAction(icon("settings"), tr("Ayarlar"))
         act_settings.triggered.connect(self.settings_requested.emit)
-        act_about = self.user_menu.addAction(icon("info"), "Hakkında")
+        act_about = self.user_menu.addAction(icon("info"), tr("Hakkında"))
         act_about.triggered.connect(self.about_requested.emit)
 
         self._panel: NotificationPanel | None = None
@@ -182,7 +183,7 @@ class Header(QFrame):
         n = self._center.unread
         self.unread_badge.setText(str(n) if n < 100 else "99+")
         self.unread_badge.setVisible(n > 0)
-        self.bell.setToolTip(f"Bildirimler ({n} okunmamış)" if n else "Bildirimler")
+        self.bell.setToolTip(tr("Bildirimler ({n} okunmamış)", n=n) if n else tr("Bildirimler"))
 
     def _open_notifications(self) -> None:
         if self._panel is None:

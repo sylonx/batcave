@@ -13,6 +13,7 @@ from pathlib import Path
 
 from batcave.backends import packet_log
 from batcave.backends.base import FirewallBackend
+from batcave.i18n import tr
 from batcave.models.firewall import (
     BackendAvailability,
     Capability,
@@ -31,35 +32,36 @@ NFT_TABLE_NAME = "batcave"
 _EXTRA_SBIN_DIRS = ("/usr/sbin", "/sbin")
 
 _CAPS: tuple[CapabilityInfo, ...] = (
-    CapabilityInfo(Capability.READ_STATUS, SupportLevel.SUPPORTED, "Root yetkisi gerektirir."),
+    CapabilityInfo(Capability.READ_STATUS, SupportLevel.SUPPORTED, tr("Root yetkisi gerektirir.")),
     CapabilityInfo(
-        Capability.LIST_SYSTEM_RULES, SupportLevel.SUPPORTED, "Salt-okunur; root gerektirir."
+        Capability.LIST_SYSTEM_RULES, SupportLevel.SUPPORTED, tr("Salt-okunur; root gerektirir.")
     ),
     CapabilityInfo(
         Capability.MANAGE_OWN_RULES,
         SupportLevel.SUPPORTED,
-        f"Yalnızca '{NFT_TABLE_FAMILY} {NFT_TABLE_NAME}' tablosu değiştirilir. Bu tablodaki "
-        "'izin ver' kuralı başka tablolardaki engelleri aşamaz.",
+        tr("Yalnızca '{NFT_TABLE_FAMILY} {NFT_TABLE_NAME}' tablosu değiştirilir. Bu tablodaki "
+           "'izin ver' kuralı başka tablolardaki engelleri aşamaz.",
+           NFT_TABLE_FAMILY=NFT_TABLE_FAMILY, NFT_TABLE_NAME=NFT_TABLE_NAME),
     ),
     CapabilityInfo(
         Capability.FIREWALL_PROFILES,
         SupportLevel.UNSUPPORTED,
-        "nftables'ta Windows tarzı ağ profili kavramı yoktur.",
+        tr("nftables'ta Windows tarzı ağ profili kavramı yoktur."),
     ),
     CapabilityInfo(
         Capability.APPLICATION_FILTERING,
         SupportLevel.UNSUPPORTED,
-        "nftables bir paketin hangi programdan geldiğini bilmez. cgroup v2 veya kullanıcı "
+        tr("nftables bir paketin hangi programdan geldiğini bilmez. cgroup v2 veya kullanıcı "
         "(skuid) eşleşmesi program bazlı filtreleme değildir; Batcave bunu uygulama "
-        "kontrolü olarak sunmaz.",
+        "kontrolü olarak sunmaz."),
     ),
     CapabilityInfo(Capability.IP_CIDR_FILTERING, SupportLevel.SUPPORTED),
     CapabilityInfo(Capability.PORT_FILTERING, SupportLevel.SUPPORTED),
     CapabilityInfo(
         Capability.PACKET_LOGGING,
         SupportLevel.SUPPORTED,
-        "Kural bazında: nftables 'log' ifadesi (kernel log / journald), saniyede en fazla "
-        "10 yeni bağlantı.",
+        tr("Kural bazında: nftables 'log' ifadesi (kernel log / journald), saniyede en fazla "
+        "10 yeni bağlantı."),
     ),
 )
 
@@ -76,7 +78,7 @@ def find_nft(which: Callable[[str], str | None] = shutil.which) -> str | None:
 
 
 class LinuxFirewallBackend(FirewallBackend):
-    display_name = "Linux nftables"
+    display_name = tr("Linux nftables")
     platform_key = "linux"
     native_disable = False
     per_rule_logging = True
@@ -94,7 +96,7 @@ class LinuxFirewallBackend(FirewallBackend):
         if nft is None:
             return BackendAvailability(
                 False,
-                "nft komutu bulunamadı. Debian'da: sudo apt install nftables",
+                tr("nft komutu bulunamadı. Debian'da: sudo apt install nftables"),
                 {"nft": "yok"},
             )
         return BackendAvailability(True, "", {"nft": nft})

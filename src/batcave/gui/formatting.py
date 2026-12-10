@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from batcave.i18n import tr
+
 _UNITS = ("B", "KB", "MB", "GB", "TB")
 
 
@@ -31,9 +33,9 @@ def format_relative(t: datetime, now: datetime | None = None) -> str:
     now = now or datetime.now()
     secs = int((now - t).total_seconds())
     if secs < 60:
-        return "az önce"
+        return tr("az önce")
     if secs < 3600:
-        return f"{secs // 60} dk önce"
+        return tr("{v0} dk önce", v0=secs // 60)
     if secs < 86400:
-        return f"{secs // 3600} sa önce"
+        return tr("{v0} sa önce", v0=secs // 3600)
     return t.strftime("%d.%m %H:%M")

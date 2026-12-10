@@ -13,6 +13,7 @@ from batcave.gui.components.progress import Spinner
 from batcave.gui.components.text import Text
 from batcave.gui.icons import pixmap
 from batcave.gui.themes import PALETTE, SPACING
+from batcave.i18n import tr
 
 
 class ViewState(StrEnum):
@@ -59,7 +60,7 @@ class StateMessage(QWidget):
 class StatefulView(QWidget):
     """İçerik ile boş/yükleniyor/hata gorunumleri arasında gecis yapar."""
 
-    def __init__(self, content: QWidget, empty_title: str = "Kayıt yok",
+    def __init__(self, content: QWidget, empty_title: str = tr("Kayıt yok"),
                  empty_message: str = "", on_retry: Callable[[], None] | None = None,
                  parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -67,9 +68,9 @@ class StatefulView(QWidget):
         self._stack = QStackedLayout(self)
         self.content = content
         self.empty = StateMessage("inbox", empty_title, empty_message)
-        self.loading = StateMessage("loader-circle", "Yükleniyor...", loading=True)
-        self.error = StateMessage("circle-alert", "Bir hata oluştu", "",
-                                  "Tekrar dene" if on_retry else "", on_retry,
+        self.loading = StateMessage("loader-circle", tr("Yükleniyor..."), loading=True)
+        self.error = StateMessage("circle-alert", tr("Bir hata oluştu"), "",
+                                  tr("Tekrar dene") if on_retry else "", on_retry,
                                   icon_color=PALETTE.danger)
         self._views = {
             ViewState.CONTENT: content, ViewState.EMPTY: self.empty,

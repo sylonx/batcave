@@ -20,6 +20,7 @@ from typing import Any
 
 from batcave.core.errors import BatcaveError, RuleNotFoundError, ValidationError
 from batcave.core.validation import validate_rule, validate_rule_id
+from batcave.i18n import tr
 from batcave.models.firewall import (
     BATCAVE_RULE_TAG,
     Action,
@@ -34,7 +35,8 @@ from batcave.models.firewall import (
 PROFILE_DOMAIN, PROFILE_PRIVATE, PROFILE_PUBLIC = 1, 2, 4
 PROFILE_ALL = 0x7FFFFFFF
 #: Windows Türkçe arayüzündeki adlar (Etki alanı / Özel / Ortak).
-PROFILES = ((PROFILE_DOMAIN, "Etki alanı"), (PROFILE_PRIVATE, "Özel"), (PROFILE_PUBLIC, "Ortak"))
+PROFILES = ((PROFILE_DOMAIN, tr("Etki alanı")), (PROFILE_PRIVATE, tr("Özel")), (PROFILE_PUBLIC,
+                                                                                tr("Ortak")))
 DIR_IN, DIR_OUT = 1, 2
 ACTION_BLOCK, ACTION_ALLOW = 0, 1
 PROTO_TCP, PROTO_UDP, PROTO_ANY = 6, 17, 256
@@ -63,7 +65,7 @@ def com_session() -> Iterator[tuple[Policy, RuleFactory]]:  # pragma: no cover -
         import pythoncom
         import win32com.client
     except ImportError as exc:
-        raise WindowsFirewallError("pywin32 kurulu değil (pip install pywin32).") from exc
+        raise WindowsFirewallError(tr("pywin32 kurulu değil (pip install pywin32).")) from exc
 
     pythoncom.CoInitialize()
     try:
@@ -179,9 +181,10 @@ def _find_managed(policy: Policy, rule_id: str) -> Any:
     validate_rule_id(rule_id)
     matches = [r for r in policy.Rules if managed_id(r) == rule_id]
     if not matches:
-        raise RuleNotFoundError(f"Batcave kuralı bulunamadı: {rule_id}")
+        raise RuleNotFoundError(tr("Batcave kuralı bulunamadı: {rule_id}", rule_id=rule_id))
     if len(matches) > 1:
-        raise WindowsFirewallError(f"Aynı kimlikle birden fazla kural var: {rule_id}")
+        raise WindowsFirewallError(tr("Aynı kimlikle birden fazla kural var: {rule_id}",
+                                      rule_id=rule_id))
     return matches[0]
 
 
@@ -206,7 +209,8 @@ def read_status(policy: Policy) -> FirewallStatus:
     names = ", ".join(p.name for p in active_profiles) or "-"
     return FirewallStatus(
         active=is_on,
-        summary=f"Aktif profil: {names} - firewall {'açık' if is_on else 'KAPALI'}",
+        summary=tr("Aktif profil: {names} - firewall {v0}", names=names,
+                   v0=tr('açık') if is_on else tr('KAPALI')),
         profiles=profiles,
         details={"active_profiles": names},
     )
@@ -231,7 +235,7 @@ def add_rule(policy: Policy, factory: RuleFactory, rule: FirewallRule, rule_id: 
     rule = validate_rule(rule)
     validate_rule_id(rule_id)
     if any(managed_id(r) == rule_id for r in policy.Rules):
-        raise WindowsFirewallError(f"Kimlik zaten kullanılıyor: {rule_id}")
+        raise WindowsFirewallError(tr("Kimlik zaten kullanılıyor: {rule_id}", rule_id=rule_id))
     com_rule = factory()
     _apply_to_com(com_rule, rule, rule_id)
     policy.Rules.Add(com_rule)
@@ -246,7 +250,7 @@ def update_rule(policy: Policy, rule_id: str, rule: FirewallRule) -> None:
     if backup["ApplicationName"] and not rule.program_path:
         # COM, ApplicationName'e bos atamayi guvenilir sekilde kabul etmiyor.
         raise ValidationError(
-            "Uygulama yolu olan kuraldan yol kaldırılamaz; kuralı silip yeniden oluşturun."
+            tr("Uygulama yolu olan kuraldan yol kaldırılamaz; kuralı silip yeniden oluşturun.")
         )
     try:
         _apply_to_com(com_rule, rule, rule_id)
@@ -254,8 +258,9 @@ def update_rule(policy: Policy, rule_id: str, rule: FirewallRule) -> None:
         failed = _restore(com_rule, backup)
         if failed:
             raise WindowsFirewallError(
-                f"Güncelleme başarısız ({exc}); geri alma da tamamlanamadı, şu alanlar eski "
-                f"haline dönmedi: {', '.join(failed)}. Kuralı kontrol edin.") from exc
+                tr("Güncelleme başarısız ({exc}); geri alma da tamamlanamadı, şu alanlar eski "
+                   "haline dönmedi: {v0}. Kuralı kontrol edin.", exc=exc, v0=", ".join(failed))
+            ) from exc
         raise
 
 
@@ -278,7 +283,7 @@ def remove_rule(policy: Policy, rule_id: str) -> None:
     # Rules.Remove ada gore siler; ayni adda Batcave disi kural olmadigini dogrula.
     same_name = [r for r in policy.Rules if r.Name == name]
     if len(same_name) != 1:
-        raise WindowsFirewallError("Aynı adda başka kural var; güvenlik için silinmedi.")
+        raise WindowsFirewallError(tr("Aynı adda başka kural var; güvenlik için silinmedi."))
     policy.Rules.Remove(name)
 
 
@@ -319,13 +324,14 @@ def replace_managed(policy: Policy, factory: RuleFactory,
     hata olursa eklenenler silinip eskiler aynı kimliklerle geri eklenir (rollback).
     Sistem kurallarına dokunulmaz."""
     if len(rules) > MAX_REPLACE_RULES:
-        raise ValidationError(f"En fazla {MAX_REPLACE_RULES} kural geri yüklenebilir.")
+        raise ValidationError(tr("En fazla {MAX_REPLACE_RULES} kural geri yüklenebilir.",
+                                 MAX_REPLACE_RULES=MAX_REPLACE_RULES))
     targets: list[tuple[FirewallRule, str]] = []
     seen: set[str] = set()
     for rule in rules:
         rid = validate_rule_id(rule.id or "")
         if rid in seen:
-            raise ValidationError("Geri yüklenecek kuralların kimlikleri benzersiz olmalı.")
+            raise ValidationError(tr("Geri yüklenecek kuralların kimlikleri benzersiz olmalı."))
         seen.add(rid)
         targets.append((validate_rule(rule), rid))
     originals = [rule_from_com(r) for r in policy.Rules if managed_id(r)]
@@ -337,8 +343,8 @@ def replace_managed(policy: Policy, factory: RuleFactory,
         problems = _rollback_replace(policy, factory, originals)
         if problems:
             raise WindowsFirewallError(
-                f"Geri yükleme başarısız ({exc}); önceki kurallar da tam geri alınamadı: "
-                f"{'; '.join(problems)}") from exc
+                tr("Geri yükleme başarısız ({exc}); önceki kurallar da tam geri alınamadı: {v0}",
+                   exc=exc, v0='; '.join(problems))) from exc
         raise
     return len(targets)
 

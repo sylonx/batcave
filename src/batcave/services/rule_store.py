@@ -14,6 +14,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule
 from batcave.services.database_manager import DatabaseManager
 
@@ -61,7 +62,7 @@ class RuleStore:
              now: datetime | None = None) -> StoredRule:
         """Kuralı ekler veya günceller. Oluşturma zamanı ilk kayıttaki gibi kalır."""
         if not rule.id:
-            raise ValueError("Kaydedilecek kuralın kimliği olmalı.")
+            raise ValueError(tr("Kaydedilecek kuralın kimliği olmalı."))
         now = now or utc_now()
         data = rule.to_dict()
         data["managed"] = True

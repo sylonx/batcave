@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from batcave.i18n import tr
+
 # Uygulamanin olusturdugu her kural bu etiketle isaretlenir (Phase 2).
 # Windows: kural Grouping alani, Linux: ayri "inet batcave" tablosu.
 BATCAVE_RULE_TAG = "Batcave"
@@ -129,7 +131,7 @@ class FirewallRule:
             if v is None:
                 return ""
             if not isinstance(v, str):
-                raise ValidationError(f"'{key}' metin olmalı")
+                raise ValidationError(tr("'{key}' metin olmalı", key=key))
             return v
 
         try:
@@ -140,19 +142,19 @@ class FirewallRule:
             raise ValidationError(str(exc)) from exc
         enabled = data.get("enabled", True)
         if not isinstance(enabled, bool):
-            raise ValidationError("'enabled' bool olmalı")
+            raise ValidationError(tr("'enabled' bool olmalı"))
         temporary = data.get("temporary", False)
         if not isinstance(temporary, bool):
-            raise ValidationError("'temporary' bool olmalı")
+            raise ValidationError(tr("'temporary' bool olmalı"))
         log_flag = data.get("log", False)
         if not isinstance(log_flag, bool):
-            raise ValidationError("'log' bool olmalı")
+            raise ValidationError(tr("'log' bool olmalı"))
         rid = data.get("id")
         if rid is not None and not isinstance(rid, str):
-            raise ValidationError("'id' metin olmalı")
+            raise ValidationError(tr("'id' metin olmalı"))
         extra = data.get("extra") or {}
         if not isinstance(extra, dict):
-            raise ValidationError("'extra' nesne olmalı")
+            raise ValidationError(tr("'extra' nesne olmalı"))
         return cls(
             name=s("name"),
             direction=direction,

@@ -20,6 +20,7 @@ from collections.abc import Callable
 from typing import Any
 
 from batcave.core.errors import BatcaveError
+from batcave.i18n import tr
 from batcave.models.firewall import BATCAVE_RULE_TAG
 
 TASK_FOLDER = "\\Batcave"
@@ -57,7 +58,7 @@ def powershell_path(system_dir: Callable[[], str] | None = None) -> str:
         buf = ctypes.create_unicode_buffer(260)
         kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
         if not kernel32.GetSystemDirectoryW(buf, 260):
-            raise TaskSchedulerError("Sistem dizini okunamadı.")
+            raise TaskSchedulerError(tr("Sistem dizini okunamadı."))
         base = buf.value
     else:
         base = system_dir()
@@ -85,7 +86,7 @@ def install(scheduler: Scheduler, powershell: str) -> None:
     assert folder is not None
     td = scheduler.NewTask(0)
     td.RegistrationInfo.Author = "Batcave"
-    td.RegistrationInfo.Description = (
+    td.RegistrationInfo.Description = tr(
         "Batcave: yeniden başlatmaya kadar geçerli (geçici) firewall kurallarını açılışta "
         "siler. Yalnızca 'Batcave' grubundaki [bcv:...:t] etiketli kurallara dokunur."
     )
@@ -104,7 +105,7 @@ def install(scheduler: Scheduler, powershell: str) -> None:
         folder.RegisterTaskDefinition(TASK_NAME, td, TASK_CREATE_OR_UPDATE, "SYSTEM", None,
                                       TASK_LOGON_SERVICE_ACCOUNT)
     except Exception as exc:
-        raise TaskSchedulerError(f"Zamanlanmış görev kaydedilemedi: {exc}") from exc
+        raise TaskSchedulerError(tr("Zamanlanmış görev kaydedilemedi: {exc}", exc=exc)) from exc
 
 
 def is_installed(scheduler: Scheduler) -> bool | None:
@@ -128,7 +129,7 @@ def uninstall(scheduler: Scheduler) -> bool:
     except Exception as exc:
         if _not_found(exc):
             return False
-        raise TaskSchedulerError(f"Zamanlanmış görev kaldırılamadı: {exc}") from exc
+        raise TaskSchedulerError(tr("Zamanlanmış görev kaldırılamadı: {exc}", exc=exc)) from exc
     return True
 
 
@@ -137,7 +138,7 @@ def scheduler_session() -> Any:  # pragma: no cover - Windows
     try:
         import win32com.client
     except ImportError as exc:
-        raise TaskSchedulerError("pywin32 kurulu değil (pip install pywin32).") from exc
+        raise TaskSchedulerError(tr("pywin32 kurulu değil (pip install pywin32).")) from exc
     svc = win32com.client.Dispatch("Schedule.Service")
     svc.Connect()
     return svc

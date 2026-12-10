@@ -16,6 +16,7 @@ from typing import Any
 
 from batcave.backends import packet_log, windows_com
 from batcave.backends.base import FirewallBackend
+from batcave.i18n import tr
 from batcave.models.firewall import (
     BackendAvailability,
     Capability,
@@ -34,22 +35,22 @@ _CAPS: tuple[CapabilityInfo, ...] = (
     CapabilityInfo(
         Capability.MANAGE_OWN_RULES,
         SupportLevel.SUPPORTED,
-        "Yalnızca 'Batcave' gruplu kurallar değiştirilir.",
+        tr("Yalnızca 'Batcave' gruplu kurallar değiştirilir."),
     ),
     CapabilityInfo(Capability.FIREWALL_PROFILES, SupportLevel.SUPPORTED,
-                   "Etki alanı / Özel / Ortak"),
+                   tr("Etki alanı / Özel / Ortak")),
     CapabilityInfo(
         Capability.APPLICATION_FILTERING,
         SupportLevel.SUPPORTED,
-        "Kural başına executable yolu (ApplicationName) ile.",
+        tr("Kural başına executable yolu (ApplicationName) ile."),
     ),
     CapabilityInfo(Capability.IP_CIDR_FILTERING, SupportLevel.SUPPORTED),
     CapabilityInfo(Capability.PORT_FILTERING, SupportLevel.SUPPORTED),
     CapabilityInfo(
         Capability.PACKET_LOGGING,
         SupportLevel.PARTIAL,
-        "Windows yalnızca profil bazında pfirewall.log tutar; kural bazında kayıt ve kural "
-        "adı yok. Günlüğü okumak yönetici onayı ister.",
+        tr("Windows yalnızca profil bazında pfirewall.log tutar; kural bazında kayıt ve kural "
+        "adı yok. Günlüğü okumak yönetici onayı ister."),
     ),
 )
 
@@ -72,12 +73,12 @@ class WindowsFirewallBackend(FirewallBackend):
         has_pywin32 = importlib.util.find_spec("win32com") is not None
         details = {
             "FirewallAPI.dll": "var" if fw_dll.exists() else "yok",
-            "pywin32": "kurulu" if has_pywin32 else "kurulu değil",
+            "pywin32": tr("kurulu") if has_pywin32 else tr("kurulu değil"),
         }
         if not fw_dll.exists():
-            return BackendAvailability(False, "Windows Firewall API bulunamadı.", details)
+            return BackendAvailability(False, tr("Windows Firewall API bulunamadı."), details)
         if not has_pywin32:
-            return BackendAvailability(False, "pywin32 paketi kurulu değil.", details)
+            return BackendAvailability(False, tr("pywin32 paketi kurulu değil."), details)
         return BackendAvailability(True, "", details)
 
     def capabilities(self) -> Sequence[CapabilityInfo]:

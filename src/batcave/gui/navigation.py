@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from batcave.i18n import tr
+
 
 @dataclass(frozen=True, slots=True)
 class NavItem:
@@ -15,20 +17,21 @@ class NavItem:
 
 
 NAV_ITEMS: tuple[NavItem, ...] = (
-    NavItem("dashboard", "Genel Bakış", "layout-dashboard",
-            "Firewall durumu ve sistem özetine genel bakış"),
-    NavItem("rules", "Firewall Kuralları", "shield",
-            "Firewall kurallarını görüntüleyin ve yönetin"),
-    NavItem("connections", "Aktif Bağlantılar", "cable",
-            "Bu bilgisayardaki aktif ağ bağlantıları"),
-    NavItem("applications", "Uygulama Denetimi", "app-window",
-            "Uygulamaların ağ erişimini yönetin"),
-    NavItem("events", "Güvenlik Olayları", "scroll-text",
-            "Engellenen, izin verilen ve sistem olayları"),
-    NavItem("monitor", "Ağ İzleme", "activity",
-            "Gerçek zamanlı ağ trafiği"),
-    NavItem("settings", "Ayarlar", "settings", "Uygulama tercihleri", pinned_bottom=True),
-    NavItem("about", "Hakkında", "info", "Sürüm, lisans ve proje bilgileri", pinned_bottom=True),
+    NavItem("dashboard", tr("Genel Bakış"), "layout-dashboard",
+            tr("Firewall durumu ve sistem özetine genel bakış")),
+    NavItem("rules", tr("Firewall Kuralları"), "shield",
+            tr("Firewall kurallarını görüntüleyin ve yönetin")),
+    NavItem("connections", tr("Aktif Bağlantılar"), "cable",
+            tr("Bu bilgisayardaki aktif ağ bağlantıları")),
+    NavItem("applications", tr("Uygulama Denetimi"), "app-window",
+            tr("Uygulamaların ağ erişimini yönetin")),
+    NavItem("events", tr("Güvenlik Olayları"), "scroll-text",
+            tr("Engellenen, izin verilen ve sistem olayları")),
+    NavItem("monitor", tr("Ağ İzleme"), "activity",
+            tr("Gerçek zamanlı ağ trafiği")),
+    NavItem("settings", tr("Ayarlar"), "settings", tr("Uygulama tercihleri"), pinned_bottom=True),
+    NavItem("about", tr("Hakkında"), "info", tr("Sürüm, lisans ve proje bilgileri"),
+            pinned_bottom=True),
 )
 
 

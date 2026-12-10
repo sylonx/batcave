@@ -23,6 +23,7 @@ from pathlib import Path, PurePosixPath
 
 from batcave.backends import nft
 from batcave.core.errors import BatcaveError, ValidationError
+from batcave.i18n import tr
 
 UNIT_NAME = "batcave-restore.service"
 TRUSTED_NFT_DIRS = ("/usr/sbin", "/sbin", "/usr/bin", "/bin")
@@ -55,7 +56,7 @@ def is_installed(paths: LinuxBootPaths | None = None) -> bool:
 def _trusted_nft(nft_path: str) -> str:
     p = PurePosixPath(nft_path)       # her zaman Linux yolu (Windows'ta test edilirken de)
     if not p.is_absolute() or str(p.parent) not in TRUSTED_NFT_DIRS:
-        raise ValidationError(f"Güvenilmeyen nft yolu: {nft_path}")
+        raise ValidationError(tr("Güvenilmeyen nft yolu: {nft_path}", nft_path=nft_path))
     return str(p)
 
 
@@ -130,11 +131,12 @@ def sync(items: list[nft.NftItem], paths: LinuxBootPaths | None = None) -> bool:
 def _systemctl(*args: str) -> None:
     exe = next((c for c in SYSTEMCTL_CANDIDATES if Path(c).is_file()), None)
     if exe is None:
-        raise BootHookError("systemctl bulunamadı; bu sistem systemd kullanmıyor olabilir.")
+        raise BootHookError(tr("systemctl bulunamadı; bu sistem systemd kullanmıyor olabilir."))
     proc = subprocess.run([exe, *args], capture_output=True, text=True, timeout=30,  # noqa: S603
                           check=False, shell=False)
     if proc.returncode != 0:
-        raise BootHookError(f"systemctl {' '.join(args)} başarısız: {proc.stderr.strip()[:300]}")
+        raise BootHookError(tr("systemctl {v0} başarısız: {v1}", v0=' '.join(args),
+                               v1=proc.stderr.strip()[:300]))
 
 
 def install(items: list[nft.NftItem], nft_path: str, paths: LinuxBootPaths | None = None,

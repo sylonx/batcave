@@ -23,6 +23,7 @@ from typing import Any
 
 from batcave.backends import nft
 from batcave.core.errors import BatcaveError, ValidationError
+from batcave.i18n import tr
 from batcave.models.event import EventCategory, EventRecord, fingerprint
 
 JOURNAL_GROUPS = frozenset({"adm", "systemd-journal", "wheel"})
@@ -53,8 +54,8 @@ class JournalEntry:
 
 def _direction_text(inbound: bool, blocked: bool) -> str:
     if blocked:
-        return "Gelen bağlantı engellendi" if inbound else "Giden bağlantı engellendi"
-    return "Gelen bağlantıya izin verildi" if inbound else "Giden bağlantıya izin verildi"
+        return tr("Gelen bağlantı engellendi") if inbound else tr("Giden bağlantı engellendi")
+    return tr("Gelen bağlantıya izin verildi") if inbound else tr("Giden bağlantıya izin verildi")
 
 
 def parse_nft_log(entry: JournalEntry, rule_names: dict[str, str]) -> EventRecord | None:
@@ -72,13 +73,14 @@ def parse_nft_log(entry: JournalEntry, rule_names: dict[str, str]) -> EventRecor
         time=datetime.fromtimestamp(entry.ts_us / 1_000_000, UTC),
         category=EventCategory.BLOCKED if blocked else EventCategory.ALLOWED,
         message=_direction_text(inbound, blocked),
-        action="Engellendi" if blocked else "İzin verildi",
+        action=tr("Engellendi") if blocked else tr("İzin verildi"),
         source=kv.get("SRC", ""),
         destination=kv.get("DST", ""),
         port=int(port_text) if port_text.isdigit() else None,
         protocol=proto if proto.isalnum() else "",
-        rule=rule_names.get(rule_id, f"Batcave kuralı {rule_id}"),
-        detail=f"Arayüz: {kv.get('IN') or kv.get('OUT') or '-'} · nftables (Batcave tablosu)",
+        rule=rule_names.get(rule_id, tr("Batcave kuralı {rule_id}", rule_id=rule_id)),
+        detail=tr("Arayüz: {v0} · nftables (Batcave tablosu)",
+                  v0=kv.get('IN') or kv.get('OUT') or '-'),
         fingerprint=fingerprint("nft", entry.ts_us, entry.message),
     )
 
@@ -118,14 +120,14 @@ def parse_pfirewall(lines: Iterable[str]) -> list[EventRecord]:
             time=local.astimezone(UTC),
             category=EventCategory.BLOCKED if blocked else EventCategory.ALLOWED,
             message=_direction_text(inbound, blocked),
-            action="Engellendi" if blocked else "İzin verildi",
+            action=tr("Engellendi") if blocked else tr("İzin verildi"),
             source=_dash(values.get("src-ip", "")),
             destination=_dash(values.get("dst-ip", "")),
             port=int(dport) if dport.isdigit() else None,
             protocol=proto if proto.isalnum() else "",
             process=f"PID {pid}" if pid.isdigit() else "",
             rule="",
-            detail="Windows Firewall günlüğü (pfirewall.log); Windows kural adını yazmaz.",
+            detail=tr("Windows Firewall günlüğü (pfirewall.log); Windows kural adını yazmaz."),
             fingerprint=fingerprint("pfw", line),
         ))
     return out
@@ -163,7 +165,7 @@ def validate_cursor(cursor: str | None) -> str | None:
     if cursor is None:
         return None
     if not isinstance(cursor, str) or not _CURSOR_RE.fullmatch(cursor):
-        raise ValidationError("Geçersiz günlük konumu.")
+        raise ValidationError(tr("Geçersiz günlük konumu."))
     return cursor
 
 
@@ -211,7 +213,7 @@ def read_journal(cursor: str | None, since_s: int, runner: Runner = subprocess.r
                  journalctl: str | None = None) -> list[JournalEntry]:
     path = journalctl or find_journalctl()
     if path is None:
-        raise PacketLogError("journalctl bulunamadı.")
+        raise PacketLogError(tr("journalctl bulunamadı."))
     res = runner(journal_argv(path, cursor, since_s), capture_output=True, text=True,
                  timeout=JOURNAL_TIMEOUT_S, check=False)
     if res.returncode != 0 and "pattern" in (res.stderr or "").lower():
@@ -219,8 +221,8 @@ def read_journal(cursor: str | None, since_s: int, runner: Runner = subprocess.r
         res = runner(journal_argv(path, cursor, since_s, grep=False), capture_output=True,
                      text=True, timeout=JOURNAL_TIMEOUT_S, check=False)
     if res.returncode not in (0, 1):            # 1: --grep eşleşme bulamadı
-        raise PacketLogError((res.stderr or "").strip() or f"journalctl çıkış kodu "
-                             f"{res.returncode}")
+        raise PacketLogError((res.stderr or "").strip() or tr("journalctl çıkış kodu {returncode}",
+                                                              returncode=res.returncode))
     return [e for e in parse_journal_json(res.stdout) if nft.LOG_PREFIX in e.message]
 
 
@@ -277,7 +279,7 @@ def netsh_logging_argv(netsh: str, dropped: bool | None, allowed: bool | None) -
 
 def tail_lines(path: Path, max_lines: int) -> list[str]:
     if not 1 <= max_lines <= MAX_WINDOWS_LINES:
-        raise ValidationError("Geçersiz satır sayısı.")
+        raise ValidationError(tr("Geçersiz satır sayısı."))
     try:
         with path.open("r", encoding="utf-8", errors="replace") as fh:
             lines = fh.readlines()

@@ -17,6 +17,7 @@ from batcave.gui.components.text import Text
 from batcave.gui.icons import pixmap
 from batcave.gui.themes import MOTION, SPACING, Status
 from batcave.gui.themes.dark_theme import STATUS_COLOR
+from batcave.i18n import tr
 
 _ICONS = {Status.SUCCESS: "circle-check", Status.WARNING: "triangle-alert",
           Status.DANGER: "circle-x", Status.INFO: "info"}
@@ -40,7 +41,7 @@ class Toast(QFrame):
         if message:
             texts.addWidget(Text(message, "secondary", wrap=True))
         row.addLayout(texts, 1)
-        close = IconButton("x", "Kapat")
+        close = IconButton("x", tr("Kapat"))
         close.setFixedSize(24, 24)
         close.clicked.connect(self.dismiss)
         row.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)

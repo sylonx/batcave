@@ -5,6 +5,7 @@ from __future__ import annotations
 from batcave.backends.base import FirewallBackend
 from batcave.core.errors import UnsupportedPlatformError
 from batcave.core.platform_info import OSFamily
+from batcave.i18n import tr
 from batcave.services.executor import Executor
 
 
@@ -17,4 +18,4 @@ def create_backend(family: OSFamily, executor: Executor | None = None) -> Firewa
         from batcave.backends.linux import LinuxFirewallBackend
 
         return LinuxFirewallBackend(executor=executor)
-    raise UnsupportedPlatformError(f"Bu platform için backend yok: {family}")
+    raise UnsupportedPlatformError(tr("Bu platform için backend yok: {family}", family=family))

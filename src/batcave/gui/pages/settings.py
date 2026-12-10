@@ -37,6 +37,7 @@ from batcave.gui.icons import icon
 from batcave.gui.pages.common import Page
 from batcave.gui.themes import SPACING, Status
 from batcave.gui.workers import Task, run_in_background
+from batcave.i18n import tr
 
 
 class BootHookRow(QFrame):
@@ -61,13 +62,13 @@ class BootHookRow(QFrame):
         head = QHBoxLayout()
         head.setSpacing(SPACING.sm)
         head.addWidget(Text(provider.boot_hook_title))
-        self.badge = Badge("Denetleniyor", Status.MUTED)
+        self.badge = Badge(tr("Denetleniyor"), Status.MUTED)
         head.addWidget(self.badge)
         head.addStretch(1)
         col.addLayout(head)
         col.addWidget(Text(provider.boot_hook_description, "caption", wrap=True))
         row.addLayout(col, 1)
-        self.remove_button = Button("Kaldır", "secondary", "trash-2")
+        self.remove_button = Button(tr("Kaldır"), "secondary", "trash-2")
         self.remove_button.setEnabled(False)
         self.remove_button.clicked.connect(self._confirm_remove)
         row.addWidget(self.remove_button, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -77,19 +78,21 @@ class BootHookRow(QFrame):
                                        lambda exc: self.show_status(None))
 
     def show_status(self, installed: bool | None) -> None:
-        text, status = {True: ("Kurulu", Status.SUCCESS), False: ("Kurulu değil", Status.MUTED),
-                        None: ("Durum okunamadı", Status.WARNING)}[installed]
+        text, status = {True: (tr("Kurulu"), Status.SUCCESS), False: (tr("Kurulu değil"),
+                                                                      Status.MUTED),
+                        None: (tr("Durum okunamadı"), Status.WARNING)}[installed]
         self.badge.setText(text)
         self.badge.set_status(status)
         self.remove_button.setEnabled(installed is not False)
 
     def _confirm_remove(self) -> None:
         dlg = ConfirmDialog(
-            "Açılış servisi kaldırılsın mı?",
-            f"{self._provider.boot_hook_title}: bu adım kaldırılacak. Firewall'daki mevcut "
-            "kurallara dokunulmaz.", "Kaldır", danger=True,
-            details="Kaldırıldıktan sonra yeniden başlatmada kalıcı/geçici ayrımı "
-                    "uygulanmaz. Gerektiğinde ilgili ilk kuralda yeniden kurulması önerilir.",
+            tr("Açılış servisi kaldırılsın mı?"),
+            tr("{boot_hook_title}: bu adım kaldırılacak. Firewall'daki mevcut kurallara "
+               "dokunulmaz.", boot_hook_title=self._provider.boot_hook_title),
+            tr("Kaldır"), danger=True,
+            details=tr("Kaldırıldıktan sonra yeniden başlatmada kalıcı/geçici ayrımı "
+                    "uygulanmaz. Gerektiğinde ilgili ilk kuralda yeniden kurulması önerilir."),
             parent=self)
         dlg.accepted.connect(self._remove)
         dlg.open()
@@ -100,12 +103,12 @@ class BootHookRow(QFrame):
 
         def ok(removed: bool) -> None:
             self.show_status(False)
-            self.notify.emit("Açılış servisi kaldırıldı" if removed else "Zaten kurulu değil",
-                             self._provider.boot_hook_title, Status.INFO)
+            title = tr("Açılış servisi kaldırıldı") if removed else tr("Zaten kurulu değil")
+            self.notify.emit(title, self._provider.boot_hook_title, Status.INFO)
 
         def fail(exc: Exception) -> None:
             self.refresh()
-            self.notify.emit("Açılış servisi kaldırılamadı", str(exc), Status.DANGER)
+            self.notify.emit(tr("Açılış servisi kaldırılamadı"), str(exc), Status.DANGER)
 
         self._task = run_in_background(self._provider.uninstall_boot_hook, ok, fail)
 
@@ -181,7 +184,7 @@ class SettingsPage(Page):
 
     def __init__(self, provider: SettingsProvider,
                  boot_hook: BootHookProvider | None = None) -> None:
-        super().__init__("Ayarlar")
+        super().__init__(tr("Ayarlar"))
         self.limit_width()
         self._provider = provider
         self._saved: dict[str, object] = {}
@@ -229,11 +232,11 @@ class SettingsPage(Page):
         footer.setSpacing(SPACING.sm)
         self.state_text = Text("", "caption")
         footer.addWidget(self.state_text, 1)
-        self.reset_button = Button("Varsayılanlara dön", "ghost", "refresh-cw")
+        self.reset_button = Button(tr("Varsayılanlara dön"), "ghost", "refresh-cw")
         self.reset_button.clicked.connect(self._confirm_reset)
-        self.discard_button = Button("Vazgeç", "secondary")
+        self.discard_button = Button(tr("Vazgeç"), "secondary")
         self.discard_button.clicked.connect(self.discard)
-        self.save_button = Button("Kaydet", "primary", "check")
+        self.save_button = Button(tr("Kaydet"), "primary", "check")
         self.save_button.clicked.connect(self.save)
         for b in (self.reset_button, self.discard_button, self.save_button):
             footer.addWidget(b)
@@ -265,8 +268,9 @@ class SettingsPage(Page):
         self.save_button.setEnabled(dirty)
         self.discard_button.setEnabled(dirty)
         self.state_text.setText(
-            "Kaydedilmemiş değişiklikler var." if dirty
-            else f"Tüm değişiklikler kaydedildi  ·  {self._provider.location}")
+            tr("Kaydedilmemiş değişiklikler var.") if dirty
+            else tr("Tüm değişiklikler kaydedildi  ·  {location}",
+                    location=self._provider.location))
         self.state_text.set_status(Status.WARNING if dirty else Status.NEUTRAL)
 
     def _on_changed(self, key: str, value: object) -> None:
@@ -289,10 +293,10 @@ class SettingsPage(Page):
         try:
             self._provider.save(self._values)
         except (OSError, ValueError, TypeError) as exc:
-            self.notify.emit("Ayarlar kaydedilemedi", str(exc), Status.DANGER)
+            self.notify.emit(tr("Ayarlar kaydedilemedi"), str(exc), Status.DANGER)
             return False
         self.reload()
-        self.notify.emit("Ayarlar kaydedildi", "", Status.SUCCESS)
+        self.notify.emit(tr("Ayarlar kaydedildi"), "", Status.SUCCESS)
         self.saved.emit(dict(self._saved))
         return True
 
@@ -300,9 +304,9 @@ class SettingsPage(Page):
         self._apply(dict(self._saved))
 
     def _confirm_reset(self) -> None:
-        dlg = ConfirmDialog("Varsayılanlara dönülsün mü?",
-                            "Düzenlenebilir tüm ayarlar varsayılan değerlerine döndürülür. "
-                            "Kaydet'e basana kadar hiçbir şey kaydedilmez.", "Varsayılana dön",
+        dlg = ConfirmDialog(tr("Varsayılanlara dönülsün mü?"),
+                            tr("Düzenlenebilir tüm ayarlar varsayılan değerlerine döndürülür. "
+                            "Kaydet'e basana kadar hiçbir şey kaydedilmez."), tr("Varsayılana dön"),
                             parent=self)
         dlg.accepted.connect(self.reset_to_defaults)
         dlg.open()

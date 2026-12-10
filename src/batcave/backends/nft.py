@@ -23,6 +23,7 @@ from typing import Any
 
 from batcave.core.errors import BatcaveError, RuleNotFoundError, ValidationError
 from batcave.core.validation import parse_address, parse_ports, validate_rule
+from batcave.i18n import tr
 from batcave.models.firewall import (
     Action,
     Direction,
@@ -80,11 +81,12 @@ class NftRunner:
                 shell=False,
             )
         except subprocess.TimeoutExpired as exc:
-            raise NftError(f"nft {' '.join(args[:3])} zaman aşımına uğradı") from exc
+            raise NftError(tr("nft {v0} zaman aşımına uğradı", v0=' '.join(args[:3]))) from exc
         except OSError as exc:
-            raise NftError(f"nft çalıştırılamadı: {exc}") from exc
+            raise NftError(tr("nft çalıştırılamadı: {exc}", exc=exc)) from exc
         if proc.returncode != 0:
-            raise NftError(f"nft {' '.join(args[:3])} başarısız: {proc.stderr.strip()[:500]}")
+            raise NftError(tr("nft {v0} başarısız: {v1}", v0=' '.join(args[:3]),
+                              v1=proc.stderr.strip()[:500]))
         return str(proc.stdout)
 
     def version(self) -> str:
@@ -94,10 +96,10 @@ class NftRunner:
         try:
             data = json.loads(self._exec(["-j", "list", "ruleset"]) or '{"nftables": []}')
         except json.JSONDecodeError as exc:
-            raise NftError(f"nft JSON çıktısı okunamadı: {exc.msg}") from exc
+            raise NftError(tr("nft JSON çıktısı okunamadı: {msg}", msg=exc.msg)) from exc
         items = data.get("nftables", []) if isinstance(data, dict) else None
         if not isinstance(items, list):
-            raise NftError("nft JSON çıktısı beklenmeyen biçimde")
+            raise NftError(tr("nft JSON çıktısı beklenmeyen biçimde"))
         return items
 
     def list_ruleset_text(self) -> str:
@@ -114,16 +116,16 @@ def _assert_own_table_only(commands: list[NftItem]) -> None:
     """Savunma katmani: Batcave tablosu disina yazan komut asla gonderilmez."""
     for cmd in commands:
         if len(cmd) != 1:
-            raise NftError("Geçersiz nft komutu")
+            raise NftError(tr("Geçersiz nft komutu"))
         verb, body = next(iter(cmd.items()))
         if verb not in {"add", "delete", "replace"} or not isinstance(body, dict) or len(body) != 1:
-            raise NftError(f"İzin verilmeyen nft komutu: {verb}")
+            raise NftError(tr("İzin verilmeyen nft komutu: {verb}", verb=verb))
         kind, obj = next(iter(body.items()))
         if kind not in {"table", "chain", "rule"}:
-            raise NftError(f"İzin verilmeyen nft nesnesi: {kind}")
+            raise NftError(tr("İzin verilmeyen nft nesnesi: {kind}", kind=kind))
         table = obj.get("name") if kind == "table" else obj.get("table")
         if obj.get("family") != TABLE_FAMILY or table != TABLE_NAME:
-            raise NftError("Batcave yalnızca kendi tablosunu değiştirebilir.")
+            raise NftError(tr("Batcave yalnızca kendi tablosunu değiştirebilir."))
 
 
 # ---- kural -> nft JSON -------------------------------------------------------------
@@ -155,11 +157,11 @@ def _port_match(proto: str, field: str, value: str) -> NftItem | None:
 
 def make_comment(rule_id: str, name: str, temporary: bool = False) -> str:
     if ":" in name:
-        raise ValidationError("Kural adı ':' içeremez.")
+        raise ValidationError(tr("Kural adı ':' içeremez."))
     flag = f"{TEMPORARY_FLAG}:" if temporary else ""
     comment = f"{COMMENT_PREFIX}{rule_id}:{flag}{name}"
     if len(comment.encode("utf-8")) > MAX_COMMENT_BYTES:
-        raise ValidationError("Kural adı nftables için çok uzun.")
+        raise ValidationError(tr("Kural adı nftables için çok uzun."))
     return comment
 
 
@@ -192,7 +194,7 @@ def log_expr(rule: FirewallRule) -> list[NftItem]:
 
 def _match_expr(rule: FirewallRule) -> list[NftItem]:
     if rule.program_path:
-        raise ValidationError("nftables uygulama (executable) bazlı filtrelemeyi desteklemez.")
+        raise ValidationError(tr("nftables uygulama (executable) bazlı filtrelemeyi desteklemez."))
     inbound = rule.direction is Direction.INBOUND
     expr: list[NftItem] = []
     for m in (_addr_match("saddr", rule.source), _addr_match("daddr", rule.destination)):
@@ -375,12 +377,14 @@ def describe_expr(expr: list[NftItem]) -> str:
 
 
 #: Sistem kurallarındaki karar ifadeleri (görüntüleme metni).
-_VERDICT_TEXT = {"return": "Geri dön", "masquerade": "NAT (maskeleme)", "snat": "Kaynak NAT",
-                 "dnat": "Hedef NAT", "redirect": "Yönlendir (NAT)", "queue": "Kuyruğa al",
-                 "log": "Yalnızca kayıt", "continue": "Devam et"}
-_XT_TARGET_TEXT = {"MASQUERADE": "NAT (maskeleme)", "SNAT": "Kaynak NAT", "DNAT": "Hedef NAT",
-                   "REDIRECT": "Yönlendir (NAT)", "LOG": "Yalnızca kayıt", "MARK": "İşaretle",
-                   "CONNMARK": "İşaretle", "TCPMSS": "MSS ayarla"}
+_VERDICT_TEXT = {"return": tr("Geri dön"), "masquerade": tr("NAT (maskeleme)"),
+                 "snat": tr("Kaynak NAT"), "dnat": tr("Hedef NAT"),
+                 "redirect": tr("Yönlendir (NAT)"), "queue": tr("Kuyruğa al"),
+                 "log": tr("Yalnızca kayıt"), "continue": tr("Devam et")}
+_XT_TARGET_TEXT = {"MASQUERADE": tr("NAT (maskeleme)"), "SNAT": tr("Kaynak NAT"),
+                   "DNAT": tr("Hedef NAT"), "REDIRECT": tr("Yönlendir (NAT)"),
+                   "LOG": tr("Yalnızca kayıt"), "MARK": tr("İşaretle"),
+                   "CONNMARK": tr("İşaretle"), "TCPMSS": tr("MSS ayarla")}
 _L4 = ("tcp", "udp", "sctp", "dccp", "icmp", "icmpv6", "ipv6-icmp", "udplite", "gre", "esp")
 
 
@@ -394,18 +398,18 @@ def _verdict(expr: list[NftItem]) -> tuple[Action, str]:
             return Action.BLOCK, ""
         for key in ("jump", "goto"):
             if key in e and isinstance(e[key], dict):
-                return Action.OTHER, f"Zincir: {e[key].get('target', '?')}"
+                return Action.OTHER, tr("Zincir: {target}", target=e[key].get("target", "?"))
         xt = e.get("xt")
         if isinstance(xt, dict) and xt.get("type") == "target":
             # iptables-nft uyumluluk hedefleri (ör. Docker): {"xt": {"type": "target", ...}}
             name = str(xt.get("name", "")).upper()
             if name == "REJECT":
                 return Action.BLOCK, ""
-            text = _XT_TARGET_TEXT.get(name, f"iptables hedefi: {name}")
+            text = _XT_TARGET_TEXT.get(name, tr("iptables hedefi: {name}", name=name))
         for key, value in _VERDICT_TEXT.items():
             if key in e and (not text or key != "log"):
                 text = value
-    return Action.OTHER, text or "Yalnızca sayar"
+    return Action.OTHER, text or tr("Yalnızca sayar")
 
 
 def _proto_name(value: Any) -> str:
@@ -428,7 +432,7 @@ def _system_details(expr: list[NftItem], direction: Direction) -> dict[str, str]
         neg = "!= " if negated else ""
         if not isinstance(left, dict):
             continue
-        value = _right_to_str(right) + (" hariç" if negated else "")
+        value = _right_to_str(right) + (tr(" hariç") if negated else "")
         if "meta" in left:
             key = left["meta"].get("key")
             if key == "l4proto":
@@ -507,8 +511,8 @@ def parse_ruleset(items: list[NftItem]) -> tuple[FirewallStatus, list[FirewallRu
             if "hook" in c:
                 chain_hooks[(c["family"], c["table"], c["name"])] = c["hook"]
                 base_chains.append(
-                    f"{c['family']} {c['table']}/{c['name']} "
-                    f"(hook {c['hook']}, policy {c.get('policy', 'accept')})"
+                    tr("{v0} {v1}/{v2} (hook {v3}, policy {v4})", v0=c['family'], v1=c['table'],
+                       v2=c['name'], v3=c['hook'], v4=c.get('policy', 'accept'))
                 )
     all_hooks = _chain_hooks(items)
     logged = {rid for i in items if "rule" in i
@@ -553,8 +557,9 @@ def parse_ruleset(items: list[NftItem]) -> tuple[FirewallStatus, list[FirewallRu
     managed = sum(1 for r in rules if r.managed)
     status = FirewallStatus(
         active=bool(base_chains),
-        summary=(f"{len(tables)} tablo, {len(base_chains)} base zincir, {len(rules)} kural"
-                 if tables else "nftables ruleset boş (filtreleme yok)"),
+        summary=(tr("{v0} tablo, {v1} base zincir, {v2} kural", v0=len(tables), v1=len(base_chains),
+                    v2=len(rules))
+                 if tables else tr("nftables ruleset boş (filtreleme yok)")),
         details={
             "tables": ", ".join(tables) or "-",
             "base_chains": "; ".join(base_chains) or "-",
@@ -573,7 +578,7 @@ def find_own_rule(items: list[NftItem], rule_id: str) -> tuple[str, int]:
             f"{COMMENT_PREFIX}{rule_id}:"
         ):
             return str(r["chain"]), int(r["handle"])
-    raise RuleNotFoundError(f"Batcave kuralı bulunamadı: {rule_id}")
+    raise RuleNotFoundError(tr("Batcave kuralı bulunamadı: {rule_id}", rule_id=rule_id))
 
 
 def own_rule_handles(items: list[NftItem], rule_id: str) -> list[tuple[str, int]]:
@@ -593,8 +598,8 @@ def add_rule(nft: NftRunner, rule: FirewallRule, rule_id: str) -> str:
     rule = validate_rule(rule)
     if not rule.enabled:
         raise ValidationError(
-            "nftables'ta devre dışı kural kavramı yok; devre dışı kural yalnızca Batcave'de "
-            "saklanır."
+            tr("nftables'ta devre dışı kural kavramı yok; devre dışı kural yalnızca Batcave'de "
+            "saklanır.")
         )
     rule.id = rule_id
     items = nft.list_ruleset()
@@ -603,7 +608,7 @@ def add_rule(nft: NftRunner, rule: FirewallRule, rule_id: str) -> str:
     except RuleNotFoundError:
         pass
     else:
-        raise ValidationError(f"Kimlik zaten kullanılıyor: {rule_id}")
+        raise ValidationError(tr("Kimlik zaten kullanılıyor: {rule_id}", rule_id=rule_id))
     nft.apply([*setup_commands(), *rule_commands(rule)])
     return rule_id
 
@@ -612,7 +617,7 @@ def update_rule(nft: NftRunner, rule_id: str, rule: FirewallRule) -> None:
     rule = validate_rule(rule)
     if not rule.enabled:
         raise ValidationError(
-            "nftables'ta devre dışı kural kavramı yok; kural firewall'dan kaldırılır.")
+            tr("nftables'ta devre dışı kural kavramı yok; kural firewall'dan kaldırılır."))
     rule.id = rule_id
     handles = own_rule_handles(nft.list_ruleset(), rule_id)
     # Tek işlem: eski kural (ve kayıt eşlikçisi) silinir, yenisi eklenir.
@@ -634,17 +639,18 @@ def replace_own_rules(nft: NftRunner, rules: list[FirewallRule]) -> int:
     Tek nft işlemidir: herhangi bir komut başarısız olursa hiçbir şey değişmez (rollback
     nftables tarafından yapılır). Diğer tablolara dokunulmaz."""
     if len(rules) > MAX_REPLACE_RULES:
-        raise ValidationError(f"En fazla {MAX_REPLACE_RULES} kural geri yüklenebilir.")
+        raise ValidationError(tr("En fazla {MAX_REPLACE_RULES} kural geri yüklenebilir.",
+                                 MAX_REPLACE_RULES=MAX_REPLACE_RULES))
     seen: set[str] = set()
     prepared: list[FirewallRule] = []
     for rule in rules:
         rid = rule.id
         if not rid or rid in seen:
-            raise ValidationError("Geri yüklenecek kuralların kimlikleri benzersiz olmalı.")
+            raise ValidationError(tr("Geri yüklenecek kuralların kimlikleri benzersiz olmalı."))
         seen.add(rid)
         checked = validate_rule(rule)
         if not checked.enabled:
-            raise ValidationError("nftables'a yalnızca etkin kurallar yazılır.")
+            raise ValidationError(tr("nftables'a yalnızca etkin kurallar yazılır."))
         checked.id = rid
         prepared.append(checked)
     items = nft.list_ruleset()

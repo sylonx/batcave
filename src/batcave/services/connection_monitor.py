@@ -12,9 +12,10 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
+from batcave.i18n import tr
 from batcave.models.connection import ConnectionInfo, ConnectionSnapshot, normalize_ip
 
-HIDDEN_PROCESS = "(gizli)"
+HIDDEN_PROCESS = tr("(gizli)")
 
 
 class ProcessLookup(Protocol):
@@ -78,7 +79,7 @@ class ConnectionMonitor:
             raw = list(self._connections())
         except _access_denied():
             return ConnectionSnapshot(
-                [], "İşletim sistemi bağlantı listesine erişime izin vermedi.")
+                [], tr("İşletim sistemi bağlantı listesine erişime izin vermedi."))
         out: list[ConnectionInfo] = []
         hidden = 0
         seen: set[int] = set()
@@ -106,9 +107,9 @@ class ConnectionMonitor:
             del self._names[gone]
         note = ""
         if hidden:
-            note = (f"{hidden} bağlantının süreç bilgisi gizli: diğer kullanıcılara veya "
-                    "sisteme ait süreçleri görmek yetki gerektirir. Batcave bilerek "
-                    "yetkisiz çalışır.")
+            note = tr("{hidden} bağlantının süreç bilgisi gizli: diğer kullanıcılara veya sisteme "
+                      "ait süreçleri görmek yetki gerektirir. Batcave bilerek yetkisiz çalışır.",
+                      hidden=hidden)
         counts = Counter(c.state for c in out)
         counts.update(c.protocol for c in out)
         return ConnectionSnapshot(out, note, hidden, dict(counts))

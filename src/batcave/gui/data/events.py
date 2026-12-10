@@ -11,26 +11,27 @@ from pathlib import Path
 from typing import Protocol
 
 from batcave.gui.data.dashboard import EventItem, EventKind
+from batcave.i18n import tr
 from batcave.models.event import EventRecord
 from batcave.services.connection_log import ImportResult, LogSourceStatus
 from batcave.services.log_manager import LogManager
 
 KIND_TR = {
-    EventKind.BLOCKED: "Engellenen bağlantılar",
-    EventKind.ALLOWED: "İzin verilen bağlantılar",
-    EventKind.RULE_CHANGE: "Kural değişiklikleri",
-    EventKind.FIREWALL_STATUS: "Firewall durumu",
-    EventKind.APPLICATION: "Uygulama olayları",
-    EventKind.SYSTEM: "Sistem olayları",
+    EventKind.BLOCKED: tr("Engellenen bağlantılar"),
+    EventKind.ALLOWED: tr("İzin verilen bağlantılar"),
+    EventKind.RULE_CHANGE: tr("Kural değişiklikleri"),
+    EventKind.FIREWALL_STATUS: tr("Firewall durumu"),
+    EventKind.APPLICATION: tr("Uygulama olayları"),
+    EventKind.SYSTEM: tr("Sistem olayları"),
 }
 #: Tablo ve CSV için kısa kategori adı
 KIND_SHORT = {
-    EventKind.BLOCKED: "Engellenen",
-    EventKind.ALLOWED: "İzin verilen",
-    EventKind.RULE_CHANGE: "Kural",
-    EventKind.FIREWALL_STATUS: "Firewall",
-    EventKind.APPLICATION: "Uygulama",
-    EventKind.SYSTEM: "Sistem",
+    EventKind.BLOCKED: tr("Engellenen"),
+    EventKind.ALLOWED: tr("İzin verilen"),
+    EventKind.RULE_CHANGE: tr("Kural"),
+    EventKind.FIREWALL_STATUS: tr("Firewall"),
+    EventKind.APPLICATION: tr("Uygulama"),
+    EventKind.SYSTEM: tr("Sistem"),
 }
 KIND_ICON = {
     EventKind.BLOCKED: "ban",
@@ -146,31 +147,31 @@ class DemoConnectionLog:
 
     def status(self) -> LogSourceStatus:
         if self._windows:
-            text = ("Demo: Windows Firewall günlüğü (pfirewall.log) profil bazındadır ve kural "
+            text = tr("Demo: Windows Firewall günlüğü (pfirewall.log) profil bazındadır ve kural "
                     "adı içermez. Okumak yönetici onayı ister.")
             if not self.logging_enabled:
-                text += " Günlük şu an kapalı."
+                text += tr(" Günlük şu an kapalı.")
             return LogSourceStatus(True, True, self.logging_enabled, True, text)
         return LogSourceStatus(True, False, True, False,
-                               "Demo: 3 Batcave kuralı eşleşen yeni bağlantıları kernel "
-                               "günlüğüne yazıyor. Günlük yetki istemeden okunur.")
+                               tr("Demo: 3 Batcave kuralı eşleşen yeni bağlantıları kernel "
+                               "günlüğüne yazıyor. Günlük yetki istemeden okunur."))
 
     def import_new(self, privileged: bool = False) -> ImportResult:
         if self._windows and not privileged:
-            return ImportResult(0, 0, "Windows günlüğünü okumak yönetici onayı ister.")
+            return ImportResult(0, 0, tr("Windows günlüğünü okumak yönetici onayı ister."))
         self.imports += 1
         if self.imports > 1:
             return ImportResult(0, 0)          # yeni kayıt yok
         now = datetime.now().replace(microsecond=0)
         self._provider.add(SecurityEvent(
-            0, now, EventKind.BLOCKED, "Gelen bağlantı engellendi", "203.0.113.99",
-            "192.168.1.24", "TCP", "", "" if self._windows else "Şüpheli ağ",
-            "Demo günlük kaydı.", "Engellendi", 22))
+            0, now, EventKind.BLOCKED, tr("Gelen bağlantı engellendi"), "203.0.113.99",
+            "192.168.1.24", "TCP", "", "" if self._windows else tr("Şüpheli ağ"),
+            tr("Demo günlük kaydı."), tr("Engellendi"), 22))
         return ImportResult(1, 1)
 
     def set_windows_logging(self, dropped: bool | None, allowed: bool | None) -> None:
         if not self._windows:
-            raise ValueError("Yalnızca Windows")
+            raise ValueError(tr("Yalnızca Windows"))
         self.logging_enabled = bool(dropped or allowed)
 
 
@@ -185,38 +186,44 @@ class DemoEventsProvider:
         b, a = EventKind.BLOCKED, EventKind.ALLOWED
         # (tür, olay, işlem, kaynak, hedef, port, protokol, süreç, kural)
         templates: list[tuple[EventKind, str, str, str, str, int | None, str, str, str]] = [
-            (b, "Gelen bağlantı engellendi", "Engellendi", "203.0.113.45", "192.168.1.24", 22,
-             "TCP", "", "Şüpheli ağ"),
-            (b, "Giden bağlantı engellendi", "Engellendi", "192.168.1.24", "198.51.100.7", 23,
-             "TCP", "", "Telnet engelle"),
-            (b, "Gelen bağlantı engellendi", "Engellendi", "198.51.100.200", "192.168.1.24",
-             3389, "TCP", "", "Varsayılan politika"),
-            (a, "Gelen bağlantıya izin verildi", "İzin verildi", "192.168.1.50",
-             "192.168.1.24", 22, "TCP", "", "SSH sadece LAN"),
-            (a, "Giden bağlantıya izin verildi", "İzin verildi", "192.168.1.24", "140.82.121.4",
-             443, "TCP", "", "Web sunucusu"),
-            (a, "Giden bağlantıya izin verildi", "İzin verildi", "192.168.1.24", "162.159.200.1",
-             123, "UDP", "", "NTP saat eşitleme"),
-            (EventKind.FIREWALL_STATUS, "Firewall etkin (tüm profiller)", "Durum değişti",
+            (b, tr("Gelen bağlantı engellendi"), tr("Engellendi"), "203.0.113.45", "192.168.1.24",
+             22,
+             "TCP", "", tr("Şüpheli ağ")),
+            (b, tr("Giden bağlantı engellendi"), tr("Engellendi"), "192.168.1.24", "198.51.100.7",
+             23,
+             "TCP", "", tr("Telnet engelle")),
+            (b, tr("Gelen bağlantı engellendi"), tr("Engellendi"), "198.51.100.200", "192.168.1.24",
+             3389, "TCP", "", tr("Varsayılan politika")),
+            (a, tr("Gelen bağlantıya izin verildi"), tr("İzin verildi"), "192.168.1.50",
+             "192.168.1.24", 22, "TCP", "", tr("SSH sadece LAN")),
+            (a, tr("Giden bağlantıya izin verildi"), tr("İzin verildi"), "192.168.1.24",
+             "140.82.121.4",
+             443, "TCP", "", tr("Web sunucusu")),
+            (a, tr("Giden bağlantıya izin verildi"), tr("İzin verildi"), "192.168.1.24",
+             "162.159.200.1",
+             123, "UDP", "", tr("NTP saat eşitleme")),
+            (EventKind.FIREWALL_STATUS, tr("Firewall etkin (tüm profiller)"), tr("Durum değişti"),
              "", "", None, "", "", ""),
-            (EventKind.APPLICATION, "Uygulama erişimi: telemetry.exe → Engelli",
-             "Uygulama engellendi", "", "", None, "", "telemetry.exe", ""),
-            (EventKind.SYSTEM, "Batcave başladı", "Başlatıldı", "", "", None, "", "", ""),
-            (EventKind.SYSTEM, "Yetki isteği iptal edildi", "İptal edildi", "", "", None, "",
+            (EventKind.APPLICATION, tr("Uygulama erişimi: telemetry.exe → Engelli"),
+             tr("Uygulama engellendi"), "", "", None, "", "telemetry.exe", ""),
+            (EventKind.SYSTEM, tr("Batcave başladı"), tr("Başlatıldı"), "", "", None, "", "", ""),
+            (EventKind.SYSTEM, tr("Yetki isteği iptal edildi"), tr("İptal edildi"), "", "", None,
+             "",
              "", ""),
-            (EventKind.RULE_CHANGE, "Kural eklendi: SSH sadece LAN", "Kural eklendi", "", "",
-             None, "", "", "SSH sadece LAN"),
-            (EventKind.RULE_CHANGE, "Kural devre dışı bırakıldı: Şüpheli ağ",
-             "Devre dışı bırakıldı", "", "", None, "", "", "Şüpheli ağ"),
+            (EventKind.RULE_CHANGE, tr("Kural eklendi: SSH sadece LAN"), tr("Kural eklendi"), "",
+             "",
+             None, "", "", tr("SSH sadece LAN")),
+            (EventKind.RULE_CHANGE, tr("Kural devre dışı bırakıldı: Şüpheli ağ"),
+             tr("Devre dışı bırakıldı"), "", "", None, "", "", tr("Şüpheli ağ")),
         ]
         weights = [9, 5, 4, 4, 10, 6, 1, 1, 2, 1, 1, 1]
         detail = {
-            EventKind.BLOCKED: "Paket kural tarafından düşürüldü.",
-            EventKind.ALLOWED: "Bağlantı kurala uygun bulundu.",
-            EventKind.FIREWALL_STATUS: "Firewall durumu değişti.",
-            EventKind.APPLICATION: "Değişiklik kullanıcı tarafından onaylandı.",
-            EventKind.SYSTEM: "Bilgilendirme olayı.",
-            EventKind.RULE_CHANGE: "Değişiklik kullanıcı tarafından onaylandı.",
+            EventKind.BLOCKED: tr("Paket kural tarafından düşürüldü."),
+            EventKind.ALLOWED: tr("Bağlantı kurala uygun bulundu."),
+            EventKind.FIREWALL_STATUS: tr("Firewall durumu değişti."),
+            EventKind.APPLICATION: tr("Değişiklik kullanıcı tarafından onaylandı."),
+            EventKind.SYSTEM: tr("Bilgilendirme olayı."),
+            EventKind.RULE_CHANGE: tr("Değişiklik kullanıcı tarafından onaylandı."),
         }
         events = []
         t = now
@@ -237,14 +244,15 @@ class DemoEventsProvider:
 
     def record(self, kind: EventKind, title: str, rule: str = "", action: str = "") -> None:
         self.add(SecurityEvent(0, datetime.now().replace(microsecond=0), kind, title, rule=rule,
-                               detail="Değişiklik kullanıcı tarafından onaylandı.",
+                               detail=tr("Değişiklik kullanıcı tarafından onaylandı."),
                                action=action))
 
 
 # ---- CSV --------------------------------------------------------------------------------
 
-CSV_HEADER = ("Zaman", "Kategori", "İşlem", "Olay", "Kaynak IP", "Hedef IP", "Port",
-              "Protokol", "Süreç", "İlgili kural", "Ayrıntı")
+CSV_HEADER = (tr("Zaman"), tr("Kategori"), tr("İşlem"), tr("Olay"), tr("Kaynak IP"),
+              tr("Hedef IP"), tr("Port"),
+              tr("Protokol"), tr("Süreç"), tr("İlgili kural"), tr("Ayrıntı"))
 _FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r")
 
 

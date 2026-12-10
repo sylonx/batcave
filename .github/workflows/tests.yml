@@ -44,6 +44,10 @@ jobs:
         run: pytest -m "linux and not integration" -q
       - name: Ortak, arayüz ve diğer testler (kapsam raporuyla)
         run: pytest -q --cov --cov-report=term --cov-report=xml
+      - name: Arayüz testleri İngilizce (taşma, çevrilmemiş metin)
+        run: pytest -q tests/test_i18n.py tests/test_ui_layout.py tests/test_main_window.py
+        env:
+          BATCAVE_TEST_LANG: en
       - name: Gerçek nft (izole ağ namespace'i)
         run: sudo unshare --net env BATCAVE_NETNS_TEST=1 QT_QPA_PLATFORM=offscreen
           "$(which python)" -m pytest -q tests/integration

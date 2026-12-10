@@ -8,13 +8,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from importlib import metadata
 
+from batcave.i18n import tr
+
 
 @dataclass(frozen=True, slots=True)
 class ProjectInfo:
     developer: str | None = None
     github_url: str | None = None
     license_name: str | None = None
-    description: str = (
+    description: str = tr(
         "Batcave, Windows Defender Firewall (COM API) ve Linux nftables ile doğrudan "
         "entegre çalışan, platformlar arası bir masaüstü firewall uygulamasıdır. Mevcut "
         "sistem kurallarını korur; yalnızca kendi oluşturduğu, benzersiz etiketli "
@@ -29,12 +31,12 @@ PROJECT_INFO = ProjectInfo(
 )
 
 THIRD_PARTY = [
-    ("PySide6 (Qt for Python)", "LGPL-3.0", "Arayüz çerçevesi"),
-    ("pyqtgraph", "MIT", "Gerçek zamanlı grafikler"),
-    ("NumPy", "BSD-3-Clause", "Grafik veri tamponları"),
-    ("psutil", "BSD-3-Clause", "Ağ bağlantıları ve sayaçlar"),
-    ("Lucide Icons", "ISC", "Arayüz ikonları"),
-    ("pywin32 (yalnızca Windows)", "PSF-2.0", "Windows Firewall COM erişimi"),
+    (tr("PySide6 (Qt for Python)"), "LGPL-3.0", tr("Arayüz çerçevesi")),
+    ("pyqtgraph", "MIT", tr("Gerçek zamanlı grafikler")),
+    ("NumPy", "BSD-3-Clause", tr("Grafik veri tamponları")),
+    ("psutil", "BSD-3-Clause", tr("Ağ bağlantıları ve sayaçlar")),
+    (tr("Lucide Icons"), "ISC", tr("Arayüz ikonları")),
+    (tr("pywin32 (yalnızca Windows)"), "PSF-2.0", tr("Windows Firewall COM erişimi")),
 ]
 
 

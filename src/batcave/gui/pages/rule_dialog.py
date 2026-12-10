@@ -25,12 +25,13 @@ from batcave.gui.components.text import Text
 from batcave.gui.components.toolbar import SegmentedControl
 from batcave.gui.data.rules import risk_warning, system_rule_summary
 from batcave.gui.themes import SPACING, Status
+from batcave.i18n import tr
 from batcave.models.firewall import Action, Direction, FirewallRule, Protocol
 
 _DIRS = (Direction.INBOUND, Direction.OUTBOUND)
 _ACTS = (Action.ALLOW, Action.BLOCK)
 _PROTOS = (Protocol.TCP, Protocol.UDP, Protocol.ANY)
-_PROTO_TEXT = ("TCP", "UDP", "Tümü (TCP + UDP + diğer)")
+_PROTO_TEXT = ("TCP", "UDP", tr("Tümü (TCP + UDP + diğer)"))
 
 
 class RuleDialog(Dialog):
@@ -43,11 +44,11 @@ class RuleDialog(Dialog):
                  parent: QWidget | None = None) -> None:
         """``draft``: önceden doldurulmuş YENİ kural (ör. bağlantıdan "IP'yi engelle")."""
         if read_only:
-            title = "Kural ayrıntıları"
+            title = tr("Kural ayrıntıları")
         elif rule is not None and not duplicate and not draft:
-            title = "Kuralı düzenle"
+            title = tr("Kuralı düzenle")
         else:
-            title = "Yeni kural"
+            title = tr("Yeni kural")
         super().__init__(title, parent, width=620)
         self._original = rule
         self._read_only = read_only
@@ -57,34 +58,37 @@ class RuleDialog(Dialog):
         self.body.addWidget(self.risk)
         if read_only and rule is not None and not rule.managed:
             self.body.addWidget(Banner(
-                "Sistem kuralı (salt-okunur)",
-                "Bu kural Batcave tarafından oluşturulmadı; Batcave sistem kurallarını "
+                tr("Sistem kuralı (salt-okunur)"),
+                tr("Bu kural Batcave tarafından oluşturulmadı; Batcave sistem kurallarını "
                 "değiştirmez. Benzerini Batcave kuralı olarak oluşturmak için "
-                "'Kopyasını oluştur'u kullanın.\n" + system_rule_summary(rule), Status.INFO))
+                "'Kopyasını oluştur'u kullanın.\n") + system_rule_summary(rule), Status.INFO))
 
-        self.name = TextField("Kural adı", "Örn. SSH sadece yerel ağ")
-        self.description = TextField("Açıklama (isteğe bağlı)", "")
+        self.name = TextField(tr("Kural adı"), tr("Örn. SSH sadece yerel ağ"))
+        self.description = TextField(tr("Açıklama (isteğe bağlı)"), "")
         self.body.addWidget(self.name)
 
         seg_row = QHBoxLayout()
         seg_row.setSpacing(SPACING.lg)
-        self.direction = SegmentedControl(["Gelen", "Giden"])
-        self.action = SegmentedControl(["İzin ver", "Engelle"])
-        seg_row.addLayout(self._labelled("Yön", self.direction))
-        seg_row.addLayout(self._labelled("Eylem", self.action))
+        self.direction = SegmentedControl([tr("Gelen"), tr("Giden")])
+        self.action = SegmentedControl([tr("İzin ver"), tr("Engelle")])
+        seg_row.addLayout(self._labelled(tr("Yön"), self.direction))
+        seg_row.addLayout(self._labelled(tr("Eylem"), self.action))
         self.protocol = Dropdown(_PROTO_TEXT)
-        seg_row.addLayout(self._labelled("Protokol", self.protocol), 1)
+        seg_row.addLayout(self._labelled(tr("Protokol"), self.protocol), 1)
         self.body.addLayout(seg_row)
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(SPACING.lg)
         grid.setVerticalSpacing(SPACING.sm)
-        self.local_ports = TextField("Yerel port", "Örn. 22 veya 8000-8080",
-                                     "Boş = tüm portlar", mono=True)
-        self.remote_ports = TextField("Uzak port", "Örn. 443", "Boş = tüm portlar", mono=True)
-        self.source = TextField("Kaynak IP / CIDR", "Örn. 192.168.1.0/24", "Boş = herhangi",
+        self.local_ports = TextField(tr("Yerel port"), tr("Örn. 22 veya 8000-8080"),
+                                     tr("Boş = tüm portlar"), mono=True)
+        self.remote_ports = TextField(tr("Uzak port"), tr("Örn. 443"), tr("Boş = tüm portlar"),
+                                      mono=True)
+        self.source = TextField(tr("Kaynak IP / CIDR"), tr("Örn. 192.168.1.0/24"),
+                                tr("Boş = herhangi"),
                                 mono=True)
-        self.destination = TextField("Hedef IP / CIDR", "Örn. 10.0.0.5", "Boş = herhangi",
+        self.destination = TextField(tr("Hedef IP / CIDR"), tr("Örn. 10.0.0.5"),
+                                     tr("Boş = herhangi"),
                                      mono=True)
         grid.addWidget(self.source, 0, 0)
         grid.addWidget(self.destination, 0, 1)
@@ -93,10 +97,10 @@ class RuleDialog(Dialog):
         self.body.addLayout(grid)
 
         self.program = TextField(
-            "Uygulama yolu (isteğe bağlı)",
-            r"Örn. C:\Program Files\App\app.exe",
-            "Yalnızca bu uygulamanın trafiğine uygulanır." if supports_program
-            else (program_note or "Bu platformda desteklenmiyor."), mono=True)
+            tr("Uygulama yolu (isteğe bağlı)"),
+            tr(r"Örn. C:\Program Files\App\app.exe"),
+            tr("Yalnızca bu uygulamanın trafiğine uygulanır.") if supports_program
+            else (program_note or tr("Bu platformda desteklenmiyor.")), mono=True)
         self.program.input.setEnabled(supports_program)
         self.body.addWidget(self.program)
         self.body.addWidget(self.description)
@@ -107,9 +111,9 @@ class RuleDialog(Dialog):
         self.enabled.setEnabled(supports_disable)
         en_col = QVBoxLayout()
         en_col.setSpacing(0)
-        en_col.addWidget(Text("Kural etkin"))
+        en_col.addWidget(Text(tr("Kural etkin")))
         self.enabled_note = Text(disable_note if not supports_disable else
-                                 "Devre dışı kurallar saklanır ama uygulanmaz.", "caption",
+                                 tr("Devre dışı kurallar saklanır ama uygulanmaz."), "caption",
                                  wrap=True)
         en_col.addWidget(self.enabled_note)
         en_row.addWidget(self.enabled)
@@ -123,10 +127,11 @@ class RuleDialog(Dialog):
         self.log.setEnabled(supports_logging and not read_only)
         log_col = QVBoxLayout()
         log_col.setSpacing(0)
-        log_col.addWidget(Text("Eşleşen bağlantıları kaydet"))
+        log_col.addWidget(Text(tr("Eşleşen bağlantıları kaydet")))
         self.log_note = Text(
-            "Yeni bağlantılar Güvenlik Olayları sayfasında görünür (saniyede en fazla 10 kayıt)."
-            if supports_logging else (logging_note or "Bu platformda kural bazında kayıt yok."),
+            tr("Yeni bağlantılar Güvenlik Olayları sayfasında görünür (saniyede en fazla 10 "
+               "kayıt).")
+            if supports_logging else (logging_note or tr("Bu platformda kural bazında kayıt yok.")),
             "caption", wrap=True)
         log_col.addWidget(self.log_note)
         log_row.addWidget(self.log)
@@ -139,11 +144,11 @@ class RuleDialog(Dialog):
         life_row = QHBoxLayout(self.lifetime_row)
         life_row.setContentsMargins(0, 0, 0, 0)
         life_row.setSpacing(SPACING.md)
-        self.lifetime = SegmentedControl(["Kalıcı", "Geçici"])
-        self.lifetime.setToolTip("Geçici kural bilgisayar yeniden başlatılınca silinir.")
+        self.lifetime = SegmentedControl([tr("Kalıcı"), tr("Geçici")])
+        self.lifetime.setToolTip(tr("Geçici kural bilgisayar yeniden başlatılınca silinir."))
         life_col = QVBoxLayout()
         life_col.setSpacing(0)
-        life_col.addWidget(Text("Süre"))
+        life_col.addWidget(Text(tr("Süre")))
         self.lifetime_note = Text("", "caption", wrap=True)
         life_col.addWidget(self.lifetime_note)
         life_row.addWidget(self.lifetime)
@@ -158,17 +163,17 @@ class RuleDialog(Dialog):
         self.body.addStretch(1)
 
         if read_only:
-            self.close_button = self.add_button(Button("Kapat", "secondary"), primary=True)
+            self.close_button = self.add_button(Button(tr("Kapat"), "secondary"), primary=True)
             self.close_button.clicked.connect(self.reject)
-            self.duplicate_button = self.add_button(Button("Kopyasını oluştur", "ghost",
+            self.duplicate_button = self.add_button(Button(tr("Kopyasını oluştur"), "ghost",
                                                            "plus"))
             self.duplicate_button.clicked.connect(lambda: self.done(2))
         else:
-            cancel = self.add_button(Button("Vazgeç", "secondary"))
+            cancel = self.add_button(Button(tr("Vazgeç"), "secondary"))
             cancel.clicked.connect(self.reject)
             self.save = self.add_button(
-                Button("Kuralı ekle" if title == "Yeni kural" else "Değişiklikleri kaydet",
-                       "primary", "check"), primary=True)
+                Button(tr("Kuralı ekle") if title == tr("Yeni kural")
+                       else tr("Değişiklikleri kaydet"), "primary", "check"), primary=True)
             self.save.clicked.connect(self._on_save)
 
         if rule is not None:
@@ -269,13 +274,13 @@ class RuleDialog(Dialog):
                 form_error = str(exc)
                 ok = False
         self.lifetime_note.setText(
-            "Bilgisayar yeniden başlatılınca silinir. Deneme veya kısa süreli engeller için."
+            tr("Bilgisayar yeniden başlatılınca silinir. Deneme veya kısa süreli engeller için.")
             if self.lifetime.value == 1 else
-            "Yeniden başlatmadan sonra da uygulanır; siz silene kadar kalır.")
+            tr("Yeniden başlatmadan sonra da uygulanır; siz silene kadar kalır."))
         self.form_error.setText(form_error)
         self.form_error.setVisible(bool(form_error))
         warning = risk_warning(self.current_rule()) if not self._read_only else ""
-        self.risk.set_content("Dikkat: bağlantınız kesilebilir", warning, Status.WARNING)
+        self.risk.set_content(tr("Dikkat: bağlantınız kesilebilir"), warning, Status.WARNING)
         if self.risk.isHidden() == bool(warning):
             self.risk.setVisible(bool(warning))
             # Uyari bandi eklendiginde form sikismasin: pencereyi icerige gore buyut.

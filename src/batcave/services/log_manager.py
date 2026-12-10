@@ -10,6 +10,7 @@ import logging
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 
+from batcave.i18n import tr
 from batcave.models.event import EventCategory, EventRecord
 from batcave.services.database_manager import DatabaseManager
 
@@ -32,7 +33,7 @@ _SELECT_RECENT = ("SELECT id, ts, category, message, action, source_ip, dest_ip,
 
 def _ts(t: datetime) -> str:
     if t.tzinfo is None:
-        raise ValueError("Olay zamanı saat dilimi içermeli (UTC).")
+        raise ValueError(tr("Olay zamanı saat dilimi içermeli (UTC)."))
     return t.astimezone(UTC).isoformat(timespec="seconds")
 
 
@@ -92,7 +93,7 @@ class LogManager:
     def prune(self, older_than_days: int, now: datetime | None = None) -> int:
         """Saklama süresini aşan olayları siler; silinen sayıyı döndürür."""
         if not 1 <= int(older_than_days) <= 3650:
-            raise ValueError("Saklama süresi 1-3650 gün olmalı.")
+            raise ValueError(tr("Saklama süresi 1-3650 gün olmalı."))
         cutoff = (now or datetime.now(UTC)) - timedelta(days=int(older_than_days))
         with self._db.connect() as conn:
             before = conn.total_changes

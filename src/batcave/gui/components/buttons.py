@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 
 from batcave.gui.icons import icon
 from batcave.gui.themes import SIZES, Status
+from batcave.i18n import tr
 
 Variant = Literal["primary", "secondary", "ghost", "danger"]
 
@@ -49,7 +50,7 @@ class IconButton(QPushButton):
     ) -> None:
         super().__init__(parent)
         if not tooltip:
-            raise ValueError("IconButton için tooltip zorunludur")
+            raise ValueError(tr("IconButton için tooltip zorunludur"))
         self.setProperty("variant", "icon")
         self.setIcon(icon(icon_name, status, SIZES.icon_lg))
         self.setIconSize(QSize(SIZES.icon_lg, SIZES.icon_lg))

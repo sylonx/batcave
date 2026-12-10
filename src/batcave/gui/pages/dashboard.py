@@ -41,6 +41,7 @@ from batcave.gui.formatting import format_count, format_relative
 from batcave.gui.pages.common import Page
 from batcave.gui.themes import SPACING, Status
 from batcave.gui.workers import Task, run_in_background
+from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule, FirewallStatus, SupportLevel
 from batcave.services.firewall_manager import FirewallManager
 
@@ -48,17 +49,17 @@ WIDE_BREAKPOINT = 1100
 COUNTER_REFRESH_MS = 5000
 
 _EVENT_STYLE: dict[EventKind, tuple[str, Status, str]] = {
-    EventKind.BLOCKED: ("shield-alert", Status.DANGER, "ENGELLENDİ"),
-    EventKind.ALLOWED: ("circle-check", Status.SUCCESS, "İZİN"),
-    EventKind.RULE_CHANGE: ("pencil", Status.ACCENT, "KURAL"),
+    EventKind.BLOCKED: ("shield-alert", Status.DANGER, tr("ENGELLENDİ")),
+    EventKind.ALLOWED: ("circle-check", Status.SUCCESS, tr("İZİN")),
+    EventKind.RULE_CHANGE: ("pencil", Status.ACCENT, tr("KURAL")),
     EventKind.FIREWALL_STATUS: ("shield", Status.WARNING, "FIREWALL"),
-    EventKind.APPLICATION: ("app-window", Status.INFO, "UYGULAMA"),
-    EventKind.SYSTEM: ("info", Status.INFO, "SİSTEM"),
+    EventKind.APPLICATION: ("app-window", Status.INFO, tr("UYGULAMA")),
+    EventKind.SYSTEM: ("info", Status.INFO, tr("SİSTEM")),
 }
 _LEVEL = {
-    SupportLevel.SUPPORTED: ("Var", Status.SUCCESS),
-    SupportLevel.PARTIAL: ("Kısmen", Status.WARNING),
-    SupportLevel.UNSUPPORTED: ("Yok", Status.DANGER),
+    SupportLevel.SUPPORTED: (tr("Var"), Status.SUCCESS),
+    SupportLevel.PARTIAL: (tr("Kısmen"), Status.WARNING),
+    SupportLevel.UNSUPPORTED: (tr("Yok"), Status.DANGER),
 }
 
 
@@ -69,40 +70,41 @@ class FirewallStatusCard(StatCard):
     """Durum: kontrol edilmedi / kontrol ediliyor / aktif / pasif / okunamadı."""
 
     def __init__(self) -> None:
-        super().__init__("Firewall", "shield", "-")
-        self.check_button = Button("Kontrol et", "ghost", "refresh-cw")
-        self.check_button.setToolTip("Firewall durumunu yeniden oku")
+        super().__init__(tr("Firewall"), "shield", "-")
+        self.check_button = Button(tr("Kontrol et"), "ghost", "refresh-cw")
+        self.check_button.setToolTip(tr("Firewall durumunu yeniden oku"))
         self.header.addWidget(self.check_button)
 
     def show_unknown(self, needs_prompt: bool) -> None:
         self._icon_name = "shield"
-        self.set_value("Kontrol edilmedi", Status.MUTED,
-                       "Okumak için yönetici parolası istenir." if needs_prompt else "")
+        self.set_value(tr("Kontrol edilmedi"), Status.MUTED,
+                       tr("Okumak için yönetici parolası istenir.") if needs_prompt else "")
         self.check_button.setEnabled(True)
 
     def show_loading(self) -> None:
-        self.set_value("Kontrol ediliyor...", Status.MUTED, "")
+        self.set_value(tr("Kontrol ediliyor..."), Status.MUTED, "")
         self.check_button.setEnabled(False)
 
     def show_status(self, status: FirewallStatus) -> None:
         self.check_button.setEnabled(True)
         if status.active:
             self._icon_name = "shield-check"
-            self.set_value("Aktif", Status.SUCCESS, _status_caption(status))
+            self.set_value(tr("Aktif"), Status.SUCCESS, _status_caption(status))
         else:
             self._icon_name = "shield-off"
-            self.set_value("Pasif", Status.DANGER, _status_caption(status))
+            self.set_value(tr("Pasif"), Status.DANGER, _status_caption(status))
 
     def show_error(self, message: str) -> None:
         self._icon_name = "shield-alert"
         self.check_button.setEnabled(True)
-        self.set_value("Okunamadı", Status.WARNING, message)
+        self.set_value(tr("Okunamadı"), Status.WARNING, message)
 
 
 def _status_caption(status: FirewallStatus) -> str:
     if status.profiles:
         active = [p for p in status.profiles if p.active]
-        return "Aktif profil: " + ", ".join(p.name for p in active) if active else status.summary
+        if active:
+            return tr("Aktif profil: {names}", names=", ".join(p.name for p in active))
     return status.summary
 
 
@@ -110,8 +112,8 @@ class RuleSummaryCard(Card):
     navigate = Signal()
 
     def __init__(self) -> None:
-        super().__init__("Firewall kuralları")
-        self.manage = Button("Kuralları yönet", "ghost")
+        super().__init__(tr("Firewall kuralları"))
+        self.manage = Button(tr("Kuralları yönet"), "ghost")
         self.manage.clicked.connect(self.navigate.emit)
         self.header.addWidget(self.manage)
 
@@ -119,11 +121,11 @@ class RuleSummaryCard(Card):
         content.setProperty("surface", "transparent")
         col = KeyValueList()
         self.total = Text("-", "metric")
-        self.total_caption = Text("toplam kural", "caption")
+        self.total_caption = Text(tr("toplam kural"), "caption")
         self.split = SplitBar()
         legend = QHBoxLayout()
-        self.allow_badge = Badge("İZİN 0", Status.SUCCESS)
-        self.block_badge = Badge("ENGEL 0", Status.DANGER)
+        self.allow_badge = Badge(tr("İZİN 0"), Status.SUCCESS)
+        self.block_badge = Badge(tr("ENGEL 0"), Status.DANGER)
         legend.addWidget(self.allow_badge)
         legend.addWidget(self.block_badge)
         legend.addStretch(1)
@@ -142,20 +144,20 @@ class RuleSummaryCard(Card):
         lay.addWidget(col)
         lay.addStretch(1)
 
-        self.view = StatefulView(content, "Kurallar henüz okunmadı",
-                                 "Firewall durumu kontrol edildiğinde özet burada görünür.")
+        self.view = StatefulView(content, tr("Kurallar henüz okunmadı"),
+                                 tr("Firewall durumu kontrol edildiğinde özet burada görünür."))
         self.add(self.view, 1)
         self.view.set_state(ViewState.EMPTY)
 
     def show_summary(self, s: RuleSummary) -> None:
         self.total.setText(format_count(s.total))
         self.split.set_values(s.allow, s.block)
-        self.allow_badge.setText(f"İZİN {s.allow}")
-        self.block_badge.setText(f"ENGEL {s.block}")
+        self.allow_badge.setText(tr("İZİN {allow}", allow=s.allow))
+        self.block_badge.setText(tr("ENGEL {block}", block=s.block))
         self.details.set_rows([
-            ("Batcave kuralları", format_count(s.managed)),
-            ("Etkin / devre dışı", f"{s.enabled} / {s.disabled}"),
-            ("Gelen / giden", f"{s.inbound} / {s.outbound}"),
+            (tr("Batcave kuralları"), format_count(s.managed)),
+            (tr("Etkin / devre dışı"), f"{s.enabled} / {s.disabled}"),
+            (tr("Gelen / giden"), f"{s.inbound} / {s.outbound}"),
         ])
         self.view.set_state(ViewState.CONTENT)
 
@@ -164,12 +166,12 @@ class EventsCard(Card):
     navigate = Signal()
 
     def __init__(self, empty_message: str) -> None:
-        super().__init__("Son güvenlik olayları")
-        self.all = Button("Tümünü gör", "ghost")
+        super().__init__(tr("Son güvenlik olayları"))
+        self.all = Button(tr("Tümünü gör"), "ghost")
         self.all.clicked.connect(self.navigate.emit)
         self.header.addWidget(self.all)
         self.list = EventList()
-        self.view = StatefulView(self.list, "Henüz güvenlik olayı yok", empty_message)
+        self.view = StatefulView(self.list, tr("Henüz güvenlik olayı yok"), empty_message)
         self.add(self.view, 1)
 
     def show_events(self, events: list[EventItem]) -> None:
@@ -190,10 +192,10 @@ class EventsCard(Card):
 
 class SystemInfoCard(Card):
     def __init__(self) -> None:
-        super().__init__("Sistem bilgisi")
+        super().__init__(tr("Sistem bilgisi"))
         self.info = KeyValueList()
         self.add(self.info)
-        self.add(Text("Platform yetenekleri", "label"))
+        self.add(Text(tr("Platform yetenekleri"), "label"))
         self.caps = QGridLayout()
         self.caps.setHorizontalSpacing(SPACING.sm)
         self.caps.setVerticalSpacing(SPACING.xs)
@@ -201,9 +203,9 @@ class SystemInfoCard(Card):
         self.layout_.addLayout(self.caps)
         self.cap_badges: list[Badge] = []
         row = QHBoxLayout()
-        self.elev_button = Button("Yetki yükseltmeyi test et", "ghost", "shield-check")
+        self.elev_button = Button(tr("Yetki yükseltmeyi test et"), "ghost", "shield-check")
         self.elev_button.setToolTip(
-            "Zararsız bir 'ping' işlemini yönetici/root olarak çalıştırır. Sistemi değiştirmez."
+            tr("Zararsız bir 'ping' işlemini yönetici/root olarak çalıştırır. Sistemi değiştirmez.")
         )
         row.addWidget(self.elev_button)
         row.addStretch(1)
@@ -215,7 +217,7 @@ class SystemInfoCard(Card):
         self.layout_.addStretch(1)
 
     def show_info(self, info: Any) -> None:
-        self.info.set_rows(info.rows, mono_keys=("Çekirdek / sürüm", "Python"))
+        self.info.set_rows(info.rows, mono_keys=(tr("Çekirdek / sürüm"), "Python"))
         for i, cap in enumerate(info.capabilities):
             text, status = _LEVEL[cap.level]
             label = Text(cap.label, "secondary")
@@ -238,7 +240,7 @@ class DashboardPage(Page):
     def __init__(self, manager: FirewallManager,
                  provider: DashboardProvider | None = None,
                  events: EventsProvider | None = None) -> None:
-        super().__init__("Genel Bakış")
+        super().__init__(tr("Genel Bakış"))
         self._provider: DashboardProvider = provider or LiveDashboardProvider(manager)
         # Verilirse "son olaylar" Security Events sayfasiyla ayni kaynaktan gelir.
         self._events = events
@@ -248,20 +250,21 @@ class DashboardPage(Page):
 
         self.status_card = FirewallStatusCard()
         self.status_card.check_button.clicked.connect(self.refresh_firewall)
-        self.active_card = StatCard("Aktif bağlantı", "activity", "-", "Kurulmuş TCP bağlantıları")
-        self.blocked_card = StatCard("Engellenen", "shield-alert", "-", "Bugün")
-        self.allowed_card = StatCard("İzin verilen", "circle-check", "-", "Bugün")
+        self.active_card = StatCard(tr("Aktif bağlantı"), "activity", "-",
+                                    tr("Kurulmuş TCP bağlantıları"))
+        self.blocked_card = StatCard(tr("Engellenen"), "shield-alert", "-", tr("Bugün"))
+        self.allowed_card = StatCard(tr("İzin verilen"), "circle-check", "-", tr("Bugün"))
 
         self.sampler = TrafficSampler(self._provider.traffic, parent=self)
         self.traffic_card = TrafficChart(self.sampler)
         self.rules_card = RuleSummaryCard()
         self.rules_card.navigate.connect(lambda: self.navigate_requested.emit("rules"))
         if events is not None and not events.connection_events:
-            empty = "Kural değişiklikleri ve uygulama olayları burada görünür."
+            empty = tr("Kural değişiklikleri ve uygulama olayları burada görünür.")
         elif live and events is None:
-            empty = "Henüz kayıtlı olay yok."
+            empty = tr("Henüz kayıtlı olay yok.")
         else:
-            empty = "Engellenen bağlantılar ve kural değişiklikleri burada görünür."
+            empty = tr("Engellenen bağlantılar ve kural değişiklikleri burada görünür.")
         self.events_card = EventsCard(empty)
         self.events_card.navigate.connect(lambda: self.navigate_requested.emit("events"))
         self.system_card = SystemInfoCard()
@@ -373,16 +376,16 @@ class DashboardPage(Page):
 
     def _on_counters(self, c: Counters) -> None:
         self.active_card.set_value(format_count(c.active_connections),
-                                   caption="Kurulmuş TCP bağlantıları"
-                                   if c.active_connections is not None else "Okunamadı")
+                                   caption=tr("Kurulmuş TCP bağlantıları")
+                                   if c.active_connections is not None else tr("Okunamadı"))
         for card, value in ((self.blocked_card, c.blocked_today),
                             (self.allowed_card, c.allowed_today)):
             if value is None:
-                card.set_value("-", Status.MUTED, "Bağlantı günlüğü yok")
+                card.set_value("-", Status.MUTED, tr("Bağlantı günlüğü yok"))
             else:
                 card.set_value(format_count(value),
                                Status.DANGER if card is self.blocked_card and value
-                               else Status.NEUTRAL, "Bugün")
+                               else Status.NEUTRAL, tr("Bugün"))
 
     def refresh_events(self) -> None:
         self.events_card.view.set_state(ViewState.LOADING)
@@ -408,14 +411,15 @@ class DashboardPage(Page):
     def _test_elevation(self) -> None:
         self.elev_button.setEnabled(False)
         self.elev_result.setVisible(True)
-        self.elev_result.setText("Yetki isteniyor... (parola/UAC penceresini kontrol edin)")
+        self.elev_result.setText(tr("Yetki isteniyor... (parola/UAC penceresini kontrol edin)"))
         self._bg(self._provider.test_elevation, self._on_elev_done, self._on_elev_error)
 
     def _on_elev_done(self, privilege: str) -> None:
         self.elev_button.setEnabled(True)
-        self.elev_result.setText(f"Başarılı. Yardımcı süreç yetkisi: {privilege}")
+        self.elev_result.setText(tr("Başarılı. Yardımcı süreç yetkisi: {privilege}",
+                                    privilege=privilege))
 
     def _on_elev_error(self, exc: Exception) -> None:
         self.elev_button.setEnabled(True)
-        self.elev_result.setText(f"Başarısız: {exc}")
+        self.elev_result.setText(tr("Başarısız: {exc}", exc=exc))
 

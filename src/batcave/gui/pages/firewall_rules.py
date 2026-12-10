@@ -43,6 +43,7 @@ from batcave.gui.pages.rule_dialog import RuleDialog
 from batcave.gui.text import search_key
 from batcave.gui.themes import SPACING, Status
 from batcave.gui.workers import Task, run_in_background
+from batcave.i18n import tr
 from batcave.models.firewall import (
     Action,
     Direction,
@@ -52,13 +53,14 @@ from batcave.models.firewall import (
 )
 from batcave.services.rule_manager import RestorePlan
 
-COLUMNS = ("Kural adı", "Yön", "Eylem", "Protokol", "Kaynak", "Hedef", "Port", "Durum")
+COLUMNS = (tr("Kural adı"), tr("Yön"), tr("Eylem"), tr("Protokol"), tr("Kaynak"), tr("Hedef"),
+           tr("Port"), tr("Durum"))
 MONO_COLUMNS = (4, 5, 6)
 
-_DIR_FILTER = ("Tüm yönler", "Gelen", "Giden")
-_ACT_FILTER = ("Tüm eylemler", "İzin ver", "Engelle")
-_OWNER_FILTER = ("Tüm kurallar", "Batcave kuralları", "Sistem kuralları")
-_STATE_FILTER = ("Tüm durumlar", "Etkin", "Devre dışı", "Firewall'da yok")
+_DIR_FILTER = (tr("Tüm yönler"), tr("Gelen"), tr("Giden"))
+_ACT_FILTER = (tr("Tüm eylemler"), tr("İzin ver"), tr("Engelle"))
+_OWNER_FILTER = (tr("Tüm kurallar"), tr("Batcave kuralları"), tr("Sistem kuralları"))
+_STATE_FILTER = (tr("Tüm durumlar"), tr("Etkin"), tr("Devre dışı"), tr("Firewall'da yok"))
 
 
 class FirewallRulesPage(Page):
@@ -70,7 +72,7 @@ class FirewallRulesPage(Page):
     rule_event = Signal(str, str)
 
     def __init__(self, provider: RulesProvider) -> None:
-        super().__init__("Firewall Kuralları")
+        super().__init__(tr("Firewall Kuralları"))
         self._provider = provider
         self._rules: list[FirewallRule] = []
         self._status: FirewallStatus | None = None
@@ -80,7 +82,7 @@ class FirewallRulesPage(Page):
 
         # ---- arac cubugu -------------------------------------------------------------
         bar = Toolbar()
-        self.search = SearchBar("Kural, IP veya port ara...")
+        self.search = SearchBar(tr("Kural, IP veya port ara..."))
         self.search.textChanged.connect(self._fill)
         bar.add_left(self.search, 1)
         self.direction_filter = Dropdown(_DIR_FILTER)
@@ -92,15 +94,15 @@ class FirewallRulesPage(Page):
             f.setMinimumWidth(130)
             f.currentIndexChanged.connect(self._fill)
             bar.add_filter(f)
-        self.refresh_button = IconButton("refresh-cw", "Kuralları yeniden oku (F5)")
+        self.refresh_button = IconButton("refresh-cw", tr("Kuralları yeniden oku (F5)"))
         self.refresh_button.clicked.connect(self.refresh)
         bar.add_right(self.refresh_button)
-        self.history_button = IconButton("history", "Kural geçmişi ve geri alma")
+        self.history_button = IconButton("history", tr("Kural geçmişi ve geri alma"))
         self.history_button.clicked.connect(lambda: self.open_history())
         self.history_button.setVisible(isinstance(provider, HistoryProvider))
         bar.add_right(self.history_button)
-        self.add_button = Button("Kural ekle", "primary", "plus")
-        self.add_button.setToolTip("Yeni kural (Ctrl+N)")
+        self.add_button = Button(tr("Kural ekle"), "primary", "plus")
+        self.add_button.setToolTip(tr("Yeni kural (Ctrl+N)"))
         self.add_button.clicked.connect(lambda: self.open_add_dialog())
         bar.add_right(self.add_button)
         self.body.addWidget(bar)
@@ -115,10 +117,10 @@ class FirewallRulesPage(Page):
         self.selection_text = Text("", "secondary")
         sb.addWidget(self.selection_badge)
         sb.addWidget(self.selection_text, 1)
-        self.edit_button = Button("Düzenle", "ghost", "pencil")
-        self.toggle_button = Button("Devre dışı bırak", "ghost", "circle-x")
-        self.delete_button = Button("Sil", "ghost", "trash-2")
-        self.delete_button.setToolTip("Seçili kuralı sil (Delete)")
+        self.edit_button = Button(tr("Düzenle"), "ghost", "pencil")
+        self.toggle_button = Button(tr("Devre dışı bırak"), "ghost", "circle-x")
+        self.delete_button = Button(tr("Sil"), "ghost", "trash-2")
+        self.delete_button.setToolTip(tr("Seçili kuralı sil (Delete)"))
         self.edit_button.clicked.connect(self.edit_selected)
         self.toggle_button.clicked.connect(self.toggle_selected)
         self.delete_button.clicked.connect(self.delete_selected)
@@ -133,8 +135,8 @@ class FirewallRulesPage(Page):
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.table.itemSelectionChanged.connect(self._on_selection)
         self.table.doubleClicked.connect(lambda _i: self.edit_selected())
-        self.view = StatefulView(self.table, "Kural bulunamadı",
-                                 "Arama veya filtreleri değiştirmeyi deneyin.",
+        self.view = StatefulView(self.table, tr("Kural bulunamadı"),
+                                 tr("Arama veya filtreleri değiştirmeyi deneyin."),
                                  on_retry=self.refresh)
         self.body.addWidget(self.view, 1)
 
@@ -148,18 +150,18 @@ class FirewallRulesPage(Page):
     # ---- yukleme -----------------------------------------------------------------------
     def _show_prompt_state(self) -> None:
         e = self.view.empty
-        e.title.setText("Kuralları okumak yetki gerektirir")
-        e.message.setText("Linux'ta nftables kuralları yalnızca yönetici tarafından "
-                          "okunabilir. Yüklemek için parolanız istenecek.")
+        e.title.setText(tr("Kuralları okumak yetki gerektirir"))
+        e.message.setText(tr("Linux'ta nftables kuralları yalnızca yönetici tarafından "
+                          "okunabilir. Yüklemek için parolanız istenecek."))
         e.message.setVisible(True)
         if e.action is None:
-            e.action = Button("Kuralları yükle", "primary", "lock")
+            e.action = Button(tr("Kuralları yükle"), "primary", "lock")
             lay = e.layout()
             assert isinstance(lay, QVBoxLayout)
             lay.addWidget(e.action, 0, Qt.AlignmentFlag.AlignHCenter)
             e.action.clicked.connect(self.refresh)
         self.view.set_state(ViewState.EMPTY)
-        self.footer.setText("Kurallar henüz yüklenmedi.")
+        self.footer.setText(tr("Kurallar henüz yüklenmedi."))
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
         super().showEvent(event)
@@ -191,14 +193,14 @@ class FirewallRulesPage(Page):
 
     def _on_error(self, exc: Exception) -> None:
         self._set_busy(False)
-        self.view.set_state(ViewState.ERROR, f"Kurallar okunamadı: {exc}")
+        self.view.set_state(ViewState.ERROR, tr("Kurallar okunamadı: {exc}", exc=exc))
         self.footer.setText("")
-        self.notify.emit("Kurallar okunamadı", str(exc), Status.DANGER)
+        self.notify.emit(tr("Kurallar okunamadı"), str(exc), Status.DANGER)
 
     def _restore_empty_text(self) -> None:
         e = self.view.empty
-        e.title.setText("Kural bulunamadı")
-        e.message.setText("Arama veya filtreleri değiştirmeyi deneyin.")
+        e.title.setText(tr("Kural bulunamadı"))
+        e.message.setText(tr("Arama veya filtreleri değiştirmeyi deneyin."))
         if e.action is not None:
             e.action.hide()
 
@@ -253,13 +255,13 @@ class FirewallRulesPage(Page):
         self.view.set_state(ViewState.CONTENT if rules else ViewState.EMPTY)
         managed = sum(r.managed for r in self._rules)
         missing = sum(is_missing(r) for r in self._rules)
-        parts = [f"{len(rules)} kural gösteriliyor",
-                 f"toplam {len(self._rules)} ({managed} Batcave, "
-                 f"{len(self._rules) - managed} sistem)"]
+        parts = [tr("{v0} kural gösteriliyor", v0=len(rules)),
+                 tr("toplam {v0} ({managed} Batcave, {v1} sistem)", v0=len(self._rules),
+                    managed=managed, v1=len(self._rules) - managed)]
         if missing:
-            parts.append(f"{missing} Batcave kuralı firewall'da bulunamadı "
-                         "(sağ tık > Yeniden uygula)")
-        parts.append("Sistem kuralları salt-okunurdur.")
+            parts.append(tr("{missing} Batcave kuralı firewall'da bulunamadı (sağ tık > Yeniden "
+                            "uygula)", missing=missing))
+        parts.append(tr("Sistem kuralları salt-okunurdur."))
         self.footer.setText("  ·  ".join(parts))
 
     # ---- secim -------------------------------------------------------------------------
@@ -275,11 +277,12 @@ class FirewallRulesPage(Page):
         if rule is None:
             return
         editable = rule.managed and rule.id is not None and not self._busy
-        self.selection_badge.setText("Batcave" if rule.managed else "Sistem")
+        self.selection_badge.setText(tr("Batcave") if rule.managed else tr("Sistem"))
         self.selection_badge.set_status(Status.ACCENT if rule.managed else Status.MUTED)
         self.selection_text.setText(
-            rule.name if rule.managed else f"{rule.name}  -  sistem kuralı, değiştirilemez")
-        self.edit_button.setText("Düzenle" if rule.managed else "Görüntüle")
+            rule.name if rule.managed else tr("{name}  -  sistem kuralı, değiştirilemez",
+                                              name=rule.name))
+        self.edit_button.setText(tr("Düzenle") if rule.managed else tr("Görüntüle"))
         self.edit_button.setEnabled(not self._busy)
         text, icon_name = _toggle_label(rule)
         self.toggle_button.setText(text)
@@ -287,10 +290,10 @@ class FirewallRulesPage(Page):
         can_toggle = editable and (self._provider.supports_disable or is_missing(rule))
         self.toggle_button.setEnabled(can_toggle)
         if not rule.managed:
-            self.toggle_button.setToolTip("Sistem kuralı")
+            self.toggle_button.setToolTip(tr("Sistem kuralı"))
         elif is_missing(rule):
-            self.toggle_button.setToolTip("Kural Batcave'de kayıtlı ama firewall'da yok; "
-                                          "aynı kimlikle yeniden eklenir.")
+            self.toggle_button.setToolTip(tr("Kural Batcave'de kayıtlı ama firewall'da yok; "
+                                          "aynı kimlikle yeniden eklenir."))
         else:
             self.toggle_button.setToolTip(self._provider.disable_note)
         self.delete_button.setEnabled(editable)
@@ -308,15 +311,15 @@ class FirewallRulesPage(Page):
             act.triggered.connect(fn)
             return act
 
-        add("Düzenle" if rule.managed else "Görüntüle", "pencil", self.edit_selected,
+        add(tr("Düzenle") if rule.managed else tr("Görüntüle"), "pencil", self.edit_selected,
             not self._busy)
-        add("Kopyasını oluştur", "plus", lambda: self.open_add_dialog(rule, duplicate=True),
+        add(tr("Kopyasını oluştur"), "plus", lambda: self.open_add_dialog(rule, duplicate=True),
             not self._busy)
         text, icon_name = _toggle_label(rule)
         add(text, icon_name, self.toggle_selected,
             editable and (self._provider.supports_disable or is_missing(rule)))
         menu.addSeparator()
-        add("Sil", "trash-2", self.delete_selected, editable)
+        add(tr("Sil"), "trash-2", self.delete_selected, editable)
         menu.exec(self.table.viewport().mapToGlobal(pos))
 
     # ---- islemler ----------------------------------------------------------------------
@@ -353,13 +356,13 @@ class FirewallRulesPage(Page):
     def _confirm_apply(self, dlg: RuleDialog, original: FirewallRule | None) -> None:
         new = dlg.result_rule()
         warning = risk_warning(new)
-        verb = "eklensin" if original is None else "güncellensin"
+        verb = tr("eklensin") if original is None else tr("güncellensin")
         notes = (warning, self._boot_note(new), self._provider.write_prompt_note)
         confirm = ConfirmDialog(
-            f"Kural {verb} mi?",
-            f'"{new.name}" kuralı firewall\'a uygulanacak.'
-            if original is None else f'"{original.name}" kuralı değiştirilecek.',
-            "Uygula", danger=bool(warning),
+            tr("Kural {verb} mi?", verb=verb),
+            tr('"{name}" kuralı firewall\'a uygulanacak.', name=new.name)
+            if original is None else tr('"{name}" kuralı değiştirilecek.', name=original.name),
+            tr("Uygula"), danger=bool(warning),
             details="\n\n".join(x for x in notes if x),
             parent=self,
         )
@@ -375,7 +378,7 @@ class FirewallRulesPage(Page):
             def done(res: WriteResult) -> None:
                 self._rules.append(self._provider.view(res.id)
                                    or replace(rule, id=res.id, managed=True))
-                self._after_write("Kural eklendi", rule.name, res)
+                self._after_write(tr("Kural eklendi"), rule.name, res)
         else:
             assert original.id is not None
             rid = original.id
@@ -386,8 +389,8 @@ class FirewallRulesPage(Page):
             def done(res: WriteResult) -> None:
                 self._replace(rid, self._provider.view(rid)
                               or replace(rule, id=rid, managed=True))
-                self._after_write("Kural güncellendi", rule.name, res)
-        self._run(work, done, "Kural uygulanamadı")
+                self._after_write(tr("Kural güncellendi"), rule.name, res)
+        self._run(work, done, tr("Kural uygulanamadı"))
 
     def toggle_selected(self) -> None:
         rule = self.selected_rule()
@@ -401,20 +404,21 @@ class FirewallRulesPage(Page):
         new = replace(rule, enabled=not rule.enabled)
         if rule.enabled:
             notes = [
-                "Bu bir engelleme kuralı; devre dışı kalınca ilgili trafik serbest kalır."
+                tr("Bu bir engelleme kuralı; devre dışı kalınca ilgili trafik serbest kalır.")
                 if rule.action is Action.BLOCK else "",
                 self._provider.disable_note, self._provider.write_prompt_note,
             ]
             confirm = ConfirmDialog(
-                "Kural devre dışı bırakılsın mı?",
-                f'"{rule.name}" kuralı artık uygulanmayacak.', "Devre dışı bırak",
+                tr("Kural devre dışı bırakılsın mı?"),
+                tr('"{name}" kuralı artık uygulanmayacak.', name=rule.name), tr("Devre dışı bırak"),
                 details="\n\n".join(n for n in notes if n), parent=self)
         else:
             warning = risk_warning(new)
             notes = [warning, self._boot_note(new), self._provider.write_prompt_note]
             confirm = ConfirmDialog(
-                "Kural etkinleştirilsin mi?", f'"{rule.name}" kuralı yeniden uygulanacak.',
-                "Etkinleştir", danger=bool(warning),
+                tr("Kural etkinleştirilsin mi?"), tr('"{name}" kuralı yeniden uygulanacak.',
+                                                     name=rule.name),
+                tr("Etkinleştir"), danger=bool(warning),
                 details="\n\n".join(x for x in notes if x), parent=self)
         rid = rule.id
 
@@ -423,10 +427,10 @@ class FirewallRulesPage(Page):
 
         def done(res: WriteResult) -> None:
             self._replace(rid, self._provider.view(rid) or new)
-            self._after_write("Kural etkinleştirildi" if new.enabled
-                              else "Kural devre dışı bırakıldı", rule.name, res)
+            self._after_write(tr("Kural etkinleştirildi") if new.enabled
+                              else tr("Kural devre dışı bırakıldı"), rule.name, res)
 
-        confirm.accepted.connect(lambda: self._run(work, done, "Kural değiştirilemedi"))
+        confirm.accepted.connect(lambda: self._run(work, done, tr("Kural değiştirilemedi")))
         confirm.open()
         self.last_confirm = confirm
 
@@ -435,13 +439,14 @@ class FirewallRulesPage(Page):
         if rule is None or rule.id is None or not rule.managed:
             return
         rid = rule.id
-        where = ("Kural yalnızca Batcave'de saklanıyor; firewall'a dokunulmaz."
+        where = (tr("Kural yalnızca Batcave'de saklanıyor; firewall'a dokunulmaz.")
                  if is_stored_only(rule) else self._provider.write_prompt_note)
         confirm = ConfirmDialog(
-            "Kural silinsin mi?", f'"{rule.name}" kuralı kalıcı olarak silinecek.', "Sil",
+            tr("Kural silinsin mi?"), tr('"{name}" kuralı kalıcı olarak silinecek.',
+                                         name=rule.name), tr("Sil"),
             danger=True,
-            details=f"{ACTION_TR[rule.action]} kuralı. Gerekirse Kural geçmişi'nden geri "
-                    f"alınabilir. {where}",
+            details=tr("{v0} kuralı. Gerekirse Kural geçmişi'nden geri alınabilir. {where}",
+                       v0=ACTION_TR[rule.action], where=where),
             parent=self)
 
         def work() -> WriteResult:
@@ -450,9 +455,9 @@ class FirewallRulesPage(Page):
 
         def done(res: WriteResult) -> None:
             self._rules = [r for r in self._rules if r.id != rid]
-            self._after_write("Kural silindi", rule.name, res, Status.WARNING)
+            self._after_write(tr("Kural silindi"), rule.name, res, Status.WARNING)
 
-        confirm.accepted.connect(lambda: self._run(work, done, "Kural silinemedi"))
+        confirm.accepted.connect(lambda: self._run(work, done, tr("Kural silinemedi")))
         confirm.open()
         self.last_confirm = confirm
 
@@ -464,10 +469,10 @@ class FirewallRulesPage(Page):
         rid = rule.id
         warning = risk_warning(rule)
         confirm = ConfirmDialog(
-            "Kural yeniden uygulansın mı?",
-            f'"{rule.name}" Batcave\'de kayıtlı ama firewall\'da bulunamadı (dışarıdan '
-            "silinmiş ya da sistem yeniden başlatılmış olabilir). Aynı kimlikle yeniden "
-            "eklenecek.", "Yeniden uygula", danger=bool(warning),
+            tr("Kural yeniden uygulansın mı?"),
+            tr('"{name}" Batcave\'de kayıtlı ama firewall\'da bulunamadı (dışarıdan silinmiş ya '
+               "da sistem yeniden başlatılmış olabilir). Aynı kimlikle yeniden eklenecek.",
+               name=rule.name), tr("Yeniden uygula"), danger=bool(warning),
             details="\n\n".join(x for x in (warning, self._boot_note(rule),
                                               self._provider.write_prompt_note) if x),
             parent=self)
@@ -477,9 +482,9 @@ class FirewallRulesPage(Page):
 
         def done(res: WriteResult) -> None:
             self._replace(rid, self._provider.view(rid) or rule)
-            self._after_write("Kural yeniden uygulandı", rule.name, res)
+            self._after_write(tr("Kural yeniden uygulandı"), rule.name, res)
 
-        confirm.accepted.connect(lambda: self._run(work, done, "Kural uygulanamadı"))
+        confirm.accepted.connect(lambda: self._run(work, done, tr("Kural uygulanamadı")))
         confirm.open()
         self.last_confirm = confirm
 
@@ -504,11 +509,11 @@ class FirewallRulesPage(Page):
         def done(res: WriteResult) -> None:
             restored = [r for rid in ids if (r := self._provider.view(rid)) is not None]
             self._rules = [r for r in self._rules if not r.managed] + restored
-            text = (f"{len(plan.add)} geri eklendi, {len(plan.remove)} silindi, "
-                    f"{len(plan.change)} önceki haline döndü")
-            self._after_write("Kurallar geçmişten geri yüklendi", text, res)
+            text = tr("{v0} geri eklendi, {v1} silindi, {v2} önceki haline döndü", v0=len(plan.add),
+                      v1=len(plan.remove), v2=len(plan.change))
+            self._after_write(tr("Kurallar geçmişten geri yüklendi"), text, res)
 
-        self._run(work, done, "Kurallar geri yüklenemedi")
+        self._run(work, done, tr("Kurallar geri yüklenemedi"))
 
     # ---- yardimcilar -------------------------------------------------------------------
     def _replace(self, rule_id: str, rule: FirewallRule) -> None:
@@ -518,7 +523,7 @@ class FirewallRulesPage(Page):
         try:
             return self._provider.boot_hook_note(rule)
         except Exception as exc:  # noqa: BLE001 - not yalnızca bilgi; hata gösterilir
-            return f"Açılış servisi durumu okunamadı: {exc}"
+            return tr("Açılış servisi durumu okunamadı: {exc}", exc=exc)
 
     def _run(self, work: Callable[[], WriteResult], done: Callable[[WriteResult], None],
              error_title: str) -> None:
@@ -540,15 +545,16 @@ class FirewallRulesPage(Page):
         self.table.select_key(result.id)
         self.notify.emit(title, name, status)
         if result.boot_hook == "installed":
-            self.notify.emit("Açılış servisi kuruldu",
-                             "Kalıcı/geçici kurallar yeniden başlatmadan sonra doğru uygulanacak.",
+            self.notify.emit(tr("Açılış servisi kuruldu"),
+                             tr("Kalıcı/geçici kurallar yeniden başlatmadan sonra doğru "
+                                "uygulanacak."),
                              Status.INFO)
-            self.rule_event.emit("Açılış servisi kuruldu", name)
+            self.rule_event.emit(tr("Açılış servisi kuruldu"), name)
         elif result.boot_hook_failed:
             self.notify.emit(
-                "Kural uygulandı, açılış adımı başarısız",
-                f"{result.boot_hook_error} Kural şu an etkin, ancak yeniden başlatmadan sonra "
-                "beklenen durumda olmayabilir.", Status.WARNING)
+                tr("Kural uygulandı, açılış adımı başarısız"),
+                tr("{boot_hook_error} Kural şu an etkin, ancak yeniden başlatmadan sonra beklenen "
+                   "durumda olmayabilir.", boot_hook_error=result.boot_hook_error), Status.WARNING)
         self.rule_event.emit(f"{title}: {name}", name)
         if self._status is not None:
             self.rules_changed.emit(self._status, list(self._rules))
@@ -565,5 +571,6 @@ def _state_index(rule: FirewallRule) -> int:
 
 def _toggle_label(rule: FirewallRule) -> tuple[str, str]:
     if is_missing(rule):
-        return "Yeniden uygula", "refresh-cw"
-    return ("Devre dışı bırak", "circle-x") if rule.enabled else ("Etkinleştir", "circle-check")
+        return tr("Yeniden uygula"), "refresh-cw"
+    return (tr("Devre dışı bırak"), "circle-x") if rule.enabled else (tr("Etkinleştir"),
+                                                                      "circle-check")
