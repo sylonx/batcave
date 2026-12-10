@@ -2,11 +2,13 @@
 # Yayın: main dalında src/batcave/__init__.py içindeki __version__ değişince (veya "v*" etiketi
 # gönderilince) o sürümün GitHub Release'i yoksa oluşturulur (etiket v<sürüm>) ve apt deposu
 # (GitHub Pages, gh-pages dalı) güncellenir; kullanıcılar "apt update && apt upgrade" ile alır.
-# Elle (Actions > Paketler > Run workflow): derler ve test eder; sürüm yeniyse yayınlar.
+# Elle (Actions > Paketler > Run workflow) ve paketlemeyi değiştiren PR'larda: derler ve test eder.
 name: Paketler
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ["packaging/**", ".github/workflows/release.yml", "pyproject.toml"]
   push:
     branches: [main]
     paths: ["src/batcave/__init__.py", ".github/workflows/release.yml"]
@@ -33,7 +35,9 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
             echo "Etiket $GITHUB_REF_NAME, kod sürümü $v"; exit 1
           fi
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if [ "$GITHUB_REF" != "refs/heads/main" ] && [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            publish=false; echo "main dışı ($GITHUB_REF): yalnızca derlenecek."
+          elif gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             publish=false; echo "$tag zaten yayınlanmış; yalnızca derlenecek."
           else
             publish=true; echo "$tag yayınlanacak."
