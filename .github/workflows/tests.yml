@@ -1,0 +1,93 @@
+# Batcave testleri: Linux ve Windows ayrı işler (Phase 9).
+# Gerçek sistem firewall'u değiştirilmez:
+#  - Linux: nft entegrasyon testleri yalnızca 'unshare --net' ile açılan boş ve geçici
+#    ağ namespace'inde çalışır.
+#  - Windows: gerçek sistemde yalnızca SALT-OKUNUR testler çalışır (windows_real).
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Sistem paketleri (Qt ekransız çalışma, nftables)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nftables libegl1 libgl1 \
+            libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0
+      - name: Bağımlılıklar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . -r requirements-dev.txt
+      - name: Lint ve tip denetimi
+        run: |
+          ruff check .
+          mypy
+      - name: Linux testleri
+        run: pytest -m "linux and not integration" -q
+      - name: Ortak, arayüz ve diğer testler (kapsam raporuyla)
+        run: pytest -q --cov --cov-report=term --cov-report=xml
+      - name: Gerçek nft (izole ağ namespace'i)
+        run: sudo unshare --net env BATCAVE_NETNS_TEST=1 QT_QPA_PLATFORM=offscreen
+          "$(which python)" -m pytest -q tests/integration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-linux-${{ matrix.python }}
+          path: coverage.xml
+
+  windows:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    env:
+      # Windows'ta offscreen eklentisi sistem fontlarını bulamaz (her harf kutu olur);
+      # GitHub'ın Windows makinelerinde masaüstü oturumu var, gerçek eklenti kullanılır.
+      QT_QPA_PLATFORM: windows
+    steps:
+      - name: Ekran çözünürlüğü (boyut testleri için)
+        continue-on-error: true
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Bağımlılıklar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . -r requirements-dev.txt
+      - name: Lint ve tip denetimi
+        run: |
+          ruff check .
+          mypy
+      - name: Windows testleri (sahte COM)
+        run: pytest -m "windows and not windows_real" -q
+      - name: Tüm testler (kapsam raporuyla)
+        run: pytest -q --cov --cov-report=term --cov-report=xml
+      - name: Gerçek Windows Firewall (SALT-OKUNUR)
+        env:
+          BATCAVE_WINDOWS_REAL_TEST: "1"
+        run: pytest -m windows_real -q tests/windows_real
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-windows-${{ matrix.python }}
+          path: coverage.xml

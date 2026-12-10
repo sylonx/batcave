@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Batcave
+GenericName=Firewall
+GenericName[tr]=Güvenlik duvarı
+Comment=Manage nftables firewall rules
+Comment[tr]=nftables firewall kurallarını yönet
+Exec=/usr/bin/batcave
+Icon=batcave
+Terminal=false
+Categories=System;Security;Network;Qt;
+Keywords=firewall;nftables;security;network;güvenlik;
+StartupWMClass=batcave

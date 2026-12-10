@@ -1,0 +1,143 @@
+"""Windows: geçici Batcave kurallarını açılışta silen zamanlanmış görev (ürün Phase 3).
+
+Windows Firewall kuralları kalıcıdır; "yeniden başlatmaya kadar" geçerli kural için
+açılışta bir temizlik gerekir:
+
+* Görev ``\\Batcave\\RemoveTemporaryRules``: tetikleyici = sistem açılışı, hesap = SYSTEM.
+* Eylem yalnızca sistem dizinindeki ``powershell.exe`` ile SABİT bir komuttur:
+  grubu "Batcave" olan VE adı ``[bcv:<id>:t]`` ile biten kuralları siler. Kullanıcı girdisi
+  ya da kullanıcının yazabildiği bir dosya SYSTEM olarak çalıştırılmaz.
+* PowerShell yolu ortam değişkeninden değil ``GetSystemDirectoryW``'den alınır.
+* Görev yalnızca kullanıcı onayıyla kurulur ve kaldırılabilir.
+
+COM nesneleri parametre olarak verilir; testlerde sahte nesnelerle çalışır.
+"""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Callable
+from typing import Any
+
+from batcave.core.errors import BatcaveError
+from batcave.models.firewall import BATCAVE_RULE_TAG
+
+TASK_FOLDER = "\\Batcave"
+TASK_NAME = "RemoveTemporaryRules"
+TASK_TRIGGER_BOOT = 8
+TASK_ACTION_EXEC = 0
+TASK_CREATE_OR_UPDATE = 6
+TASK_LOGON_SERVICE_ACCOUNT = 5
+TASK_RUNLEVEL_HIGHEST = 1
+HRESULT_NOT_FOUND = (-2147024894, -2147024893)  # 0x80070002 dosya, 0x80070003 yol yok
+
+CLEANUP_SCRIPT = (
+    "$ErrorActionPreference = 'Stop'; "
+    f"Get-NetFirewallRule -Group '{BATCAVE_RULE_TAG}' -ErrorAction SilentlyContinue | "
+    "Where-Object { $_.DisplayName -cmatch '\\[bcv:[0-9a-f]{12}:t\\]$' } | "
+    "Remove-NetFirewallRule"
+)
+
+Scheduler = Any  # Schedule.Service
+
+
+class TaskSchedulerError(BatcaveError):
+    """Zamanlanmış görev kurulamadı/kaldırılamadı."""
+
+
+def encoded_command(script: str = CLEANUP_SCRIPT) -> str:
+    """PowerShell -EncodedCommand: tırnak/kaçış sorunu olmadan sabit betik."""
+    return base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+
+
+def powershell_path(system_dir: Callable[[], str] | None = None) -> str:
+    if system_dir is None:  # pragma: no cover - Windows
+        import ctypes
+
+        buf = ctypes.create_unicode_buffer(260)
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
+        if not kernel32.GetSystemDirectoryW(buf, 260):
+            raise TaskSchedulerError("Sistem dizini okunamadı.")
+        base = buf.value
+    else:
+        base = system_dir()
+    return f"{base}\\WindowsPowerShell\\v1.0\\powershell.exe"
+
+
+def _not_found(exc: Exception) -> bool:
+    code = exc.args[0] if exc.args and isinstance(exc.args[0], int) else None
+    return code in HRESULT_NOT_FOUND
+
+
+def _folder(scheduler: Scheduler, create: bool) -> Any | None:
+    """Batcave klasörü; yoksa (create=False) None. Erişim hatası yukarı iletilir."""
+    root = scheduler.GetFolder("\\")
+    try:
+        return scheduler.GetFolder(TASK_FOLDER)
+    except Exception as exc:
+        if not _not_found(exc):
+            raise
+        return root.CreateFolder(TASK_FOLDER) if create else None
+
+
+def install(scheduler: Scheduler, powershell: str) -> None:
+    folder = _folder(scheduler, create=True)
+    assert folder is not None
+    td = scheduler.NewTask(0)
+    td.RegistrationInfo.Author = "Batcave"
+    td.RegistrationInfo.Description = (
+        "Batcave: yeniden başlatmaya kadar geçerli (geçici) firewall kurallarını açılışta "
+        "siler. Yalnızca 'Batcave' grubundaki [bcv:...:t] etiketli kurallara dokunur."
+    )
+    td.Settings.Enabled = True
+    td.Settings.StartWhenAvailable = True
+    td.Settings.DisallowStartIfOnBatteries = False
+    td.Settings.StopIfGoingOnBatteries = False
+    td.Settings.ExecutionTimeLimit = "PT5M"
+    td.Principal.RunLevel = TASK_RUNLEVEL_HIGHEST
+    td.Triggers.Create(TASK_TRIGGER_BOOT)
+    action = td.Actions.Create(TASK_ACTION_EXEC)
+    action.Path = powershell
+    action.Arguments = ("-NoProfile -NonInteractive -ExecutionPolicy Bypass "
+                        f"-EncodedCommand {encoded_command()}")
+    try:
+        folder.RegisterTaskDefinition(TASK_NAME, td, TASK_CREATE_OR_UPDATE, "SYSTEM", None,
+                                      TASK_LOGON_SERVICE_ACCOUNT)
+    except Exception as exc:
+        raise TaskSchedulerError(f"Zamanlanmış görev kaydedilemedi: {exc}") from exc
+
+
+def is_installed(scheduler: Scheduler) -> bool | None:
+    """Görev var mı? Yetkisiz kullanıcı okuyamıyorsa ``None`` (bilinmiyor)."""
+    try:
+        folder = _folder(scheduler, create=False)
+        if folder is None:
+            return False
+        folder.GetTask(TASK_NAME)
+        return True
+    except Exception as exc:  # noqa: BLE001 - COM hatası: koduna bakılır
+        return False if _not_found(exc) else None
+
+
+def uninstall(scheduler: Scheduler) -> bool:
+    folder = _folder(scheduler, create=False)
+    if folder is None:
+        return False
+    try:
+        folder.DeleteTask(TASK_NAME, 0)
+    except Exception as exc:
+        if _not_found(exc):
+            return False
+        raise TaskSchedulerError(f"Zamanlanmış görev kaldırılamadı: {exc}") from exc
+    return True
+
+
+def scheduler_session() -> Any:  # pragma: no cover - Windows
+    """Bağlı ``Schedule.Service`` nesnesi (çağıran CoInitialize etmiş olmalı)."""
+    try:
+        import win32com.client
+    except ImportError as exc:
+        raise TaskSchedulerError("pywin32 kurulu değil (pip install pywin32).") from exc
+    svc = win32com.client.Dispatch("Schedule.Service")
+    svc.Connect()
+    return svc

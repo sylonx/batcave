@@ -1,0 +1,18 @@
+Package: batcave
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: @MAINTAINER@
+Section: net
+Priority: optional
+Homepage: https://github.com/sylonx/batcave
+Depends: @DEPENDS@
+Recommends: systemd
+Installed-Size: @SIZE@
+Description: Batcave - desktop firewall for nftables
+ Graphical firewall manager with a dark Qt interface. Rules are kept only in
+ the separate "inet batcave" nftables table; existing system rules (iptables-nft,
+ Docker, firewalld) are shown read-only and never modified. Privileged work runs
+ through a whitelisted helper started with pkexec (polkit).
+ .
+ Per-application filtering is not available on Linux (nftables cannot see which
+ program sent a packet).

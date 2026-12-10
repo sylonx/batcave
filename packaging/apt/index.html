@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Batcave apt deposu</title>
+<style>body{font-family:sans-serif;background:#121016;color:#e8e3f0;max-width:760px;margin:40px auto;padding:0 16px}
+code,pre{background:#1e1a26;border-radius:6px}pre{padding:12px;overflow-x:auto}a{color:#b794f6}</style></head>
+<body><h1>Batcave apt deposu</h1>
+<p>Debian 13 (trixie), amd64. Bir kez ekleyin; sonra yeni sürümler <code>sudo apt update &amp;&amp; sudo apt upgrade</code> ile gelir.</p>
+<pre>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://sylonx.github.io/batcave/batcave-archive-keyring.gpg \
+  | sudo tee /etc/apt/keyrings/batcave.gpg &gt;/dev/null
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/batcave.gpg] https://sylonx.github.io/batcave stable main" \
+  | sudo tee /etc/apt/sources.list.d/batcave.list
+sudo apt update
+sudo apt install batcave</pre>
+<p>Kaynak kod: <a href="https://github.com/sylonx/batcave">github.com/sylonx/batcave</a></p>
+</body></html>

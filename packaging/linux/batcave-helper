@@ -1,0 +1,4 @@
+#!/bin/sh
+# Batcave yetkili yardımcı süreci. pkexec yalnızca bu dosyayı çalıştırabilir
+# (polkit eylemi io.github.sylonx.batcave.helper). Yalnızca tanımlı işlemleri kabul eder.
+exec /opt/batcave/batcave --batcave-helper "$@"

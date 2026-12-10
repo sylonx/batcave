@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "batcave"
+version = "0.1.0"
+description = "Batcave - Cross-platform desktop firewall (Windows Firewall / nftables)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Özer Işıkhan" }]
+dependencies = [
+    "PySide6>=6.7",
+    "psutil>=5.9",
+    # Gercek zamanli grafikler (numpy'yi de getirir)
+    "pyqtgraph>=0.13",
+    # Windows Firewall COM API (Phase 2) - yalnizca Windows'ta kurulur
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+# Istege bagli paket analizi (ileriki asamalar)
+packet = ["scapy>=2.5"]
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4.4",
+    "pytest-cov>=5",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+batcave = "batcave.app:main"
+batcave-helper = "batcave.helper:main"
+batcave-cli = "batcave.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.urls]
+Repository = "https://github.com/sylonx/batcave"
+
+[tool.setuptools.package-data]
+"batcave.gui" = ["resources/icons/*.svg", "resources/icons/*.txt", "resources/branding/*.png", "themes/*.qss"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+# Açık bırakılan dosya/veritabanı bağlantısı test hatası sayılır.
+filterwarnings = ["error::ResourceWarning"]
+markers = [
+    "linux: Linux/nftables backend testleri (sahte nft; gerçek sistem değişmez)",
+    "windows: Windows Firewall backend testleri (sahte COM/netsh; gerçek sistem değişmez)",
+    "gui: PySide6 arayüz testleri (ekransız: QT_QPA_PLATFORM=offscreen)",
+    "integration: gerçek nft, yalnızca izole ağ namespace'inde (unshare --net)",
+    "windows_real: gerçek Windows'ta SALT-OKUNUR testler (BATCAVE_WINDOWS_REAL_TEST=1)",
+]
+
+[tool.coverage.run]
+source = ["batcave"]
+omit = ["*/gui/gallery.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:", "pragma: no cover"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert in tests
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+files = ["src/batcave"]

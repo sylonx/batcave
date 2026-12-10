@@ -1,0 +1,1 @@
+"""Platformdan bagimsiz veri modelleri."""
