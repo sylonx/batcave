@@ -36,7 +36,18 @@ def window(request: Any, qapp: Any) -> Any:
 
 
 def _settle(qtbot: Any) -> None:
+    """Yerleşimin oturmasını bekle: kenar çubuğu daralma/genişleme animasyonu bitmeden
+    içerik geçici olarak dardır (yavaş CI makinesinde ölçüm yanlış çıkıyordu)."""
+    from PySide6.QtCore import QAbstractAnimation
+    from PySide6.QtWidgets import QApplication
+
+    from batcave.gui.components.sidebar import Sidebar
+
     qtbot.wait(80)
+    bars = [w for w in QApplication.allWidgets() if isinstance(w, Sidebar)]
+    qtbot.waitUntil(lambda: all(b._anim.state() == QAbstractAnimation.State.Stopped
+                                for b in bars), timeout=3000)
+    qtbot.wait(30)
 
 
 def _inside_view(w: QWidget) -> bool:
