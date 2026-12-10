@@ -349,9 +349,7 @@ def _op_windows_read_firewall_log(params: dict[str, Any]) -> dict[str, Any]:  # 
     settings = pl.windows_log_settings()
     lines: list[str] = []
     for f in settings.files:
-        # Yönetici bile normal open ile Errno 13 alabiliyor (dosya ACL'si yalnızca firewall
-        # hizmetine açık); yedekleme ayrıcalığıyla salt-okunur açılır.
-        lines += pl.tail_lines(Path(f), n, opener=pl.open_backup_read)
+        lines += pl.tail_lines(Path(f), n)
     return {"lines": lines, "files": list(settings.files)}
 
 

@@ -127,3 +127,49 @@ def test_helper_file_mode_rejects_tampered_or_unsigned_request(tmp_path: Any) ->
     assert out["ok"] is False and "değiştirilmiş" in out["error"]
     helper.main(["--request-file", str(req), "--response-file", str(resp)])
     assert json.loads(resp.read_text())["ok"] is False
+
+
+# ---- Windows UAC akışı (gerçek UAC yok; _shell_execute_runas sahte) -----------------------
+
+
+def _fake_runas(monkeypatch: pytest.MonkeyPatch, write: bool = True, code: int = 0) -> list[Any]:
+    from pathlib import Path
+
+    from batcave.services import elevation as el
+
+    seen: list[Any] = []
+
+    def runas(exe: str, params: list[str]) -> int:
+        resp = Path(params[params.index("--response-file") + 1])
+        # Yükseltilmiş süreç başlamadan önce yanıt dosyası KULLANICI tarafından oluşturulmuş
+        # olmalı (yoksa sahibi Administrators olur ve uygulama okuyamaz: Errno 13).
+        seen.append((resp.exists(), resp.stat().st_size if resp.exists() else None))
+        if write:
+            req = Path(params[params.index("--request-file") + 1])
+            digest = params[params.index("--request-sha256") + 1]
+            out = json.dumps(helper._handle_file_request(req, digest))
+            with resp.open("w", encoding="utf-8") as fh:   # mevcut dosyanın içeriği yazılır
+                fh.write(out)
+        return code
+
+    monkeypatch.setattr(el, "_shell_execute_runas", runas)
+    return seen
+
+
+def test_windows_response_file_precreated_by_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _fake_runas(monkeypatch)
+    res = ElevationService(OSFamily.WINDOWS).run("ping")
+    assert res.ok and res.result["privilege"] in ("elevated", "standard")
+    assert seen == [(True, 0)]
+
+
+def test_windows_empty_response_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_runas(monkeypatch, write=False)
+    with pytest.raises(PrivilegeError, match="yanıt üretmedi"):
+        ElevationService(OSFamily.WINDOWS).run("ping")
+
+
+def test_windows_helper_exit_code_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_runas(monkeypatch, write=False, code=1223)
+    with pytest.raises(PrivilegeError, match="1223"):
+        ElevationService(OSFamily.WINDOWS).run("ping")

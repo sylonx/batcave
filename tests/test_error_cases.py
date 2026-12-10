@@ -160,18 +160,3 @@ def test_logging_without_console_windowed_exe(tmp_path: Path,
         for h in list(root.handlers):
             root.removeHandler(h)
             h.close()
-
-
-def test_tail_lines_uses_given_opener(tmp_path: Path) -> None:
-    import io
-
-    from batcave.backends import packet_log as pl
-
-    seen = []
-
-    def opener(p: Path) -> io.StringIO:
-        seen.append(p)
-        return io.StringIO("#Fields: x\na\nb\nc\n")
-
-    assert pl.tail_lines(tmp_path / "x.log", 2, opener=opener) == ["#Fields: x\n", "b\n", "c\n"]
-    assert seen == [tmp_path / "x.log"]
