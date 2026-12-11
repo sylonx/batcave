@@ -1,8 +1,3 @@
-# -*- mode: python ; coding: utf-8 -*-
-# Batcave PyInstaller tanımı (Windows ve Linux için ortak).
-#   pyinstaller --noconfirm --clean packaging/pyinstaller/batcave.spec
-# Çıktı: dist/batcave/ (tek klasör). Tek dosya (onefile) KULLANILMAZ: yetkili yardımcı süreç
-# aynı exe ile çalışır ve onefile, kodu kullanıcının yazabildiği geçici klasöre açar.
 import os
 import sys
 from pathlib import Path
@@ -18,15 +13,12 @@ hidden = [m for m in collect_submodules("batcave") if not m.endswith(".gallery")
 if IS_WIN:
     hidden += ["win32com.client", "pythoncom", "pywintypes"]
 datas = collect_data_files("batcave")
-# Kullanılmayan büyük Qt modülleri pakete girmesin.
 excludes = ["tkinter", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",
             "PySide6.Qt3DCore", "PySide6.QtQuick3D", "PySide6.QtMultimedia",
             "PySide6.QtPdf", "PySide6.QtCharts", "PySide6.QtDataVisualization",
             "pyqtgraph.opengl", "OpenGL", "scapy", "pytest", "matplotlib", "IPython"]
 
 
-# Yalnızca derleme sırasında kullanılan kütüphane klasörü (ör. CI'da PySide6'yı içe aktarmak için);
-# buradaki dosyalar pakete KONMAZ, hedef sistemde paket bağımlılıkları sağlar.
 BUILD_ONLY_LIBDIR = os.environ.get("BATCAVE_BUILD_ONLY_LIBDIR", "")
 
 
@@ -39,7 +31,6 @@ def analysis(script):
                  datas=datas, hiddenimports=hidden, excludes=excludes, noarchive=False)
     if BUILD_ONLY_LIBDIR:
         a.binaries = [b for b in a.binaries if not b[1].startswith(BUILD_ONLY_LIBDIR)]
-    # Qt eklentilerinin sürüklediği, Batcave'in kullanmadığı QML/PDF/sanal klavye parçaları.
     a.binaries = [b for b in a.binaries if not any(x in b[0] for x in UNUSED_QT)]
     return a
 

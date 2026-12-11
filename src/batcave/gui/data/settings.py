@@ -54,20 +54,17 @@ class SettingDef:
     description: str
     kind: SettingKind
     default: object
-    #: CHOICE icin (deger, etiket) ciftleri
     choices: tuple[tuple[str, str], ...] = ()
     minimum: int = 0
     maximum: int = 0
     step: int = 1
     suffix: str = ""
-    #: ``False``: bu surumde degistirilemez; ``note`` nedenini soyler.
     editable: bool = True
     note: str = ""
     extra: dict[str, str] = field(default_factory=dict)
 
 
 SETTINGS = [
-    # Genel
     SettingDef("language", "general", tr("Arayüz dili"), tr("Uygulamada kullanılan dil."),
                SettingKind.CHOICE, "tr", (("tr", "Türkçe"), ("en", "English")),
                note=tr("Yeniden başlatınca uygulanır")),
@@ -75,7 +72,6 @@ SETTINGS = [
                tr("Pencere kapatıldığında uygulama arka planda çalışmaya devam eder."),
                SettingKind.TOGGLE, False,
                note=tr("Sistem tepsisi olan masaüstlerinde")),
-    # Gorunum
     SettingDef("theme", "appearance", tr("Tema"), tr("Batcave koyu tema için tasarlandı."),
                SettingKind.CHOICE, "dark", (("dark", tr("Koyu")),), editable=False,
                note=tr("Yalnızca koyu tema")),
@@ -85,7 +81,6 @@ SETTINGS = [
     SettingDef("sidebar_collapsed", "appearance", tr("Kenar çubuğunu dar başlat"),
                tr("Uygulama açıldığında menü yalnızca ikonlarla gösterilir."),
                SettingKind.TOGGLE, False, note=tr("Yeniden başlatınca uygulanır")),
-    # Bildirimler
     SettingDef("notify_blocked", "notifications", tr("Engellenen bağlantılar"),
                tr("Bağlantı günlüğünden yeni engellenen bağlantılar geldiğinde bildirim "
                   "göster."),
@@ -97,7 +92,6 @@ SETTINGS = [
     SettingDef("desktop_notifications", "notifications", tr("Masaüstü bildirimleri"),
                tr("Uygulama arka plandayken işletim sistemi bildirimleri."),
                SettingKind.TOGGLE, False, note=tr("Sistem tepsisi olan masaüstlerinde")),
-    # Ag izleme
     SettingDef("refresh_interval_ms", "monitoring", tr("Yenileme sıklığı"),
                tr("Aktif bağlantılar ve sayaçlar bu aralıkla yenilenir (500 - 60000 ms)."),
                SettingKind.NUMBER, 2000, minimum=500, maximum=60_000, step=500,
@@ -108,11 +102,9 @@ SETTINGS = [
                (("300", tr("5 dakika")), ("900", tr("15 dakika")), ("1800", tr("30 dakika")),
                 ("3600", tr("1 saat"))),
                note=tr("Grafik görünürken kaydedilir")),
-    # Kayitlar
     SettingDef("log_retention_days", "logging", tr("Kayıt saklama süresi"),
                tr("Bu süreden eski olaylar otomatik silinir."),
                SettingKind.NUMBER, 30, minimum=1, maximum=365, suffix=tr(" gün")),
-    # Guvenlik
     SettingDef("confirm_critical_actions", "security", tr("Kritik işlemlerde onay iste"),
                tr("Kural silme, devre dışı bırakma ve uygulama gibi işlemlerden önce onay."),
                SettingKind.TOGGLE, True, editable=False,
@@ -120,7 +112,6 @@ SETTINGS = [
     SettingDef("typed_confirm_bulk", "security", tr("Toplu silmede yazılı onay"),
                tr("Tüm Batcave kurallarını kaldırmak için onay metni yazmak gerekir."),
                SettingKind.TOGGLE, True, editable=False, note=tr("Her zaman açık")),
-    # Baslangic
     SettingDef("start_on_login", "startup", tr("Oturum açılınca başlat"),
                tr("Oturum açtığınızda Batcave'i otomatik başlat. Yalnızca kendi "
                   "kullanıcınız için; yönetici izni gerekmez."),
@@ -158,7 +149,6 @@ class ManagerSettingsProvider:
                  autostart_all_users: Autostart | None = None) -> None:
         self._manager = manager
         self._memory = Settings()
-        #: Ayar anahtarı -> sistemdeki gerçek kayıt (durum oradan okunur, oraya yazılır).
         self._system: dict[str, Autostart] = {}
         if autostart is not None:
             self._system["start_on_login"] = autostart
@@ -175,7 +165,6 @@ class ManagerSettingsProvider:
         for key in _MANAGED_KEYS:
             values[key] = getattr(s, key)
         for key, target in self._system.items():
-            # Gerçek durum gösterilir (kayıt elle silinmiş olabilir).
             try:
                 values[key] = target.is_enabled()
             except OSError as exc:
@@ -189,13 +178,13 @@ class ManagerSettingsProvider:
         for d in SETTINGS:
             if d.editable and d.key in _MANAGED_KEYS and d.key in values:
                 setattr(candidate, d.key, values[d.key])
-        candidate.validate()  # gecersizse ValueError: sessizce yutulmaz
+        candidate.validate()
         changed: list[tuple[Autostart, bool]] = []
         try:
             for key, target in self._system.items():
                 wanted = bool(getattr(candidate, key))
                 if target.is_enabled() != wanted:
-                    target.set_enabled(wanted)  # OSError: kaydedilmez
+                    target.set_enabled(wanted)
                     changed.append((target, wanted))
             if self._manager:
                 previous = self._manager.settings
@@ -208,9 +197,9 @@ class ManagerSettingsProvider:
             else:
                 self._memory = candidate
         except Exception:
-            for target, wanted in reversed(changed):  # yapılanları geri al
+            for target, wanted in reversed(changed):
                 try:
                     target.set_enabled(not wanted)
-                except Exception as exc:  # noqa: BLE001 - asıl hata yükseltilir, bu kaydedilir
+                except Exception as exc:  # noqa: BLE001
                     log.error("Oturumda başlatma geri alınamadı (%s): %s", target.location, exc)
             raise

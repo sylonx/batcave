@@ -101,14 +101,14 @@ def test_linux_disable_removes_from_firewall_and_keeps_definition() -> None:
     assert fw.in_firewall() == [rid]
 
     mgr.set_enabled(rid, False)
-    assert fw.in_firewall() == []          # gerçekten kaldırıldı, görüntü değil
+    assert fw.in_firewall() == []
     listed = [r for r in mgr.list_rules() if r.id == rid]
     assert len(listed) == 1 and not listed[0].enabled
     assert listed[0].extra[EXTRA_STORED] == "1"
-    assert listed[0].local_ports == "22"   # tanım korunur
+    assert listed[0].local_ports == "22"
 
     mgr.set_enabled(rid, True)
-    assert fw.in_firewall() == [rid]       # aynı kimlikle geri eklendi
+    assert fw.in_firewall() == [rid]
     assert fw.calls == ["add", "remove", f"add:{rid}"]
     assert EXTRA_STORED not in next(r for r in mgr.list_rules() if r.id == rid).extra
 
@@ -118,7 +118,7 @@ def test_linux_disabled_rule_edit_and_delete_need_no_privilege() -> None:
     rid = mgr.add(_rule(enabled=False)).id
     mgr.update(rid, _rule(enabled=False, name="Yeni ad"))
     mgr.remove(rid)
-    assert fw.calls == []                   # firewall'a hiç gidilmedi
+    assert fw.calls == []
     assert mgr.store.get(rid) is None
 
 
@@ -142,7 +142,7 @@ def test_merge_adopts_unknown_and_flags_missing_rules() -> None:
     mgr, fw = _mgr(linux=True)
     adopted = fw.add_rule(_rule(name="CLI ile eklenmiş")).id
     missing = mgr.add(_rule(name="Dışarıdan silinecek")).id
-    fw.remove_rule(missing)                 # ör. nft flush ya da yeniden başlatma
+    fw.remove_rule(missing)
     rules = {r.id: r for r in mgr.list_rules()}
     assert mgr.store.get(adopted) is not None and EXTRA_CREATED in rules[adopted].extra
     assert rules[missing].extra[EXTRA_MISSING] == "1"
@@ -159,7 +159,7 @@ def test_remove_missing_rule_cleans_store() -> None:
     mgr.remove(rid)
     assert mgr.store.get(rid) is None
     with pytest.raises(RuleNotFoundError):
-        mgr.remove("abcdefabcdef")          # hiç bilinmeyen kural: hata yutulmaz
+        mgr.remove("abcdefabcdef")
 
 
 def test_temporary_rule_dropped_after_reboot_permanent_flagged() -> None:
@@ -167,29 +167,27 @@ def test_temporary_rule_dropped_after_reboot_permanent_flagged() -> None:
     mgr, fw = _mgr(linux=True, boot=boot)
     temp = mgr.add(_rule(name="Geçici", temporary=True)).id
     perm = mgr.add(_rule(name="Kalıcı")).id
-    # Aynı oturumda dışarıdan silinen geçici kural "firewall'da yok" olarak gösterilir.
     fw.remove_rule(temp)
     assert {r.id: r for r in mgr.list_rules()}[temp].extra[EXTRA_MISSING] == "1"
-    # Yeniden başlatma: nftables tablosu boşalır.
     boot.reboot()
     fw.remove_rule(perm)
     rules = {r.id: r for r in mgr.list_rules()}
-    assert temp not in rules and mgr.store.get(temp) is None     # beklenen: sessizce düşer
-    assert rules[perm].extra[EXTRA_MISSING] == "1"               # beklenmeyen: işaretlenir
+    assert temp not in rules and mgr.store.get(temp) is None
+    assert rules[perm].extra[EXTRA_MISSING] == "1"
 
 
 def test_boot_hook_requested_only_when_needed() -> None:
     mgr, fw = _mgr(linux=True, hook_installed=False)
     res = mgr.add(_rule(temporary=True))
-    assert fw.calls == ["add"] and res.boot_hook == "absent"      # geçici: servis gerekmez
+    assert fw.calls == ["add"] and res.boot_hook == "absent"
     res = mgr.add(_rule())
     assert fw.calls[-1] == "add:hook" and res.boot_hook == "installed"
     mgr.add(_rule(name="İkinci kalıcı"))
-    assert fw.calls[-1] == "add"                                 # artık kurulu
+    assert fw.calls[-1] == "add"
 
     win, wfw = _mgr(linux=False, hook_installed=False)
     win.add(_rule())
-    assert wfw.calls == ["add"]                                   # Windows: kalıcı doğal
+    assert wfw.calls == ["add"]
     rid = win.add(_rule(temporary=True)).id
     assert wfw.calls[-1] == "add:hook"
     listed = next(r for r in win.list_rules() if r.id == rid)

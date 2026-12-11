@@ -13,7 +13,6 @@ from batcave.i18n import LANGUAGES, tr
 log = logging.getLogger(__name__)
 
 
-#: Grafik geçmişi seçenekleri (saniye, metin olarak saklanır).
 HISTORY_WINDOWS = ("300", "900", "1800", "3600")
 BOOL_FIELDS = ("minimize_to_tray", "animations", "sidebar_collapsed", "notify_blocked",
                "notify_rule_change", "desktop_notifications", "start_on_login",
@@ -27,9 +26,7 @@ class Settings:
     language: str = "tr"
     refresh_interval_ms: int = 2000
     confirm_critical_actions: bool = True
-    #: Bu süreden eski olaylar silinir (ürün Phase 7)
     log_retention_days: int = 30
-    # v0.3.0: tepsi, başlangıç, bildirim ve görünüm tercihleri
     minimize_to_tray: bool = False
     animations: bool = True
     sidebar_collapsed: bool = False
@@ -57,7 +54,6 @@ class Settings:
         if self.history_window not in HISTORY_WINDOWS:
             raise ValueError(tr("geçersiz grafik geçmişi: {value}", value=self.history_window))
         if self.confirm_critical_actions is not True:
-            # Kritik islemlerde onay her zaman zorunlu (guvenlik ilkesi).
             raise ValueError(tr("confirm_critical_actions kapatılamaz"))
 
 
@@ -96,4 +92,4 @@ class SettingsManager:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._path.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(asdict(self.settings), indent=2), encoding="utf-8")
-        tmp.replace(self._path)  # atomik yazma
+        tmp.replace(self._path)

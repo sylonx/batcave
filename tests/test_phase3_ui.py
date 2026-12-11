@@ -43,8 +43,8 @@ def _fill(dlg: RuleDialog, name: str, temporary: bool) -> None:
 
 
 @pytest.mark.parametrize(("platform", "temporary", "note"), [
-    ("linux", False, BOOT_HOOK_NOTE_LINUX),      # Linux: kalıcı kural servis ister
-    ("windows", True, BOOT_HOOK_NOTE_WINDOWS),   # Windows: geçici kural görev ister
+    ("linux", False, BOOT_HOOK_NOTE_LINUX),
+    ("windows", True, BOOT_HOOK_NOTE_WINDOWS),
 ])
 def test_first_rule_needing_boot_hook_asks_and_installs(
         qtbot: Any, platform: str, temporary: bool, note: str) -> None:
@@ -61,7 +61,7 @@ def test_first_rule_needing_boot_hook_asks_and_installs(
     assert rule.temporary is temporary
     assert rule_row(rule)[7] == ("Etkin · geçici" if temporary else "Etkin")
 
-    dlg = page.open_add_dialog()                 # artık kurulu: not tekrar gösterilmez
+    dlg = page.open_add_dialog()
     _fill(dlg, "İkinci kural", temporary)
     dlg._on_save()
     assert note not in page.last_confirm.details.text()
@@ -99,7 +99,7 @@ def test_block_from_connection_opens_new_rule_not_copy(qtbot: Any) -> None:
                          destination="198.51.100.7")
     dlg = page.open_add_dialog(draft)
     assert dlg.windowTitle() == "Yeni kural"
-    assert dlg.name.text() == "Engelle 198.51.100.7"         # "(kopya)" eklenmez
+    assert dlg.name.text() == "Engelle 198.51.100.7"
     assert dlg.current_rule().id is None
     dlg.reject()
 

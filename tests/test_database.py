@@ -34,8 +34,8 @@ def test_migrates_v1_to_latest_keeping_data(tmp_path: Path) -> None:
     db = DatabaseManager(path)
     assert db.initialize() == SCHEMA_VERSION
     assert [e.message for e in LogManager(db).recent()] == ["v1 olayı"]
-    assert RuleHistory(db).list() == []                      # v4 tablosu oluştu
-    assert db.initialize() == SCHEMA_VERSION                 # tekrar: değişiklik yok
+    assert RuleHistory(db).list() == []
+    assert db.initialize() == SCHEMA_VERSION
 
 
 def test_newer_schema_is_not_touched(tmp_path: Path) -> None:
@@ -90,7 +90,7 @@ def test_store_replace_all_is_atomic(tmp_path: Path) -> None:
     store = RuleStore(db)
     store.save(FirewallRule("A", Direction.INBOUND, Action.ALLOW, id="0123456789ab"))
     good = store.all()
-    broken = [*good, *good]                                  # aynı kimlik iki kez
+    broken = [*good, *good]
     with pytest.raises(sqlite3.IntegrityError):
         store.replace_all(broken)
-    assert [s.id for s in store.all()] == ["0123456789ab"]   # silme de geri alındı
+    assert [s.id for s in store.all()] == ["0123456789ab"]

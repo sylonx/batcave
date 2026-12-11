@@ -1,8 +1,3 @@
-# Batcave testleri: Linux ve Windows ayrı işler (Phase 9).
-# Gerçek sistem firewall'u değiştirilmez:
-#  - Linux: nft entegrasyon testleri yalnızca 'unshare --net' ile açılan boş ve geçici
-#    ağ namespace'inde çalışır.
-#  - Windows: gerçek sistemde yalnızca SALT-OKUNUR testler çalışır (windows_real).
 name: tests
 
 on:
@@ -63,8 +58,6 @@ jobs:
       matrix:
         python: ["3.12", "3.13"]
     env:
-      # Windows'ta offscreen eklentisi sistem fontlarını bulamaz (her harf kutu olur);
-      # GitHub'ın Windows makinelerinde masaüstü oturumu var, gerçek eklenti kullanılır.
       QT_QPA_PLATFORM: windows
     steps:
       - name: Ekran çözünürlüğü (boyut testleri için)

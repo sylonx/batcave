@@ -19,7 +19,7 @@ from __future__ import annotations
 import os
 import re
 import stat
-import subprocess  # noqa: S404 - sabit argv, shell yok
+import subprocess  # noqa: S404
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -42,7 +42,7 @@ class BackupError(BatcaveError):
     """Yedek alınamadı; değişiklik yapılmadı."""
 
 
-def windows_dir() -> Path:  # pragma: no cover - Windows
+def windows_dir() -> Path:  # pragma: no cover
     base = os.environ.get("ProgramData") or r"C:\ProgramData"
     return Path(base) / "Batcave" / "backups"
 
@@ -66,7 +66,7 @@ def prepare_dir(path: Path) -> Path:
     if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
         raise BackupError(tr("Yedek klasörü güvenli değil (bağlantı veya dosya): {path}",
                              path=path))
-    geteuid = getattr(os, "geteuid", None)              # yalnızca POSIX'te var
+    geteuid = getattr(os, "geteuid", None)
     if geteuid is not None:
         if info.st_uid != geteuid():
             raise BackupError(tr("Yedek klasörü başka bir kullanıcıya ait: {path}", path=path))

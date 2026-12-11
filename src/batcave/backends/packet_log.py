@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess  # noqa: S404 - argv listesiyle, shell olmadan
+import subprocess  # noqa: S404
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -47,9 +47,6 @@ class JournalEntry:
     ts_us: int
     message: str
     cursor: str
-
-
-# ---- ayrıştırma (saf fonksiyonlar, test edilir) ------------------------------------------
 
 
 def _direction_text(inbound: bool, blocked: bool) -> str:
@@ -105,7 +102,7 @@ def parse_pfirewall(lines: Iterable[str]) -> list[EventRecord]:
         values = dict(zip(fields, line.split(), strict=False))
         action = values.get("action", "")
         if action not in ("DROP", "ALLOW"):
-            continue                       # INFO-EVENTS-LOST vb.
+            continue
         try:
             local = datetime.fromisoformat(f"{values.get('date')} {values.get('time')}")
         except ValueError:
@@ -147,7 +144,7 @@ def parse_journal_json(stdout: str) -> list[JournalEntry]:
         except json.JSONDecodeError:
             continue
         msg = obj.get("MESSAGE")
-        if isinstance(msg, list):                     # UTF-8 olmayan mesaj: bayt dizisi
+        if isinstance(msg, list):
             msg = bytes(b for b in msg if isinstance(b, int) and 0 <= b < 256).decode(
                 "utf-8", "replace")
         ts, cursor = obj.get("__REALTIME_TIMESTAMP"), obj.get("__CURSOR")
@@ -156,9 +153,6 @@ def parse_journal_json(stdout: str) -> list[JournalEntry]:
             continue
         out.append(JournalEntry(int(ts), msg, cursor))
     return out
-
-
-# ---- Linux: journald -------------------------------------------------------------------
 
 
 def validate_cursor(cursor: str | None) -> str | None:
@@ -180,7 +174,7 @@ def find_journalctl() -> str | None:
 def can_read_kernel_log(euid: int | None = None, groups: Iterable[str] | None = None) -> bool:
     """Kernel günlüğü yetki istemeden okunabilir mi? (root veya adm/systemd-journal/wheel)"""
     if euid is None:
-        geteuid = getattr(os, "geteuid", None)          # yalnızca POSIX'te var
+        geteuid = getattr(os, "geteuid", None)
         euid = geteuid() if geteuid is not None else -1
     if euid == 0:
         return True
@@ -188,7 +182,7 @@ def can_read_kernel_log(euid: int | None = None, groups: Iterable[str] | None = 
         try:
             import importlib
 
-            grp: Any = importlib.import_module("grp")      # yalnızca POSIX'te var
+            grp: Any = importlib.import_module("grp")
             getgroups = getattr(os, "getgroups", None)
             groups = [grp.getgrgid(g).gr_name for g in (getgroups() if getgroups else [])]
         except (ImportError, KeyError, OSError):
@@ -217,16 +211,13 @@ def read_journal(cursor: str | None, since_s: int, runner: Runner = subprocess.r
     res = runner(journal_argv(path, cursor, since_s), capture_output=True, text=True,
                  timeout=JOURNAL_TIMEOUT_S, check=False)
     if res.returncode != 0 and "pattern" in (res.stderr or "").lower():
-        # journalctl desen desteği olmadan derlenmiş: filtre Python'da yapılır.
         res = runner(journal_argv(path, cursor, since_s, grep=False), capture_output=True,
                      text=True, timeout=JOURNAL_TIMEOUT_S, check=False)
-    if res.returncode not in (0, 1):            # 1: --grep eşleşme bulamadı
+    if res.returncode not in (0, 1):
         raise PacketLogError((res.stderr or "").strip() or tr("journalctl çıkış kodu {returncode}",
                                                               returncode=res.returncode))
     return [e for e in parse_journal_json(res.stdout) if nft.LOG_PREFIX in e.message]
 
-
-# ---- Windows: pfirewall.log --------------------------------------------------------------
 
 WINDOWS_PROFILES = ("DomainProfile", "StandardProfile", "PublicProfile")
 _FW_POLICY_KEY = r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy"
@@ -239,7 +230,7 @@ class WindowsLogSettings:
     files: tuple[str, ...]
 
 
-def windows_log_settings() -> WindowsLogSettings:  # pragma: no cover - Windows
+def windows_log_settings() -> WindowsLogSettings:  # pragma: no cover
     """Profil günlük ayarları (kayıt defterinden, yetki istemez)."""
     import importlib
 
@@ -291,7 +282,7 @@ def tail_lines(path: Path, max_lines: int) -> list[str]:
 
 def netsh_path(system_dir: Callable[[], str] | None = None) -> str:
     """netsh.exe'nin tam yolu (PATH'e güvenilmez)."""
-    if system_dir is None:  # pragma: no cover - Windows
+    if system_dir is None:  # pragma: no cover
         from batcave.backends.windows_task import powershell_path
 
         base = powershell_path().rsplit("\\WindowsPowerShell", 1)[0]

@@ -20,7 +20,6 @@ class Page(QWidget):
         self.page_description = subtitle
         self.body = page_layout(self)
 
-    #: Cok genis ekranlarda form/metin sayfalari icin okunabilir azami genislik
     READABLE_WIDTH = 1280
 
     def limit_width(self, width: int = READABLE_WIDTH) -> None:

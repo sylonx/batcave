@@ -43,8 +43,6 @@ class Toolbar(QWidget):
         super().__init__(parent)
         self.setProperty("surface", "transparent")
         col = QVBoxLayout(self)
-        # En kucuk genislik filtreler ikinci satira indiginde gereken genisliktir
-        # (bkz. minimumSizeHint); aksi halde sayfa yatay tasar ve kirilma hic olmaz.
         col.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         col.setContentsMargins(0, 0, 0, 0)
         col.setSpacing(SPACING.sm)
@@ -52,7 +50,7 @@ class Toolbar(QWidget):
         self._top.setSpacing(SPACING.sm)
         self._left = QHBoxLayout()
         self._left.setSpacing(SPACING.sm)
-        self._inline = QHBoxLayout()       # filtreler (genis modda ust satirda)
+        self._inline = QHBoxLayout()
         self._inline.setSpacing(SPACING.sm)
         self._right = QHBoxLayout()
         self._right.setSpacing(SPACING.sm)
@@ -60,7 +58,7 @@ class Toolbar(QWidget):
         self._top.addLayout(self._inline)
         self._top.addLayout(self._right)
         col.addLayout(self._top)
-        self._second = QHBoxLayout()       # filtreler (dar modda)
+        self._second = QHBoxLayout()
         self._second.setSpacing(SPACING.sm)
         col.addLayout(self._second)
         self._filters: list[QWidget] = []
@@ -105,8 +103,6 @@ class Toolbar(QWidget):
             item = self._right.itemAt(i)
             if item is not None and item.widget() is not None:
                 widths.append(item.widget().sizeHint().width())  # type: ignore[union-attr]
-        # Ölçüm ile yerleşim arasındaki birkaç piksellik farka karşı pay bırakılır;
-        # aksi halde sınırda filtreler tek satırda kalıp sıkışabilir.
         return sum(widths) + sp * max(0, len(widths) - 1) + SPACING.lg
 
     def _set_wrapped(self, wrapped: bool) -> None:

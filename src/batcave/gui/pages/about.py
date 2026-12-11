@@ -28,7 +28,6 @@ class AboutPage(Page):
         self.limit_width()
         self._info = info
 
-        # ---- kahraman kart -----------------------------------------------------------
         hero = Card()
         row = QHBoxLayout()
         row.setSpacing(SPACING.xl)
@@ -68,7 +67,6 @@ class AboutPage(Page):
         grid.setHorizontalSpacing(SPACING.lg)
         grid.setVerticalSpacing(SPACING.lg)
 
-        # ---- proje ---------------------------------------------------------------------
         project = Card(tr("Proje"))
         self.project_list = KeyValueList()
         self.project_list.set_rows([
@@ -85,7 +83,6 @@ class AboutPage(Page):
         project.layout_.addStretch(1)
         grid.addWidget(project, 0, 0)
 
-        # ---- sistem --------------------------------------------------------------------
         system = Card(tr("Çalışma ortamı"))
         p = manager.platform
         sys_list = KeyValueList()
@@ -101,7 +98,6 @@ class AboutPage(Page):
         system.layout_.addStretch(1)
         grid.addWidget(system, 0, 1)
 
-        # ---- ucuncu taraf --------------------------------------------------------------
         libs = Card(tr("Üçüncü taraf bileşenler ve lisansları"))
         lib_grid = QGridLayout()
         lib_grid.setHorizontalSpacing(SPACING.lg)

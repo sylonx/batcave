@@ -149,7 +149,7 @@ class EventsPage(Page):
                 if status.available and not status.needs_prompt:
                     try:
                         log.import_new(privileged=False)
-                    except Exception as exc:  # noqa: BLE001 - kullanıcıya gösterilir
+                    except Exception as exc:  # noqa: BLE001
                         error = str(exc)
             return self._provider.events(), status, error
 
@@ -163,7 +163,6 @@ class EventsPage(Page):
             self.notify.emit(tr("Bağlantı günlüğü okunamadı"), error, Status.WARNING)
         self._on_loaded(events)
 
-    # ---- bağlantı günlüğü --------------------------------------------------------------
     def _show_log_status(self, status: LogSourceStatus | None) -> None:
         self.log_status = status
         if status is None or not status.available:
@@ -250,7 +249,6 @@ class EventsPage(Page):
         self.toolbar.relayout()
         self._fill()
 
-    # ---- filtreleme --------------------------------------------------------------------
     def _bounds(self) -> tuple[datetime | None, datetime | None]:
         i = self.range.currentIndex()
         if i == CUSTOM:
@@ -326,7 +324,6 @@ class EventsPage(Page):
                                mono_keys=(tr("Zaman"), tr("Kaynak IP"), tr("Hedef IP"), tr("Port")),
                                subheading=e.detail)
 
-    # ---- disa aktarma ------------------------------------------------------------------
     def _export_dialog(self) -> None:
         default = f"batcave-olaylar-{datetime.now():%Y%m%d-%H%M}.csv"
         path, _ = QFileDialog.getSaveFileName(self, tr("Olayları dışa aktar"),

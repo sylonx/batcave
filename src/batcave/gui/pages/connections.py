@@ -34,14 +34,12 @@ from batcave.i18n import tr
 from batcave.models.connection import ip_sort_key
 from batcave.models.firewall import Action, Direction, FirewallRule, Protocol
 
-# Protokol ve durum öne alınır: ayrıntı paneli açıkken de görünür kalırlar.
 COLUMNS = (tr("Süreç"), "PID", tr("Protokol"), tr("Durum"), tr("Yerel IP"), tr("Yerel port"),
            tr("Uzak IP"),
            tr("Uzak port"))
 _COL = {name: i for i, name in enumerate(COLUMNS)}
 STATE_COLUMN = COLUMNS.index(tr("Durum"))
 FAMILIES = ("IPv4", "IPv6")
-#: Sayısal sütunlarda boş değer ("-") her zaman sona sıralanır.
 _NO_NUMBER = 1 << 20
 DEFAULT_INTERVAL_MS = 2000
 
@@ -50,7 +48,6 @@ _STATE_STATUS = {"ESTABLISHED": Status.SUCCESS, "LISTEN": Status.INFO,
 
 
 class ConnectionsPage(Page):
-    #: Ayrinti panelinden "kural olustur": FirewallRule taslagi
     create_rule_requested = Signal(object)
 
     def __init__(self, provider: ConnectionsProvider,
@@ -112,7 +109,6 @@ class ConnectionsPage(Page):
         self.set_interval(interval_ms)
         self.view.set_state(ViewState.LOADING)
 
-    # ---- zamanlama ---------------------------------------------------------------------
     def set_interval(self, ms: int) -> None:
         self._timer.setInterval(ms)
         self.auto_label.setText(tr("Otomatik yenile ({v0:g} sn)", v0=ms / 1000))
@@ -134,7 +130,6 @@ class ConnectionsPage(Page):
         super().hideEvent(event)
         self._timer.stop()
 
-    # ---- veri --------------------------------------------------------------------------
     def refresh(self) -> None:
         if self._busy:
             return
@@ -149,7 +144,7 @@ class ConnectionsPage(Page):
         self.note.set_content(tr("Kısmi bilgi"), snap.note, Status.INFO)
         self.note.setVisible(bool(snap.note))
         if snap.connections == self._items and self.table.rowCount():
-            return                       # değişiklik yok: tabloyu yeniden kurma
+            return
         self._items = snap.connections
         self._fill()
 
@@ -212,7 +207,6 @@ class ConnectionsPage(Page):
         if self.details.isVisible():
             self._on_selection()
 
-    # ---- ayrinti -----------------------------------------------------------------------
     def selected(self) -> ConnectionInfo | None:
         key = self.table.selected_key()
         return next((c for c in self._items if c.key == key), None) if key else None

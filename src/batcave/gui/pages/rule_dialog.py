@@ -120,7 +120,6 @@ class RuleDialog(Dialog):
         en_row.addLayout(en_col, 1)
         self.body.addLayout(en_row)
 
-        # Bağlantı kaydı (ürün Phase 6): Linux'ta kural bazında nft 'log'.
         log_row = QHBoxLayout()
         log_row.setSpacing(SPACING.sm)
         self.log = ToggleSwitch(False)
@@ -138,7 +137,6 @@ class RuleDialog(Dialog):
         log_row.addLayout(log_col, 1)
         self.body.addLayout(log_row)
 
-        # Kalıcılık (ürün Phase 3): geçici kural yeniden başlatmada silinir.
         self.lifetime_row = QWidget()
         self.lifetime_row.setProperty("surface", "transparent")
         life_row = QHBoxLayout(self.lifetime_row)
@@ -154,7 +152,6 @@ class RuleDialog(Dialog):
         life_row.addWidget(self.lifetime)
         life_row.addLayout(life_col, 1)
         self.body.addWidget(self.lifetime_row)
-        # Sistem kuralının kalıcılığı Batcave'in bilgisi dışındadır; gösterilmez.
         self.lifetime_row.setVisible(rule is None or rule.managed or not read_only)
 
         self.form_error = Text("", "error-text", wrap=True)
@@ -179,7 +176,7 @@ class RuleDialog(Dialog):
         if rule is not None:
             self._load(rule, duplicate)
         if draft:
-            self._original = None  # yeni kural: kimlik taşınmaz
+            self._original = None
         for field in (self.name, self.description, self.local_ports, self.remote_ports,
                       self.source, self.destination, self.program):
             field.input.textChanged.connect(self._validate)
@@ -226,7 +223,6 @@ class RuleDialog(Dialog):
         self.lifetime.set_value(1 if rule.temporary else 0)
         self.log.setChecked(rule.log and self.log.isEnabled() or (self._read_only and rule.log))
 
-    # ---- dogrulama -------------------------------------------------------------------
     def current_rule(self) -> FirewallRule:
         """Formdaki ham değerler (dogrulanmamis)."""
         return FirewallRule(
@@ -251,7 +247,6 @@ class RuleDialog(Dialog):
         try:
             fn(value)  # type: ignore[operator]
         except ValidationError as exc:
-            # Bos ad, kullanici dokunmadan hata gibi gosterilmez.
             show = field in getattr(self, "_touched", set()) or bool(value)
             field.set_error(str(exc) if show else None)
             return False
@@ -283,7 +278,6 @@ class RuleDialog(Dialog):
         self.risk.set_content(tr("Dikkat: bağlantınız kesilebilir"), warning, Status.WARNING)
         if self.risk.isHidden() == bool(warning):
             self.risk.setVisible(bool(warning))
-            # Uyari bandi eklendiginde form sikismasin: pencereyi icerige gore buyut.
             self.resize(self.width(), max(self.height(), self.sizeHint().height()))
         if not self._read_only:
             self.save.setEnabled(ok)

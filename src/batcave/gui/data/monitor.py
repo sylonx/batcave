@@ -17,12 +17,12 @@ from batcave.gui.data.dashboard import (
 class InterfaceInfo:
     name: str
     is_up: bool
-    speed_mbps: int        # 0 = bilinmiyor
+    speed_mbps: int
     mtu: int
     ipv4: str
     ipv6: str
     mac: str
-    bytes_sent: int        # acilistan beri
+    bytes_sent: int
     bytes_recv: int
 
 

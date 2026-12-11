@@ -51,12 +51,12 @@ def test_every_real_rule_parses_without_change() -> None:
         status, rules = w.snapshot(policy)
     assert rules, "Windows'ta hiç firewall kuralı okunamadı"
     for rule in rules:
-        row = rule_row(rule)                                 # arayüz satırı oluşturulabilmeli
+        row = rule_row(rule)
         assert len(row) == 8 and row[0] == rule.name
         if rule.managed:
             assert rule.id is not None and len(rule.id) == 12
     assert status.total_rule_count == len(rules)
-    assert _fingerprint() == before                          # hiçbir şey değişmedi
+    assert _fingerprint() == before
 
 
 def test_backend_capabilities_and_availability() -> None:
@@ -78,7 +78,7 @@ def test_firewall_log_settings_readable() -> None:
     from batcave.backends import packet_log as pl
 
     settings = pl.windows_log_settings()
-    assert isinstance(settings.files, tuple)                 # okunabildi (yetki istemeden)
+    assert isinstance(settings.files, tuple)
 
 
 def test_privilege_detection_and_paths() -> None:

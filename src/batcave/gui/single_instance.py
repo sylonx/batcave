@@ -19,7 +19,7 @@ _TIMEOUT_MS = 500
 def server_name(user: str | None = None) -> str:
     try:
         user = user if user is not None else getpass.getuser()
-    except (KeyError, OSError):  # kullanıcı adı çözülemedi
+    except (KeyError, OSError):
         user = ""
     return "batcave-" + hashlib.sha256(user.encode("utf-8")).hexdigest()[:16]
 
@@ -45,10 +45,9 @@ class SingleInstance(QObject):
         server = QLocalServer(self)
         server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
         if not server.listen(self.name):
-            # Çökmüş bir örnekten kalan soket dosyası (Unix): kaldırıp yeniden dene.
             QLocalServer.removeServer(self.name)
             if not server.listen(self.name):
-                return True  # kilit kurulamadı; uygulamayı yine de aç (engelleme)
+                return True
         server.newConnection.connect(self._on_connection)
         self._server = server
         return True

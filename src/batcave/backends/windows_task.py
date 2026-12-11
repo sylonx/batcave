@@ -30,7 +30,7 @@ TASK_ACTION_EXEC = 0
 TASK_CREATE_OR_UPDATE = 6
 TASK_LOGON_SERVICE_ACCOUNT = 5
 TASK_RUNLEVEL_HIGHEST = 1
-HRESULT_NOT_FOUND = (-2147024894, -2147024893)  # 0x80070002 dosya, 0x80070003 yol yok
+HRESULT_NOT_FOUND = (-2147024894, -2147024893)
 
 CLEANUP_SCRIPT = (
     "$ErrorActionPreference = 'Stop'; "
@@ -39,7 +39,7 @@ CLEANUP_SCRIPT = (
     "Remove-NetFirewallRule"
 )
 
-Scheduler = Any  # Schedule.Service
+Scheduler = Any
 
 
 class TaskSchedulerError(BatcaveError):
@@ -52,7 +52,7 @@ def encoded_command(script: str = CLEANUP_SCRIPT) -> str:
 
 
 def powershell_path(system_dir: Callable[[], str] | None = None) -> str:
-    if system_dir is None:  # pragma: no cover - Windows
+    if system_dir is None:  # pragma: no cover
         import ctypes
 
         buf = ctypes.create_unicode_buffer(260)
@@ -126,7 +126,7 @@ def is_installed(scheduler: Scheduler) -> bool | None:
             return False
         folder.GetTask(TASK_NAME)
         return True
-    except Exception as exc:  # noqa: BLE001 - COM hatası: koduna bakılır
+    except Exception as exc:  # noqa: BLE001
         return False if _not_found(exc) else None
 
 
@@ -143,7 +143,7 @@ def uninstall(scheduler: Scheduler) -> bool:
     return True
 
 
-def scheduler_session() -> Any:  # pragma: no cover - Windows
+def scheduler_session() -> Any:  # pragma: no cover
     """Bağlı ``Schedule.Service`` nesnesi (çağıran CoInitialize etmiş olmalı)."""
     try:
         import win32com.client

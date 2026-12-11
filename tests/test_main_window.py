@@ -58,7 +58,7 @@ def test_auto_collapse_on_narrow_window(win: MainWindow, qtbot: Any) -> None:
 
 
 def test_user_collapse_is_respected_when_widening(win: MainWindow, qtbot: Any) -> None:
-    win.sidebar.set_collapsed(True)  # kullanici daraltti
+    win.sidebar.set_collapsed(True)
     resize_or_skip(win, 1500, 900)
     qtbot.wait(50)
     assert win.sidebar.collapsed
@@ -80,7 +80,6 @@ def test_notify_shows_toast(win: MainWindow) -> None:
 
 
 def test_system_status_chip_never_prompts_for_privileges(win: MainWindow) -> None:
-    # Header durumu yalnizca overview()'dan gelir; snapshot (pkexec/UAC) cagrilmaz.
     assert win.header.system_status.label.text()
 
 

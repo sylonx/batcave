@@ -50,7 +50,7 @@ def test_sampler_computes_rates_and_history(qapp: Any) -> None:
     s = TrafficSampler(StepSource(), interval_ms=1000)
     for _ in range(4):
         s.tick()
-    assert s.samples == 3  # ilk okuma yalnizca taban
+    assert s.samples == 3
     assert s.up[-1] == 1000 and s.down[-1] == 5000
     assert s.total_down == 15000
     assert np.count_nonzero(s.down) == 3
@@ -97,7 +97,7 @@ def test_demo_dashboard_loads_everything(demo_page: DashboardPage, qtbot: Any) -
     qtbot.waitUntil(lambda: demo_page.blocked_card.value.text() != "-", timeout=3000)
     assert demo_page.rules_card.total.text() == "11"
     assert len(demo_page.system_card.cap_badges) == 8
-    assert demo_page.sampler.running  # gorunurken ornekleme acik
+    assert demo_page.sampler.running
 
 
 def test_sampling_stops_when_hidden(demo_page: DashboardPage) -> None:
@@ -112,10 +112,10 @@ def test_responsive_layout(demo_page: DashboardPage, qtbot: Any) -> None:
 
     demo_page.resize(WIDE_BREAKPOINT + 200, 900)
     qtbot.wait(20)
-    assert col_of(demo_page.allowed_card) == 9  # 4 kart yan yana
+    assert col_of(demo_page.allowed_card) == 9
     demo_page.resize(WIDE_BREAKPOINT - 100, 900)
     qtbot.wait(20)
-    assert col_of(demo_page.allowed_card) == 6  # 2x2
+    assert col_of(demo_page.allowed_card) == 6
 
 
 def test_navigation_signals(demo_page: DashboardPage, qtbot: Any) -> None:

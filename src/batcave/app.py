@@ -89,7 +89,6 @@ def open_rule_store(info: PlatformInfo) -> RuleStore:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
-    # Paketlenmis (PyInstaller) surumde ayni exe yardimci surec olarak da calisir.
     if argv and argv[0] == HELPER_FROZEN_FLAG:
         from batcave.helper import main as helper_main
 
@@ -125,7 +124,6 @@ def main(argv: list[str] | None = None) -> int:
 
     manager = build_manager(info, RuleStore(db))
 
-    # GUI importu burada: yardimci surec ve testler PySide6 yuklemeden calisabilsin.
     from PySide6.QtWidgets import QApplication
 
     from batcave.gui.main_window import MainWindow
@@ -159,8 +157,6 @@ def main(argv: list[str] | None = None) -> int:
         manager, settings, events, autostart=for_platform(windows),
         autostart_all_users=AllUsersAutostart(windows, executor_for(info)))
     window = MainWindow(manager, providers=providers)
-    # Tepsiye küçültme için: pencere gizlenince uygulama kapanmasın; gerçek kapanışta
-    # MainWindow uygulamayı kendisi sonlandırır.
     app.setQuitOnLastWindowClosed(False)
     window.quit_app_on_close = True
     if db_warning:

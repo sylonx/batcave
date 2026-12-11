@@ -59,7 +59,6 @@ class NavButton(QPushButton):
         self.setIcon(icon(item.icon, size=SIZES.icon_lg))
         self.setIconSize(QSize(SIZES.icon_lg, SIZES.icon_lg))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        # Fare tiklamasi odak almaz; odak cercevesi yalnizca klavye (Tab) ile gorunur.
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setToolTip(item.title)
         self.setAccessibleName(item.title)
@@ -86,7 +85,6 @@ class Sidebar(QFrame):
         root.setContentsMargins(SPACING.md, SPACING.lg, SPACING.md, SPACING.md)
         root.setSpacing(SPACING.xxs)
 
-        # Logo + ad
         brand = QHBoxLayout()
         brand.setContentsMargins(SPACING.xxs, 0, 0, 0)
         brand.setSpacing(SPACING.sm + 2)

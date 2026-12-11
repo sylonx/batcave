@@ -12,11 +12,9 @@ import re
 from batcave.i18n import SOURCE_LANGUAGE, current_language
 
 _FOLD = str.maketrans("çğıöşüâîû", "cgiosuaiu")
-# Türk alfabesi sırası: c < ç, g < ğ, h < ı < i, o < ö, s < ş, u < ü
 _COLLATE = str.maketrans({"ç": "c~", "ğ": "g~", "ı": "h~", "ö": "o~", "ş": "s~", "ü": "u~"})
 
 
-# Arayüzde geçen Türkçe olmayan terimler: büyük harfte noktasız "I" ile yazılır (FIREWALL).
 LATIN_TERMS = frozenset({
     "firewall", "windows", "linux", "nftables", "batcave", "ip", "ipv4", "ipv6", "pid", "api",
     "wifi", "wi", "fi", "mib", "cli", "gui", "ui", "id",

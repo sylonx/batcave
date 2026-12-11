@@ -34,7 +34,6 @@ class ContentArea(QStackedWidget):
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(page)
-        # Okunabilirlik icin genisligi sinirli sayfalar (Settings, About) ortalanir.
         scroll.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.pages.append(page)
         self.addWidget(scroll)

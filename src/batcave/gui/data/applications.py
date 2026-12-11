@@ -38,8 +38,8 @@ UNSUPPORTED_NOTE = tr(
 
 
 class ApplicationsProvider(Protocol):
-    supported: bool        # platform uygulama bazlı filtreleme yapabiliyor mu
-    can_modify: bool       # erişim değiştirilebilir mi
+    supported: bool
+    can_modify: bool
     support_note: str
 
     def applications(self) -> list[AppInfo]: ...
@@ -60,8 +60,6 @@ class LiveApplicationsProvider:
     def set_access(self, app: AppInfo, access: AppAccess) -> AccessResult:
         return self._control.set_access(app.path, app.name, access)
 
-
-# ---- demo ---------------------------------------------------------------------------------
 
 def _demo_processes(windows: bool) -> list[ProcessEntry]:
     if windows:
@@ -138,7 +136,6 @@ class DemoApplicationsProvider(LiveApplicationsProvider):
 
             manager = demo_manager(platform)
             if windows:
-                # Yalnızca bağımsız demoda: paylaşılan demo firewall'un kural sayısı değişmez.
                 _seed_demo_rules(manager)
         procs = _demo_processes(windows)
         conns = _demo_connections(procs)

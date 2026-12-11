@@ -24,11 +24,8 @@ from batcave.i18n import tr
 KIND_FIREWALL = "firewall"
 KIND_ANTIVIRUS = "antivirus"
 
-#: Windows'un kendi bileşenleri; bunlar Batcave kurallarını atlamaz.
 _MICROSOFT_NAMES = ("windows defender", "microsoft defender", "windows firewall")
 
-# productState: 0x00SSDD... ; (state >> 12) & 0xF -> 0 kapalı, 1 açık, 2 ertelendi,
-# 3 süresi doldu. Belgelenmemiştir; yalnızca 0 "kesin kapalı" sayılır.
 _STATE_OFF = 0
 _STATE_ON = 1
 
@@ -41,7 +38,6 @@ class SecurityCenterUnavailable(BatcaveError):
 class SecurityProduct:
     name: str
     kinds: frozenset[str]
-    #: True açık, False kapalı, None bilinmiyor.
     enabled: bool | None
 
     @property
@@ -102,7 +98,7 @@ def third_party_active(products: Iterable[SecurityProduct]) -> list[SecurityProd
     return [p for p in products if not is_microsoft(p.name) and p.enabled is not False]
 
 
-def query_products() -> list[SecurityProduct]:  # pragma: no cover - Windows
+def query_products() -> list[SecurityProduct]:  # pragma: no cover
     """``root\\SecurityCenter2``'yi sorgular. Yalnızca okur; yönetici gerekmez."""
     try:
         import pythoncom
@@ -116,7 +112,7 @@ def query_products() -> list[SecurityProduct]:  # pragma: no cover - Windows
             wmi = win32com.client.GetObject(r"winmgmts:\\.\root\SecurityCenter2")
             firewalls = list(wmi.ExecQuery("SELECT displayName, productState FROM FirewallProduct"))
             avs = list(wmi.ExecQuery("SELECT displayName, productState FROM AntiVirusProduct"))
-        except Exception as exc:  # noqa: BLE001 - pywin32 com_error tipi platforma bağlı
+        except Exception as exc:  # noqa: BLE001
             raise SecurityCenterUnavailable(
                 tr("Windows Güvenlik Merkezi okunamadı: {error}", error=exc)) from exc
         return parse_products(firewalls, avs)

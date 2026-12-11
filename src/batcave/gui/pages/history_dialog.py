@@ -58,9 +58,7 @@ def plan_warnings(plan: RestorePlan) -> list[str]:
 
 
 class RuleHistoryDialog(Dialog):
-    #: Onaylanan geri yükleme planı (sayfa arka planda uygular)
     restore_requested = Signal(object)
-    #: (başlık, mesaj, Status)
     notify = Signal(str, str, object)
 
     def __init__(self, provider: HistoryProvider, write_prompt_note: str = "",
@@ -95,7 +93,7 @@ class RuleHistoryDialog(Dialog):
     def reload(self) -> None:
         try:
             self._snapshots = self._provider.history()
-        except Exception as exc:  # noqa: BLE001 - kullanıcıya gösterilir
+        except Exception as exc:  # noqa: BLE001
             self.view.set_state(ViewState.ERROR, str(exc))
             self._snapshots = []
             self._on_selection()
@@ -106,7 +104,7 @@ class RuleHistoryDialog(Dialog):
         tips = {s.id: s.system_backup for s in self._snapshots}
         self.table.set_rows(rows, keys=[s.id for s in self._snapshots],
                             sort_values={(r, 0): s.id for r, s in enumerate(self._snapshots)})
-        self.table.sortItems(0, Qt.SortOrder.DescendingOrder)      # en yeni üstte
+        self.table.sortItems(0, Qt.SortOrder.DescendingOrder)
         for r in range(self.table.rowCount()):
             key, item = self.table.item(r, 0), self.table.item(r, 3)
             tip = tips.get(key.data(KEY_ROLE)) if key is not None else None
@@ -128,7 +126,7 @@ class RuleHistoryDialog(Dialog):
             return None
         try:
             plan = self._provider.plan_restore(snap_id)
-        except Exception as exc:  # noqa: BLE001 - kullanıcıya gösterilir
+        except Exception as exc:  # noqa: BLE001
             self.notify.emit(tr("Geçmiş okunamadı"), str(exc), Status.DANGER)
             return None
         if plan.empty:

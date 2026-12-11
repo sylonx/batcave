@@ -99,9 +99,6 @@ def test_event_record_failure_is_reported(qtbot: Any) -> None:
     assert w.notifications.items[0].title == "Olay kaydedilemedi"
 
 
-# ---- performans ---------------------------------------------------------------------------
-
-
 class ManyConnections:
     def __init__(self, n: int) -> None:
         self._items = [
@@ -170,7 +167,7 @@ def test_chart_redraw_is_cheap(qtbot: Any) -> None:
     sampler = TrafficSampler(Src())
     chart = TrafficChart(sampler)
     qtbot.addWidget(chart)
-    chart.range_select.setCurrentIndex(1)  # 5 dakika = 300 nokta
+    chart.range_select.setCurrentIndex(1)
     for _ in range(300):
         sampler.tick()
     t0 = time.perf_counter()
@@ -178,7 +175,7 @@ def test_chart_redraw_is_cheap(qtbot: Any) -> None:
         sampler.tick()
     per_tick = (time.perf_counter() - t0) / 100
     print(f"\nPERF chart tick={per_tick*1000:.2f}ms")
-    assert per_tick < 0.01, per_tick  # saniyede 1 ornek icin fazlasiyla yeterli
+    assert per_tick < 0.01, per_tick
 
 
 def test_timers_stop_when_pages_hidden(qtbot: Any) -> None:
@@ -201,7 +198,6 @@ def test_timers_stop_when_pages_hidden(qtbot: Any) -> None:
 
 
 def test_demo_apps_provider_unchanged_by_tests() -> None:
-    # Her sağlayıcı kendi demo firewall'unu kullanır: önceki testlerin değişiklikleri sızmaz.
     first = DemoApplicationsProvider("windows").applications()
     assert DemoApplicationsProvider("windows").applications() == first
     assert len(first) == 8

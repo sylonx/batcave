@@ -1,4 +1,3 @@
-# Batcave - Windows gelistirme ortami kurulumu (yonetici gerektirmez).
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 py -3.12 -m venv .venv

@@ -31,25 +31,22 @@ from batcave.models.firewall import (
     Protocol,
 )
 
-# NET_FW_* sabitleri (icftypes.h)
 PROFILE_DOMAIN, PROFILE_PRIVATE, PROFILE_PUBLIC = 1, 2, 4
 PROFILE_ALL = 0x7FFFFFFF
-#: Windows Türkçe arayüzündeki adlar (Etki alanı / Özel / Ortak).
 PROFILES = ((PROFILE_DOMAIN, tr("Etki alanı")), (PROFILE_PRIVATE, tr("Özel")), (PROFILE_PUBLIC,
                                                                                 tr("Ortak")))
 DIR_IN, DIR_OUT = 1, 2
 ACTION_BLOCK, ACTION_ALLOW = 0, 1
 PROTO_TCP, PROTO_UDP, PROTO_ANY = 6, 17, 256
 
-# "[bcv:<id>]" kalıcı, "[bcv:<id>:t]" geçici kural (açılışta silinir, bkz. windows_task).
 _ID_RE = re.compile(r"\[bcv:([0-9a-f]{12})(:t)?\]$")
 _MANAGED_PROPS = (
     "Name", "Description", "Direction", "Action", "Protocol", "LocalPorts", "RemotePorts",
     "LocalAddresses", "RemoteAddresses", "ApplicationName", "Enabled", "Profiles", "Grouping",
 )
 
-Policy = Any          # INetFwPolicy2
-RuleFactory = Callable[[], Any]  # yeni INetFwRule olusturur
+Policy = Any
+RuleFactory = Callable[[], Any]
 
 log = logging.getLogger(__name__)
 
@@ -59,7 +56,7 @@ class WindowsFirewallError(BatcaveError):
 
 
 @contextmanager
-def com_session() -> Iterator[tuple[Policy, RuleFactory]]:  # pragma: no cover - Windows
+def com_session() -> Iterator[tuple[Policy, RuleFactory]]:  # pragma: no cover
     """COM'u bu thread için baslatir ve policy nesnesini verir."""
     try:
         import pythoncom
@@ -73,9 +70,6 @@ def com_session() -> Iterator[tuple[Policy, RuleFactory]]:  # pragma: no cover -
         yield policy, lambda: win32com.client.Dispatch("HNetCfg.FWRule")
     finally:
         pythoncom.CoUninitialize()
-
-
-# ---- yardimcilar --------------------------------------------------------------------
 
 
 def managed_name(rule_id: str, name: str, temporary: bool = False) -> str:
@@ -108,7 +102,7 @@ def _addr_from_com(value: str | None) -> str:
             out.append(str(net.network_address) if net.prefixlen == net.max_prefixlen
                        else str(net))
         except ValueError:
-            out.append(part)  # LocalSubnet, DNS, aralik vb. - oldugu gibi goster
+            out.append(part)
     return ",".join(out)
 
 
@@ -188,9 +182,6 @@ def _find_managed(policy: Policy, rule_id: str) -> Any:
     return matches[0]
 
 
-# ---- okuma --------------------------------------------------------------------------
-
-
 def read_status(policy: Policy) -> FirewallStatus:
     current = int(policy.CurrentProfileTypes)
     profiles: list[ProfileStatus] = []
@@ -228,9 +219,6 @@ def snapshot(policy: Policy) -> tuple[FirewallStatus, list[FirewallRule]]:
     return status, rules
 
 
-# ---- yazma (yonetici) ------------------------------------------------------------------
-
-
 def add_rule(policy: Policy, factory: RuleFactory, rule: FirewallRule, rule_id: str) -> str:
     rule = validate_rule(rule)
     validate_rule_id(rule_id)
@@ -248,7 +236,6 @@ def update_rule(policy: Policy, rule_id: str, rule: FirewallRule) -> None:
     com_rule = _find_managed(policy, rule_id)
     backup = {p: getattr(com_rule, p) for p in _MANAGED_PROPS}
     if backup["ApplicationName"] and not rule.program_path:
-        # COM, ApplicationName'e bos atamayi guvenilir sekilde kabul etmiyor.
         raise ValidationError(
             tr("Uygulama yolu olan kuraldan yol kaldırılamaz; kuralı silip yeniden oluşturun.")
         )
@@ -271,7 +258,7 @@ def _restore(com_rule: Any, backup: dict[str, Any]) -> list[str]:
     for prop in ("Protocol", *[p for p in _MANAGED_PROPS if p != "Protocol"]):
         try:
             setattr(com_rule, prop, backup[prop])
-        except Exception as exc:  # noqa: BLE001 - toplanır ve raporlanır
+        except Exception as exc:  # noqa: BLE001
             log.error("Geri alma: %s alanı geri yüklenemedi: %s", prop, exc)
             failed.append(prop)
     return failed
@@ -280,7 +267,6 @@ def _restore(com_rule: Any, backup: dict[str, Any]) -> list[str]:
 def remove_rule(policy: Policy, rule_id: str) -> None:
     com_rule = _find_managed(policy, rule_id)
     name = com_rule.Name
-    # Rules.Remove ada gore siler; ayni adda Batcave disi kural olmadigini dogrula.
     same_name = [r for r in policy.Rules if r.Name == name]
     if len(same_name) != 1:
         raise WindowsFirewallError(tr("Aynı adda başka kural var; güvenlik için silinmedi."))
@@ -305,7 +291,7 @@ def apply_batch(policy: Policy, factory: RuleFactory,
         for rid in reversed(added):
             try:
                 remove_rule(policy, rid)
-            except Exception as undo_exc:  # noqa: BLE001 - asıl hata yükseltilir
+            except Exception as undo_exc:  # noqa: BLE001
                 log.error("Geri alma başarısız (%s): %s", rid, undo_exc)
         raise
     for rid in remove:
@@ -354,13 +340,13 @@ def _rollback_replace(policy: Policy, factory: RuleFactory,
     problems: list[str] = []
     try:
         remove_all_managed(policy)
-    except Exception as exc:  # noqa: BLE001 - raporlanır
+    except Exception as exc:  # noqa: BLE001
         problems.append(f"temizleme: {exc}")
     for rule in originals:
         assert rule.id is not None
         try:
             add_rule(policy, factory, rule, rule.id)
-        except Exception as exc:  # noqa: BLE001 - raporlanır
+        except Exception as exc:  # noqa: BLE001
             log.error("Rollback: %s geri eklenemedi: %s", rule.id, exc)
             problems.append(f"{rule.name}: {exc}")
     return problems

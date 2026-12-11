@@ -102,7 +102,6 @@ class Gallery(QMainWindow):
         scroll.setWidget(page)
         self.setCentralWidget(scroll)
 
-    # ---- bolumler ------------------------------------------------------------------
     def _colors(self) -> Card:
         card = _section("Renk paleti", "Yüzeyler koyudan açığa derinlik verir; mor yalnızca "
                         "vurgu ve birincil eylem içindir. Durum renkleri her zaman metin veya "

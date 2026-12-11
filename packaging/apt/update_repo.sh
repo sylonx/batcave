@@ -1,8 +1,4 @@
 #!/bin/sh
-# Batcave apt deposunu günceller (GitHub Pages'te yayınlanan "gh-pages" dalı için).
-#   update_repo.sh <depo-klasörü> <paket.deb>...
-# Ortam: GPG_KEY_ID (imzalama anahtarı, gpg'ye önceden yüklenmiş), KEEP (paket başına
-# saklanacak sürüm sayısı, varsayılan 3). Gerekenler: dpkg-dev (dpkg-scanpackages), gnupg.
 set -eu
 REPO=$1; shift
 KEEP=${KEEP:-3}
@@ -12,10 +8,9 @@ POOL="$REPO/pool/main/b/batcave"
 mkdir -p "$POOL" "$REPO/dists/$DIST/main/binary-amd64"
 
 for deb in "$@"; do
-    dpkg-deb --field "$deb" Package >/dev/null   # geçerli bir .deb mi
+    dpkg-deb --field "$deb" Package >/dev/null
     cp "$deb" "$POOL/"
 done
-# En yeni KEEP sürüm kalsın (Pages boyut sınırı).
 ls "$POOL"/batcave_*_amd64.deb | while read -r f; do
     printf '%s %s\n' "$(dpkg-deb --field "$f" Version)" "$f"
 done | sort -k1,1 -V -r | tail -n +"$((KEEP + 1))" | cut -d' ' -f2- | xargs -r rm -f

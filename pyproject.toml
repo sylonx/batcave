@@ -14,14 +14,11 @@ authors = [{ name = "Özer Işıkhan" }]
 dependencies = [
     "PySide6>=6.7",
     "psutil>=5.9",
-    # Gercek zamanli grafikler (numpy'yi de getirir)
     "pyqtgraph>=0.13",
-    # Windows Firewall COM API (Phase 2) - yalnizca Windows'ta kurulur
     "pywin32>=306; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
-# Istege bagli paket analizi (ileriki asamalar)
 packet = ["scapy>=2.5"]
 dev = [
     "pytest>=8",
@@ -49,7 +46,6 @@ Repository = "https://github.com/sylonx/batcave"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-# Açık bırakılan dosya/veritabanı bağlantısı test hatası sayılır.
 filterwarnings = ["error::ResourceWarning"]
 markers = [
     "linux: Linux/nftables backend testleri (sahte nft; gerçek sistem değişmez)",
@@ -74,7 +70,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S"]
-ignore = ["S101"]  # assert in tests
+ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]

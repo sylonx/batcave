@@ -29,19 +29,14 @@ class FirewallBackend(ABC):
     """
 
     display_name: str = ""
-    platform_key: str = ""  # yardimci surec islem oneki: "linux" / "windows"
-    #: Altyapı "devre dışı kural" kavramını kendisi destekliyor mu? (Windows: evet,
-    #: nftables: hayır; orada devre dışı kural sistemden kaldırılıp Batcave'de saklanır.)
+    platform_key: str = ""
     native_disable: bool = True
-    #: Kural bazında bağlantı günlüğü (Linux nft 'log'); Windows yalnızca profil bazında.
     per_rule_logging = False
-    #: Son yetkili yazmadan önce alınan tam sistem yedeğinin yolu ("" = yok / bilinmiyor).
     last_backup = ""
 
     def __init__(self, executor: Executor | None = None) -> None:
         self._executor = executor
 
-    # ---- tespit ---------------------------------------------------------------------
     @abstractmethod
     def check_availability(self) -> BackendAvailability:
         """Altyapinin bu makinede bulunup bulunmadigini, sistemi degistirmeden kontrol eder."""
@@ -63,7 +58,6 @@ class FirewallBackend(ABC):
                    display_name=self.display_name, value=capability.value)
             )
 
-    # ---- okuma ----------------------------------------------------------------------
     @abstractmethod
     def snapshot(self) -> tuple[FirewallStatus, list[FirewallRule]]:
         """Durum + tüm kurallar (sistem ve Batcave). Salt-okunur."""
@@ -75,7 +69,6 @@ class FirewallBackend(ABC):
         rules = self.snapshot()[1]
         return [r for r in rules if r.managed] if managed_only else rules
 
-    # ---- yazma (yalnizca Batcave kurallari) ------------------------------------------
     def _prepare(self, rule: FirewallRule) -> FirewallRule:
         """Yetki istemeden ÖNCE dogrula: geçersiz istek için parola sorulmaz."""
         rule = validate_rule(rule)
@@ -96,11 +89,9 @@ class FirewallBackend(ABC):
             raise PrivilegeError(tr("Yetkili işlem çalıştırıcısı yapılandırılmamış."))
         self.last_backup = ""
         result = self._executor(f"{self.platform_key}.{op}", params)
-        # Yardımcı süreç her yazmadan önce tam sistem yedeği alır; yolu kayda geçer.
         self.last_backup = str(result.get("backup", "")) if isinstance(result, dict) else ""
         return result
 
-    # ---- açılış servisi / görevi (geçici ve kalıcı kurallar) ----------------------------
     def needs_boot_hook(self, rule: FirewallRule) -> bool:
         """Bu kural için açılışta çalışan servis/görev gerekir mi? Varsayılan: hayır."""
         return False

@@ -100,14 +100,13 @@ class ToastManager(QObject):
         self._relayout()
 
     def _relayout(self) -> None:
-        # Toast'lar icerigin uzerinde yuzen katmandir; tek gerekli mutlak konumlandirma budur.
         y = SPACING.lg
         for t in list(self._toasts):
             try:
                 t.move(self._host.width() - t.width() - SPACING.lg, y)
                 t.raise_()
                 y += t.height() + SPACING.sm
-            except RuntimeError:  # silinmis C++ nesnesi
+            except RuntimeError:
                 continue
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:  # noqa: N802
@@ -120,8 +119,6 @@ class ToastManager(QObject):
     def visible_count(self) -> int:
         return len(self._toasts)
 
-
-# ---- Bildirim merkezi -----------------------------------------------------------------
 
 from dataclasses import dataclass, field  # noqa: E402
 from datetime import datetime  # noqa: E402
@@ -142,7 +139,6 @@ class NotificationCenter(QObject):
     """Uygulama bildirimlerinin tek kaynagi: header'daki zil + toast'lar."""
 
     changed = Signal()
-    #: Her yeni bildirimde (bildirim, toast gösterildi mi)
     posted = Signal(object, bool)
     MAX_ITEMS = 50
 

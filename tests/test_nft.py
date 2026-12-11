@@ -24,7 +24,6 @@ def test_expr_inbound_tcp_ports_and_cidr() -> None:
                                remote_ports="5000", source="10.0.0.0/8"))
     assert expr[0]["match"]["left"] == {"payload": {"protocol": "ip", "field": "saddr"}}
     assert expr[0]["match"]["right"] == {"prefix": {"addr": "10.0.0.0", "len": 8}}
-    # gelen: yerel port = dport, uzak port = sport
     assert expr[1]["match"]["left"]["payload"] == {"protocol": "tcp", "field": "dport"}
     assert expr[1]["match"]["right"] == {"set": [22, {"range": [1000, 2000]}]}
     assert expr[2]["match"]["left"]["payload"] == {"protocol": "tcp", "field": "sport"}
@@ -94,7 +93,6 @@ def test_runner_raises_on_failure() -> None:
         nft.NftRunner("nft", runner=fake).list_ruleset()
 
 
-# Gercek bir sistemden (iptables-nft + Batcave) alinmis bicimde ornek ruleset
 RULESET = [
     {"metainfo": {"version": "1.1.3", "json_schema_version": 1}},
     {"table": {"family": "ip", "name": "filter", "handle": 1}},

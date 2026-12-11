@@ -25,11 +25,11 @@ class OSFamily(StrEnum):
 @dataclass(frozen=True, slots=True)
 class PlatformInfo:
     family: OSFamily
-    system: str          # "Windows", "Linux", ...
-    release: str         # cekirdek / surum
+    system: str
+    release: str
     version: str
-    machine: str         # x86_64, AMD64, aarch64 ...
-    distro_name: str     # Linux'ta "Debian GNU/Linux 13 (trixie)", Windows'ta "Windows 11" vb.
+    machine: str
+    distro_name: str
     python_version: str
 
     @property

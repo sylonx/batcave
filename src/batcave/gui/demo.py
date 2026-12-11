@@ -79,7 +79,6 @@ class DemoBackend(FirewallBackend):
         self.native_disable = real.native_disable
         self.per_rule_logging = real.per_rule_logging
         self.boot_hook = False
-        # nftables gibi: devre dışı Batcave kuralı firewall'da durmaz (kayıtta saklanır).
         self._rules = [r for r in sample_rules()
                        if real.native_disable or r.enabled or not r.managed]
 
@@ -102,7 +101,6 @@ class DemoBackend(FirewallBackend):
                                 total_rule_count=len(self._rules))
         return status, list(self._rules)
 
-    # Yazma islemleri yalnizca bellekte (gercek firewall'a dokunmaz).
     def needs_boot_hook(self, rule: FirewallRule) -> bool:
         return self._real.needs_boot_hook(rule)
 
@@ -183,7 +181,6 @@ def demo_manager(platform: str = "linux") -> FirewallManager:
     real: FirewallBackend = (WindowsFirewallBackend() if platform == "windows"
                              else LinuxFirewallBackend(lambda: None))
     manager = FirewallManager(info, DemoBackend(real), DemoElevation())
-    # Ornek Batcave kurallarini kayda al (nftables'ta devre disi olanlar yalnizca kayitta).
     now = utc_now()
     for age, rule in enumerate(r for r in sample_rules() if r.managed):
         assert rule.id is not None

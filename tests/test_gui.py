@@ -71,11 +71,10 @@ def test_rules_page_loads_and_filters(qtbot: Any) -> None:
     )
     page = FirewallRulesPage(ManagerRulesProvider(mgr, requires_prompt=True))
     qtbot.addWidget(page)
-    # Linux'ta yetki istemi acmamak icin kendiliginden yuklenmez
     assert page.view.state.value == "empty"
     page.refresh()
     qtbot.waitUntil(lambda: page.table.rowCount() == 3, timeout=3000)
-    page.owner_filter.setCurrentIndex(1)  # yalnizca Batcave
+    page.owner_filter.setCurrentIndex(1)
     assert page.table.rowCount() == 1
     page.owner_filter.setCurrentIndex(0)
     page.search.setText("jump")

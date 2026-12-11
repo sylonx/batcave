@@ -13,7 +13,7 @@ class NavItem:
     title: str
     icon: str
     description: str
-    pinned_bottom: bool = False   # Ayarlar / Hakkında kenar çubuğunun altında
+    pinned_bottom: bool = False
 
 
 NAV_ITEMS: tuple[NavItem, ...] = (

@@ -165,7 +165,6 @@ class Header(QFrame):
         notifications.changed.connect(self._update_badge)
         self._update_badge()
 
-    # ---- genel API -----------------------------------------------------------------
     def set_page(self, title: str, description: str) -> None:
         self.title.setText(title)
         self.description.setText(description)
@@ -178,7 +177,6 @@ class Header(QFrame):
     def set_user_info(self, text: str) -> None:
         self.user_info.setText(text)
 
-    # ---- ic ------------------------------------------------------------------------
     def _update_badge(self) -> None:
         n = self._center.unread
         self.unread_badge.setText(str(n) if n < 100 else "99+")

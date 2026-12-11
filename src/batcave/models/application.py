@@ -9,7 +9,7 @@ from enum import StrEnum
 class AppAccess(StrEnum):
     ALLOWED = "allowed"
     BLOCKED = "blocked"
-    NO_RULE = "no_rule"   # kural yok: varsayılan politika geçerli
+    NO_RULE = "no_rule"
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,11 +17,11 @@ class AppInfo:
     name: str
     path: str
     access: AppAccess
-    rules: list[str] = field(default_factory=list)   # ilgili kural adları
+    rules: list[str] = field(default_factory=list)
     connections: int = 0
-    managed: bool = False                            # Batcave'in uygulama kuralı var mı
-    running: int = 0                                 # çalışan süreç sayısı
-    system_block: bool = False                       # Batcave dışı etkin engelleme kuralı
+    managed: bool = False
+    running: int = 0
+    system_block: bool = False
 
     @property
     def rule_text(self) -> str:

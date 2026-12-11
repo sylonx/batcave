@@ -179,7 +179,6 @@ class SettingRow(QFrame):
 
 class SettingsPage(Page):
     notify = Signal(str, str, object)
-    #: Kaydedilen degerler (or. yenileme araligi diger sayfalara iletilir)
     saved = Signal(dict)
 
     def __init__(self, provider: SettingsProvider,
@@ -247,7 +246,6 @@ class SettingsPage(Page):
         self.nav.setCurrentRow(0)
         self.reload()
 
-    # ---- durum -------------------------------------------------------------------------
     def reload(self) -> None:
         self._saved = self._provider.load()
         self._apply(dict(self._saved))
@@ -291,7 +289,6 @@ class SettingsPage(Page):
     def select_category(self, key: str) -> None:
         self.nav.setCurrentRow([c.key for c in CATEGORIES].index(key))
 
-    # ---- eylemler ----------------------------------------------------------------------
     def save(self) -> bool:
         try:
             self._provider.save(self._values)

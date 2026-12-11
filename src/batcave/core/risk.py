@@ -11,7 +11,6 @@ from batcave.i18n import tr
 from batcave.models.firewall import Action, Direction, FirewallRule
 from batcave.models.firewall import Protocol as NetProtocol
 
-#: Uzak erişim portları: ad ve kullandığı protokoller
 REMOTE_ACCESS_PORTS: dict[int, tuple[str, frozenset[NetProtocol]]] = {
     22: ("SSH", frozenset({NetProtocol.TCP})),
     3389: ("RDP", frozenset({NetProtocol.TCP, NetProtocol.UDP})),
@@ -26,7 +25,7 @@ def _covers_all(address: str) -> bool:
     try:
         net = parse_address(address)
     except ValidationError:
-        return False                          # biçim hatası formda ayrıca gösterilir
+        return False
     return net is None or net.prefixlen == 0
 
 
@@ -44,7 +43,7 @@ def risk_warning(rule: FirewallRule) -> str:
         try:
             ranges = parse_ports(rule.local_ports)
         except ValidationError:
-            ranges = []                      # biçim hatası formda ayrıca gösterilir
+            ranges = []
         hits = [f"{name} ({p})" for p, (name, protos) in REMOTE_ACCESS_PORTS.items()
                 if any(r.start <= p <= r.end for r in ranges)
                 and (rule.protocol is NetProtocol.ANY or rule.protocol in protos)]

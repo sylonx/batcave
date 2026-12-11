@@ -31,7 +31,6 @@ _MIGRATIONS: dict[int, str] = {
     CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
     CREATE INDEX IF NOT EXISTS idx_events_category ON events(category);
     """,
-    # Phase 3: Batcave'in oluşturduğu kuralların tanımı ve meta verisi.
     2: """
     CREATE TABLE IF NOT EXISTS managed_rules (
         id          TEXT    PRIMARY KEY,
@@ -42,8 +41,6 @@ _MIGRATIONS: dict[int, str] = {
         boot_time   REAL
     );
     """,
-    # Phase 6: olay ayrıntıları, içe aktarılan bağlantı günlükleri için tekrar önleme,
-    # içe aktarma konumu (meta).
     3: """
     ALTER TABLE events ADD COLUMN process TEXT;
     ALTER TABLE events ADD COLUMN detail TEXT;
@@ -55,8 +52,6 @@ _MIGRATIONS: dict[int, str] = {
         value TEXT NOT NULL
     );
     """,
-    # Phase 8: her kural değişikliğinden önce Batcave kurallarının anlık görüntüsü
-    # (geçmişten geri yükleme) ve yardımcı sürecin aldığı tam sistem yedeğinin yolu.
     4: """
     CREATE TABLE IF NOT EXISTS rule_snapshots (
         id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -90,7 +85,6 @@ class DatabaseManager:
         if self._path == MEMORY:
             self._shared = sqlite3.connect(MEMORY, check_same_thread=False)
             self._shared.row_factory = sqlite3.Row
-            # Nesne çöpe gidince bellek içi bağlantı da kapanır (kaynak sızıntısı olmaz).
             weakref.finalize(self, self._shared.close)
 
     @contextmanager
@@ -139,7 +133,6 @@ class DatabaseManager:
                        SCHEMA_VERSION=SCHEMA_VERSION))
             for version in sorted(v for v in _MIGRATIONS if v > current):
                 conn.executescript(_MIGRATIONS[version])
-                # PRAGMA parametre kabul etmez; deger sabit int oldugundan guvenli.
                 conn.execute(f"PRAGMA user_version = {int(version)}")
                 current = version
             return current

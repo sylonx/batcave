@@ -32,13 +32,9 @@ from batcave.models.firewall import FirewallRule, status_to_dict
 
 PROTOCOL_VERSION = 1
 MAX_REQUEST_BYTES = 512 * 1024
-#: Yalnızca testler değiştirir (ortam değişkeniyle DEĞİŞTİRİLEMEZ: yardımcı süreç yetkili).
 _BACKUP_DIR: Path | None = None
 
 Operation = Callable[[dict[str, Any]], dict[str, Any]]
-
-
-# ---- parametre yardimcilari --------------------------------------------------------
 
 
 def _expect_keys(params: dict[str, Any], *keys: str) -> None:
@@ -90,9 +86,6 @@ def _require(family: OSFamily) -> None:
                                           value=family.value))
 
 
-# ---- genel --------------------------------------------------------------------------
-
-
 def _op_ping(params: dict[str, Any]) -> dict[str, Any]:
     _expect_keys(params)
     info = detect_platform()
@@ -101,9 +94,6 @@ def _op_ping(params: dict[str, Any]) -> dict[str, Any]:
         "platform": info.family.value,
         "pid": os.getpid(),
     }
-
-
-# ---- Linux (nftables) ----------------------------------------------------------------
 
 
 def _nft() -> Any:
@@ -147,8 +137,6 @@ def _linux_after_write(runner: Any, boot_hook: bool = False) -> dict[str, Any]:
             return {"boot_hook": "installed"}
         return {"boot_hook": "synced" if linux_boot.sync(items) else "absent"}
     except (BatcaveError, OSError) as exc:
-        # Kural değişikliği UYGULANDI; yalnızca kalıcılık adımı başarısız. Yutulmaz:
-        # yanıtta raporlanır ve arayüz kullanıcıyı uyarır.
         return {"boot_hook": "failed", "boot_hook_error": str(exc)}
 
 
@@ -244,22 +232,17 @@ def _op_linux_uninstall_boot_hook(params: dict[str, Any]) -> dict[str, Any]:
     return {"removed": linux_boot.uninstall()}
 
 
-# ---- Windows (COM) -------------------------------------------------------------------
-
-
 def _windows_boot_hook() -> dict[str, Any]:
     from batcave.backends import windows_task as t
 
     try:
         t.install(t.scheduler_session(), t.powershell_path())
-    except Exception as exc:  # noqa: BLE001 - yutulmaz: yanıtta raporlanır
-        # Kural zaten eklendi; yalnızca açılış görevi kurulamadı (COM hataları da dahil).
-        # İşlemin tamamını başarısız saymak, firewall'da olan kuralı arayüzde kaybettirir.
+    except Exception as exc:  # noqa: BLE001
         return {"boot_hook": "failed", "boot_hook_error": str(exc)}
     return {"boot_hook": "installed"}
 
 
-def _windows_backup(op: str) -> dict[str, Any]:  # pragma: no cover - Windows
+def _windows_backup(op: str) -> dict[str, Any]:  # pragma: no cover
     """Değişiklikten ÖNCE ``netsh advfirewall export`` ile tam yedek; alınamazsa işlem durur."""
     from batcave.backends import packet_log as pl
     from batcave.backends import system_backup as sb
@@ -367,7 +350,7 @@ def _logging_flag(params: dict[str, Any], key: str) -> bool | None:
 def _op_windows_set_firewall_logging(params: dict[str, Any]) -> dict[str, Any]:
     """Windows Firewall profil günlüğünü açar/kapatır (kullanıcı onayıyla çağrılır).
     Firewall'u veya kuralları değiştirmez."""
-    import subprocess  # noqa: S404 - sabit argv, shell yok
+    import subprocess  # noqa: S404
 
     from batcave.backends import packet_log as pl
 
@@ -379,7 +362,7 @@ def _op_windows_set_firewall_logging(params: dict[str, Any]) -> dict[str, Any]:
     backup = _windows_backup("set_logging")  # pragma: no cover
     for argv in pl.netsh_logging_argv(pl.netsh_path(), dropped, allowed):  # pragma: no cover
         res = subprocess.run(argv, capture_output=True, text=True, timeout=30,  # noqa: S603
-                             check=False)                     # sabit argv, kullanıcı girdisi yok
+                             check=False)
         if res.returncode != 0:
             raise pl.PacketLogError((res.stdout or res.stderr or tr("netsh hatası")).strip())
     return backup  # pragma: no cover
@@ -405,9 +388,6 @@ def _op_windows_replace_managed(params: dict[str, Any]) -> dict[str, Any]:
         count = w.replace_managed(policy, factory, rules)
         extra = _windows_boot_hook() if boot_hook else {}
     return {"count": count, **backup, **extra}
-
-
-# ---- oturum açılınca başlatma (tüm kullanıcılar) -----------------------------------------
 
 
 def _op_set_autostart_all_users(family: OSFamily) -> Operation:
@@ -464,7 +444,7 @@ def dispatch(op_name: str, params: dict[str, Any]) -> dict[str, Any]:
         result = OPERATIONS[op_name](params)
     except BatcaveError as exc:
         return {"ok": False, "kind": type(exc).__name__, "error": str(exc)}
-    except Exception as exc:  # noqa: BLE001 - yanit olarak raporlanir, yutulmaz
+    except Exception as exc:  # noqa: BLE001
         return {"ok": False, "kind": "BatcaveError", "error": f"{type(exc).__name__}: {exc}"}
     return {"ok": True, "result": result}
 
@@ -484,9 +464,6 @@ def handle_request(raw: str) -> dict[str, Any]:
     if "lang" in req:
         if req["lang"] not in LANGUAGES:
             return {"ok": False, "error": tr("desteklenmeyen dil")}
-        # Hata metinleri kullanıcının arayüz dilinde dönsün (yardımcı süreç root/yönetici
-        # olarak çalışır ve kullanıcının ayar dosyasını okumaz). İstemci kendi dilini gönderir;
-        # aynı süreçte çağrıldığında bu, geçerli dili değiştirmez.
         set_language(req["lang"])
     op_name = req.get("operation")
     params = req.get("params", {})

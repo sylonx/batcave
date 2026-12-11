@@ -35,7 +35,6 @@ def main(src: str, out: str) -> None:
     ys, xs = np.where(alpha > 0.02)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
 
-    # Logo: seffaf zeminde yalnizca mor yarasa.
     crop = alpha[y0:y1, x0:x1]
     ch, cw = crop.shape
     pad = int(cw * 0.04)
@@ -47,7 +46,6 @@ def main(src: str, out: str) -> None:
         f"{out}/batcave-logo.png"
     )
 
-    # Uygulama ikonu: orijinal kompozisyondan kare kesit, 512px.
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
     side = int((x1 - x0) * 1.22)
     sq = img.copy(cx - side // 2, cy - side // 2, side, side)

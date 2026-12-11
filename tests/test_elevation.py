@@ -72,8 +72,6 @@ def test_linux_without_pkexec() -> None:
         svc.run("ping")
 
 
-# ---- helper (dogrudan, yetkisiz cagrilir) ------------------------------------
-
 def _req(**kw: Any) -> str:
     return json.dumps({"version": helper.PROTOCOL_VERSION, **kw})
 
@@ -120,16 +118,13 @@ def test_helper_file_mode_rejects_tampered_or_unsigned_request(tmp_path: Any) ->
 
     req, resp = tmp_path / "req.json", tmp_path / "resp.json"
     original = _req(operation="ping", params={})
-    req.write_text(_req(operation="windows.remove_all", params={}))   # değiştirildi
+    req.write_text(_req(operation="windows.remove_all", params={}))
     helper.main(["--request-file", str(req), "--request-sha256", request_digest(original),
                  "--response-file", str(resp)])
     out = json.loads(resp.read_text())
     assert out["ok"] is False and "değiştirilmiş" in out["error"]
     helper.main(["--request-file", str(req), "--response-file", str(resp)])
     assert json.loads(resp.read_text())["ok"] is False
-
-
-# ---- Windows UAC akışı (gerçek UAC yok; _shell_execute_runas sahte) -----------------------
 
 
 def _fake_runas(monkeypatch: pytest.MonkeyPatch, write: bool = True, code: int = 0) -> list[Any]:
@@ -141,14 +136,12 @@ def _fake_runas(monkeypatch: pytest.MonkeyPatch, write: bool = True, code: int =
 
     def runas(exe: str, params: list[str]) -> int:
         resp = Path(params[params.index("--response-file") + 1])
-        # Yükseltilmiş süreç başlamadan önce yanıt dosyası KULLANICI tarafından oluşturulmuş
-        # olmalı (yoksa sahibi Administrators olur ve uygulama okuyamaz: Errno 13).
         seen.append((resp.exists(), resp.stat().st_size if resp.exists() else None))
         if write:
             req = Path(params[params.index("--request-file") + 1])
             digest = params[params.index("--request-sha256") + 1]
             out = json.dumps(helper._handle_file_request(req, digest))
-            with resp.open("w", encoding="utf-8") as fh:   # mevcut dosyanın içeriği yazılır
+            with resp.open("w", encoding="utf-8") as fh:
                 fh.write(out)
         return code
 

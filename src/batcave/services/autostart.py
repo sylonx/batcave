@@ -43,7 +43,7 @@ def launch_command() -> list[str]:
     exe = Path(sys.executable)
     if getattr(sys, "frozen", False):
         if sys.platform != "win32":
-            link = Path("/usr/bin/batcave")  # .deb paketi bu bağlantıyı kurar
+            link = Path("/usr/bin/batcave")
             try:
                 if link.resolve() == exe.resolve():
                     return [str(link)]
@@ -51,7 +51,7 @@ def launch_command() -> list[str]:
                 pass
         return [str(exe)]
     if sys.platform == "win32":
-        pythonw = exe.with_name("pythonw.exe")  # konsol penceresi açılmasın
+        pythonw = exe.with_name("pythonw.exe")
         if pythonw.exists():
             exe = pythonw
     return [str(exe), "-m", "batcave"]
@@ -69,7 +69,6 @@ def desktop_exec(argv: Sequence[str]) -> str:
             parts.append(f'"{escaped}"')
         else:
             parts.append(arg)
-    # Desktop dosyasında ters bölü bir kez daha kaçırılır; % alan kodu sayılmasın.
     return " ".join(parts).replace("\\", "\\\\").replace("%", "%%")
 
 
@@ -123,7 +122,7 @@ class LinuxAutostart:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".desktop.tmp")
         tmp.write_text(self.entry_text(), encoding="utf-8")
-        tmp.chmod(0o644)  # /etc/xdg altında herkes okuyabilmeli
+        tmp.chmod(0o644)
         tmp.replace(self.path)
 
 
@@ -133,7 +132,7 @@ class RegistryOps(Protocol):
     def delete(self) -> None: ...
 
 
-class WinregRunKey:  # pragma: no cover - Windows
+class WinregRunKey:  # pragma: no cover
     """HKCU (veya ``machine=True`` ile HKLM) Run anahtarındaki ``Batcave`` değeri."""
 
     def __init__(self, machine: bool = False) -> None:
@@ -224,6 +223,6 @@ class AllUsersAutostart:
             self._executor(self._operation, {"enabled": bool(enabled)})
         except OSError:
             raise
-        except Exception as exc:  # noqa: BLE001 - ayar kaydedilmez, nedeni gösterilir
+        except Exception as exc:  # noqa: BLE001
             raise OSError(str(exc)) from exc
 

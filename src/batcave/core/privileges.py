@@ -16,14 +16,14 @@ from batcave.core.platform_info import OSFamily
 
 class PrivilegeLevel(StrEnum):
     STANDARD = "standard"
-    ELEVATED = "elevated"   # root / yonetici
+    ELEVATED = "elevated"
     UNKNOWN = "unknown"
 
 
 def current_privilege(family: OSFamily) -> PrivilegeLevel:
     """Şu anki surecin yetki seviyesini dondurur. Hata gizlenmez, UNKNOWN doner."""
     if family is OSFamily.LINUX:
-        geteuid = getattr(os, "geteuid", None)          # yalnızca POSIX'te var
+        geteuid = getattr(os, "geteuid", None)
         if geteuid is None:
             return PrivilegeLevel.UNKNOWN
         return PrivilegeLevel.ELEVATED if geteuid() == 0 else PrivilegeLevel.STANDARD

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess  # noqa: S404 - argv listesiyle, shell olmadan
+import subprocess  # noqa: S404
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -54,7 +54,7 @@ def is_installed(paths: LinuxBootPaths | None = None) -> bool:
 
 
 def _trusted_nft(nft_path: str) -> str:
-    p = PurePosixPath(nft_path)       # her zaman Linux yolu (Windows'ta test edilirken de)
+    p = PurePosixPath(nft_path)
     if not p.is_absolute() or str(p.parent) not in TRUSTED_NFT_DIRS:
         raise ValidationError(tr("Güvenilmeyen nft yolu: {nft_path}", nft_path=nft_path))
     return str(p)
@@ -68,7 +68,6 @@ Description=Batcave: kalıcı firewall kurallarını geri yükle (yalnızca inet
 Documentation=https://github.com/sylonx/batcave
 DefaultDependencies=no
 After=nftables.service firewalld.service
-# nftables.service yeniden başlatılınca ("flush ruleset") kalıcı kurallar yeniden yüklenir.
 PartOf=nftables.service
 Before=network-pre.target shutdown.target
 Wants=network-pre.target
@@ -99,7 +98,7 @@ def restore_document(items: list[nft.NftItem]) -> dict[str, list[nft.NftItem]]:
     for rule in nft.own_rules(items):
         if not rule.temporary:
             commands.extend(nft.rule_commands(rule))
-    nft._assert_own_table_only(commands)  # savunma: dosya başka tabloya dokunamaz
+    nft._assert_own_table_only(commands)
     return {"nftables": commands}
 
 

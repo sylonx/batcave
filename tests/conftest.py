@@ -4,10 +4,7 @@ from __future__ import annotations
 
 import os
 
-# GUI testleri ekransiz ortamda (CI, SSH) calisabilsin
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-# Testler varsayılan olarak kaynak dil (Türkçe) ile çalışır; kullanıcının dil ayarı testleri
-# etkilemez. BATCAVE_TEST_LANG=en ile arayüz testleri İngilizce de koşturulabilir (CI).
 os.environ["BATCAVE_LANG"] = os.environ.get("BATCAVE_TEST_LANG", "tr")
 
 from typing import Any
@@ -32,11 +29,6 @@ def _no_real_system_backup(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return calls
 
 
-# ---- test kategorileri (Phase 9) -------------------------------------------------------
-# Windows ve Linux testleri ayrı çalıştırılabilir:  pytest -m linux  /  pytest -m windows
-# Platform kodu her iki işletim sisteminde de sahte nesnelerle (mock) test edilir; gerçek
-# sistem yalnızca 'integration' (izole nft namespace) ve 'windows_real' (salt-okunur)
-# testlerinde, açıkça istenirse kullanılır.
 _LINUX_MODULES = {"test_nft.py", "test_nft_netns.py"}
 _WINDOWS_MODULES = {"test_windows_com.py", "test_windows_readonly.py",
                     "test_windows_helper_ops.py"}
