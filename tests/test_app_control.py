@@ -122,9 +122,6 @@ def test_risk_warnings_and_rule_names() -> None:
     assert len(rule_base_name("a" * 100) + " - engelle giden") <= 48
 
 
-# ---- tek yetkili çağrı (Windows) --------------------------------------------------------
-
-
 class Recording:
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
@@ -176,9 +173,6 @@ def test_helper_batch_rejected_on_wrong_platform() -> None:
     assert res["ok"] is False
 
 
-# ---- COM: geri alma ---------------------------------------------------------------------
-
-
 def _managed(rid: str, name: str = "old") -> FakeComRule:
     return FakeComRule(Name=f"{name} [bcv:{rid}]", Grouping="Batcave",
                        Direction=w.DIR_OUT, Action=w.ACTION_ALLOW, ApplicationName=CHROME)
@@ -218,7 +212,7 @@ def test_com_batch_rolls_back_added_rules_on_failure() -> None:
     with pytest.raises(RuntimeError):
         w.apply_batch(policy, factory, [(good, "aaaaaaaaaaaa"), (good, "bbbbbbbbbbbb")],
                       ["0123456789ab"])
-    assert [r.Name for r in policy.Rules] == [old.Name]      # eski kural yerinde, yeni yok
+    assert [r.Name for r in policy.Rules] == [old.Name]
 
 
 def test_rule_manager_batch_rejects_temporary_rules() -> None:
@@ -226,9 +220,6 @@ def test_rule_manager_batch_rejects_temporary_rules() -> None:
     with pytest.raises(ValidationError):
         mgr.rules.apply_batch([FirewallRule("t", Direction.OUTBOUND, Action.BLOCK,
                                             program_path=CHROME, temporary=True)], [])
-
-
-# ---- Sayfa --------------------------------------------------------------------------------
 
 
 def _apps_page(qtbot: Any, platform: str) -> Any:
@@ -254,9 +245,9 @@ def test_page_shows_running_counts_and_scope_filter(qtbot: Any) -> None:
 
     page = _apps_page(qtbot, "windows")
     assert "Süreç" in COLUMNS
-    page.scope_filter.setCurrentIndex(3)                 # Kuralı olanlar
+    page.scope_filter.setCurrentIndex(3)
     assert {a.name for a in page.visible_apps()} == {"chrome.exe", "telemetry.exe", "sshd.exe"}
-    page.scope_filter.setCurrentIndex(1)                 # Çalışanlar
+    page.scope_filter.setCurrentIndex(1)
     assert all(a.running for a in page.visible_apps())
     assert "telemetry.exe" not in {a.name for a in page.visible_apps()}
 

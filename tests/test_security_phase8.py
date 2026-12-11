@@ -40,9 +40,6 @@ def _rule(name: str = "SSH engelle", rid: str | None = None, **kw: Any) -> Firew
     return FirewallRule(**base)
 
 
-# ---- sistem yedeği ---------------------------------------------------------------------
-
-
 class TextRunner:
     """``nft`` yerine: kuralları okur, komutları kaydeder (gerçek sisteme dokunmaz)."""
 
@@ -87,8 +84,8 @@ def test_backup_keeps_only_latest(tmp_path: Path) -> None:
     (tmp_path / "notlarim.txt").write_text("kullanıcı dosyası", encoding="utf-8")
     files = sb.list_backups(tmp_path)
     assert len(files) == sb.MAX_BACKUPS
-    assert files[0].name.startswith("20261210T120024Z")      # en yeni duruyor
-    assert (tmp_path / "notlarim.txt").exists()              # başka dosyaya dokunulmaz
+    assert files[0].name.startswith("20261210T120024Z")
+    assert (tmp_path / "notlarim.txt").exists()
 
 
 def test_backup_same_second_does_not_overwrite(tmp_path: Path) -> None:
@@ -160,7 +157,7 @@ def test_helper_does_not_change_anything_without_backup(real_linux_backup: Path,
     rule = {"name": "Test", "direction": "inbound", "action": "block"}
     res = helper.dispatch("linux.add_rule", {"rule": rule})
     assert res["ok"] is False and res["kind"] == "BackupError"
-    assert runner.applied == []                              # firewall'a hiç yazılmadı
+    assert runner.applied == []
 
 
 def test_helper_validates_before_backup(real_linux_backup: Path,
@@ -169,7 +166,7 @@ def test_helper_validates_before_backup(real_linux_backup: Path,
     monkeypatch.setattr(helper, "_nft", lambda: runner)
     res = helper.dispatch("linux.remove_rule", {"id": "../../etc"})
     assert res["ok"] is False
-    assert sb.list_backups(real_linux_backup) == []          # geçersiz istekte yedek bile yok
+    assert sb.list_backups(real_linux_backup) == []
 
 
 def test_backup_dir_not_configurable_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -180,9 +177,6 @@ def test_backup_dir_not_configurable_from_environment(monkeypatch: pytest.Monkey
     module = importlib.reload(sb)
     assert module.LINUX_DIR == Path("/var/lib/batcave/backups")
     assert helper._BACKUP_DIR is None
-
-
-# ---- nft: Batcave kurallarını toplu değiştirme --------------------------------------------
 
 
 def _own(rid: str, chain: str = "input", handle: int = 10) -> dict[str, Any]:
@@ -198,7 +192,7 @@ def test_nft_replace_touches_only_own_table() -> None:
     assert count == 2
     (cmds,) = runner.applied
     deletes = [c["delete"]["rule"]["handle"] for c in cmds if "delete" in c]
-    assert sorted(deletes) == [10, 11]                       # sistem kuralı (handle 4) yok
+    assert sorted(deletes) == [10, 11]
     adds = [c["add"]["rule"]["comment"] for c in cmds if "rule" in c.get("add", {})]
     assert adds == [f"batcave:{RID}:SSH engelle", f"batcave:{RID2}:Giden"]
 
@@ -223,9 +217,6 @@ def test_helper_replace_requires_valid_ids(monkeypatch: pytest.MonkeyPatch) -> N
     assert res["ok"] is False and runner.applied == []
 
 
-# ---- Windows: toplu değiştirme ve rollback ------------------------------------------------
-
-
 def _managed_com(rid: str, name: str) -> FakeComRule:
     com = FakeComRule()
     w._apply_to_com(com, _rule(name), rid)
@@ -247,7 +238,7 @@ def test_windows_replace_rolls_back_on_failure() -> None:
 
     def factory() -> FakeComRule:
         calls["n"] += 1
-        if calls["n"] == 2:                                 # ikinci yeni kural başarısız
+        if calls["n"] == 2:
             raise RuntimeError("COM hatası")
         return FakeComRule()
 
@@ -255,7 +246,7 @@ def test_windows_replace_rolls_back_on_failure() -> None:
         w.replace_managed(policy, factory, [_rule("A", RID2), _rule("B", "aaaaaaaaaaaa")])
     managed = [(w.managed_id(r), w.rule_from_com(r).name) for r in policy.Rules
                if w.managed_id(r)]
-    assert managed == [(RID, "Eski")]                       # önceki hal geri geldi
+    assert managed == [(RID, "Eski")]
     assert any(r.Name.startswith("Core Networking") for r in policy.Rules)
 
 
@@ -266,9 +257,6 @@ def test_windows_update_reports_incomplete_rollback(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(w, "_restore", lambda c, b: ["Action"])
     with pytest.raises(w.WindowsFirewallError, match="geri alma da tamamlanamadı"):
         w.update_rule(policy, RID, _rule("Yeni"))
-
-
-# ---- kural geçmişi ve geri yükleme ----------------------------------------------------------
 
 
 def _manager(platform: str = "linux") -> Any:
@@ -302,7 +290,7 @@ def test_restore_returns_to_state_before_change() -> None:
     added = rules.add(_rule("Sonradan eklenen")).id
     victim = next(iter(original))
     rules.remove(victim)
-    first = rules.history.list()[1]                          # "Kural eklendi" öncesi
+    first = rules.history.list()[1]
     plan = rules.plan_restore(first.id)
     assert [r.id for r in plan.remove] == [added]
     assert [r.id for r in plan.add] == [victim]
@@ -310,7 +298,7 @@ def test_restore_returns_to_state_before_change() -> None:
     assert {s.id: s.rule.name for s in rules.store.all()} == original
     managed = {r.id for r in mgr.backend.list_rules() if r.managed}
     enabled = {s.id for s in rules.store.all() if s.rule.enabled}
-    assert managed == enabled                                # firewall da aynı durumda
+    assert managed == enabled
     assert rules.history.list()[0].operation.startswith("Geçmişten geri yüklendi")
 
 
@@ -320,7 +308,7 @@ def test_restore_of_identical_state_is_refused() -> None:
     rules.add(_rule("Bir"))
     latest = rules.history.list()[0]
     rules.apply_restore(rules.plan_restore(latest.id))
-    again = rules.plan_restore(rules.history.list()[0].id)  # geri yüklemeden önceki hal
+    again = rules.plan_restore(rules.history.list()[0].id)
     assert not again.empty
     current = rules.history.list()[0]
     rules.apply_restore(again)
@@ -338,7 +326,7 @@ def test_restore_skips_temporary_rules_from_previous_boot() -> None:
     snap = rules.history.list()[0]
     rules.add(_rule("Sonraki"))
     after_add = rules.history.list()[0]
-    rules._boot_time = lambda: 5000.0                        # yeniden başlatıldı
+    rules._boot_time = lambda: 5000.0
     plan = rules.plan_restore(after_add.id)
     assert [r.name for r in plan.skipped] == ["Geçici"]
     assert snap.id < after_add.id
@@ -352,9 +340,6 @@ def test_history_is_pruned() -> None:
     for i in range(5):
         hist.record(f"op{i}", [])
     assert [s.operation for s in hist.list()] == ["op4", "op3", "op2"]
-
-
-# ---- arayüz ---------------------------------------------------------------------------------
 
 
 def test_history_dialog_restores_after_confirmation(qtbot: Any) -> None:
@@ -390,12 +375,9 @@ def test_history_dialog_warns_about_risky_rules(qtbot: Any) -> None:
     mgr.rules.remove(rid)
     dlg = RuleHistoryDialog(ManagerRulesProvider(mgr, requires_prompt=False))
     qtbot.addWidget(dlg)
-    dlg.table.selectRow(0)                                   # silme öncesi: kural geri gelir
+    dlg.table.selectRow(0)
     confirm = dlg.confirm_selected()
     assert confirm is not None and "SSH" in confirm.details.text()
-
-
-# ---- yardımcı süreç sertleştirmesi -------------------------------------------------------------
 
 
 def test_helper_runs_python_isolated() -> None:
@@ -403,9 +385,6 @@ def test_helper_runs_python_isolated() -> None:
 
     argv = helper_base_command()
     assert argv[1:] == ["-I", "-m", "batcave.helper"]
-
-
-# ---- Phase 10: paketlenmiş sürümde yardımcı süreç konumu ------------------------------------
 
 
 @pytest.mark.skipif(not hasattr(os, "geteuid"), reason="POSIX dosya sahipliği")
@@ -419,7 +398,6 @@ def test_frozen_linux_requires_root_owned_wrapper(monkeypatch: pytest.MonkeyPatc
     wrapper = tmp_path / "batcave-helper"
     wrapper.write_text("#!/bin/sh\n")
     monkeypatch.setattr(el, "LINUX_HELPER_WRAPPER", wrapper)
-    # Dosya test kullanıcısına ait (root değil) -> yükseltme reddedilir.
     if os.geteuid() != 0:
         with pytest.raises(PrivilegeError, match="deb"):
             el.helper_base_command()
@@ -435,12 +413,12 @@ def test_trusted_system_file_rules(tmp_path: Path) -> None:
     from batcave.services.elevation import trusted_system_file
 
     f = tmp_path / "x"
-    assert not trusted_system_file(f)                       # yok
+    assert not trusted_system_file(f)
     f.write_text("x")
     f.chmod(0o755)
-    assert trusted_system_file(f) is (os.geteuid() == 0)    # yalnızca root'a aitse
+    assert trusted_system_file(f) is (os.geteuid() == 0)
     f.chmod(0o777)
-    assert not trusted_system_file(f)                       # herkes yazabiliyor
+    assert not trusted_system_file(f)
 
 
 def test_frozen_windows_requires_program_files(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -49,7 +49,6 @@ from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule, FirewallStatus
 from batcave.services.firewall_manager import FirewallManager
 
-# Bu genisligin altinda sidebar otomatik daralir (kullanici elle acmadiysa).
 AUTO_COLLAPSE_WIDTH = 1180
 
 _PRIVILEGE_TEXT = {
@@ -68,8 +67,6 @@ class MainWindow(QMainWindow):
         self._prefs: dict[str, object] = {}
         self._quitting = False
         self._tray_hint_shown = False
-        #: Gerçek uygulamada True: pencere gerçekten kapanınca uygulama çıkar (tepsi
-        #: kullanıldığı için QApplication.quitOnLastWindowClosed kapalıdır).
         self.quit_app_on_close = False
         self._manager = manager
         if providers is None:
@@ -125,8 +122,6 @@ class MainWindow(QMainWindow):
         row.addWidget(self.sidebar)
         row.addWidget(right, 1)
         self.setCentralWidget(central)
-        # Acilista klavye odagi ilk menu dugmesine dusmesin: odak halkasi ikinci bir
-        # "secili" oge gibi gorunuyordu (Design Phase 6). Tab ile gezinme aynen calisir.
         central.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         central.setFocus()
 
@@ -159,7 +154,6 @@ class MainWindow(QMainWindow):
         self.apply_preferences(self.settings_page.saved_values(), startup=True)
         self.sidebar.select(0)
 
-    # ---- navigasyon -----------------------------------------------------------------
     def navigate(self, key: str) -> None:
         self.sidebar.select(index_of(key))
 
@@ -187,12 +181,10 @@ class MainWindow(QMainWindow):
         for seq, fn in bindings:
             sc = QShortcut(seq, self)
             sc.activated.connect(fn)
-        # Delete yalnizca kural tablosu odaktayken (yanlislikla silme olmasin; yine onay ister)
         delete = QShortcut(QKeySequence.StandardKey.Delete, self.rules_page.table)
         delete.setContext(Qt.ShortcutContext.WidgetShortcut)
         delete.activated.connect(self.rules_page.delete_selected)
 
-    # ---- sayfalar arasi ---------------------------------------------------------------
     def _notify(self, title: str, message: str, status: object) -> None:
         self.notifications.notify(title, message,
                                   status if isinstance(status, Status) else Status.INFO)
@@ -218,10 +210,9 @@ class MainWindow(QMainWindow):
         if not toasted or not self._pref("desktop_notifications", False):
             return
         if self.isVisible() and not self.isMinimized() and self.isActiveWindow():
-            return  # pencere önde: toast yeterli
+            return
         self.tray.message(n.title, n.message, n.status)
 
-    # ---- tercihler ----------------------------------------------------------------------
     def apply_preferences(self, values: dict[str, object], startup: bool = False) -> None:
         """Kaydedilmiş görünüm/bildirim/tepsi ayarlarını uygular."""
         self._prefs = dict(values)
@@ -296,7 +287,7 @@ class MainWindow(QMainWindow):
         if isinstance(days, int) and retention is not None:
             try:
                 retention(days)
-            except Exception as exc:  # noqa: BLE001 - kullanıcıya bildirilir
+            except Exception as exc:  # noqa: BLE001
                 self.notifications.notify(tr("Eski olaylar silinemedi"), str(exc), Status.WARNING)
 
     def _on_rules_changed(self, status: FirewallStatus, rules: list[FirewallRule]) -> None:
@@ -324,14 +315,13 @@ class MainWindow(QMainWindow):
         assert isinstance(kind, EventKind)
         try:
             self.providers.events.record(kind, title, rule, action)
-        except Exception as exc:  # noqa: BLE001 - kayıt hatası kullanıcıya bildirilir
+        except Exception as exc:  # noqa: BLE001
             self.notifications.notify(tr("Olay kaydedilemedi"), str(exc), Status.WARNING)
             return
         self.dashboard.refresh_events()
         if self.events_page.isVisible():
             self.events_page.refresh()
 
-    # ---- klavye ---------------------------------------------------------------------
     def current_page(self) -> QWidget:
         return self.content.page_at(self.content.currentIndex())
 
@@ -362,7 +352,6 @@ class MainWindow(QMainWindow):
         if panel is not None and panel.isVisible():
             panel.close_panel()
 
-    # ---- durum ----------------------------------------------------------------------
     def _init_status(self) -> None:
         """Yetki gerektirmeyen bilgilerden sistem durumu (pkexec/UAC istemi acmaz)."""
         ov = self._manager.overview()
@@ -394,7 +383,6 @@ class MainWindow(QMainWindow):
         else:
             self.header.set_system_status(tr("Firewall pasif"), Status.DANGER, status.summary)
 
-    # ---- pencere boyutu --------------------------------------------------------------
     def _apply_default_size(self) -> None:
         w, h = SIZES.window_default_w, SIZES.window_default_h
         screen = QGuiApplication.primaryScreen()

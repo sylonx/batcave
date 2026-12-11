@@ -41,7 +41,6 @@ def runner() -> Iterator[nft.NftRunner]:
 
 
 def test_full_lifecycle(runner: nft.NftRunner) -> None:
-    # Baska bir "sistem" tablosu olustur; Batcave buna dokunmamali.
     subprocess.run([find_nft(), "add", "table", "ip", "system_fw"], check=True)
     subprocess.run([find_nft(), "add", "chain", "ip", "system_fw", "in",
                     "{ type filter hook input priority 0; policy accept; }"], check=True)
@@ -61,7 +60,6 @@ def test_full_lifecycle(runner: nft.NftRunner) -> None:
     assert own["bbbbbbbbbbbb"].destination == "2001:db8::/32"
     assert status.managed_rule_count == 2 and status.total_rule_count == 3
 
-    # Guncelleme yon degistirebilir (tek islemde sil + ekle)
     nft.update_rule(runner, a, FirewallRule("SSH out", Direction.OUTBOUND, Action.ALLOW,
                                             Protocol.TCP, remote_ports="22"))
     own = {r.id: r for r in nft.parse_ruleset(runner.list_ruleset())[1] if r.managed}
@@ -73,7 +71,6 @@ def test_full_lifecycle(runner: nft.NftRunner) -> None:
 
     assert nft.remove_own_table(runner) is True
     status, rules = nft.parse_ruleset(runner.list_ruleset())
-    # Sistem tablosu ve kurali yerinde, Batcave tablosu yok
     assert status.details["tables"] == "ip system_fw"
     assert len(rules) == 1 and not rules[0].managed and rules[0].action is Action.BLOCK
     subprocess.run([find_nft(), "delete", "table", "ip", "system_fw"], check=True)
@@ -82,7 +79,7 @@ def test_full_lifecycle(runner: nft.NftRunner) -> None:
 def test_failed_transaction_changes_nothing(runner: nft.NftRunner) -> None:
     nft.add_rule(runner, FirewallRule("A", Direction.INBOUND, Action.BLOCK), "cccccccccccc")
     before = runner.list_ruleset()
-    bad = nft.delete_rule_command("input", 99999)  # olmayan handle -> islem basarisiz
+    bad = nft.delete_rule_command("input", 99999)
     good = nft.add_rule_command(FirewallRule("B", Direction.INBOUND, Action.BLOCK,
                                              id="dddddddddddd"))
     with pytest.raises(nft.NftError):
@@ -124,16 +121,14 @@ def test_boot_restore_document_with_real_nft(runner: nft.NftRunner, tmp_path: ob
     path = tmp_path / "permanent-rules.json"  # type: ignore[operator]
     path.write_text(json.dumps(doc), encoding="utf-8")
 
-    # 1) tablo varken (servis tekrar çalışırsa): tablo yalnızca kalıcı kurallarla yenilenir
     subprocess.run([find_nft(), "-j", "-f", str(path)], check=True)
     own = [r for r in nft.parse_ruleset(runner.list_ruleset())[1] if r.managed]
     assert [(r.id, r.temporary) for r in own] == [("aaaaaaaaaaaa", False)]
-    # 2) yeniden başlatma benzetimi: tablo yokken
     nft.remove_own_table(runner)
     subprocess.run([find_nft(), "-j", "-f", str(path)], check=True)
     status, rules = nft.parse_ruleset(runner.list_ruleset())
     assert [r.name for r in rules if r.managed] == ["Kalıcı"]
-    assert "ip system_fw" in status.details["tables"]      # sistem tablosu yerinde
+    assert "ip system_fw" in status.details["tables"]
     subprocess.run([find_nft(), "delete", "table", "ip", "system_fw"], check=True)
 
 
@@ -182,7 +177,6 @@ def test_replace_own_rules_atomic_and_backup_restorable(runner: nft.NftRunner,
     own = {r.id: r for r in nft.own_rules(runner.list_ruleset())}
     assert set(own) == {"bbbbbbbbbbbb", "cccccccccccc"} and own["bbbbbbbbbbbb"].log
 
-    # Geçersiz port -> nft reddeder; önceki hal aynen kalır (atomik).
     bad = [FirewallRule("Bozuk", Direction.INBOUND, Action.BLOCK, id="dddddddddddd")]
     original_cmds = nft.rule_commands
     try:
@@ -194,10 +188,8 @@ def test_replace_own_rules_atomic_and_backup_restorable(runner: nft.NftRunner,
         nft.rule_commands = original_cmds
     assert {r.id for r in nft.own_rules(runner.list_ruleset())} == {"bbbbbbbbbbbb",
                                                                     "cccccccccccc"}
-    # Sistem tablosu dokunulmadan duruyor
     assert "system_fw" in runner.list_ruleset_text()
 
-    # Tam yedek: nft -f ile gerçekten eski haline döner (yalnızca test namespace'inde).
     subprocess.run([find_nft(), "-f", str(backup)], check=True)
     assert {r.id for r in nft.own_rules(runner.list_ruleset())} == {"aaaaaaaaaaaa"}
     subprocess.run([find_nft(), "delete", "table", "ip", "system_fw"], check=True)

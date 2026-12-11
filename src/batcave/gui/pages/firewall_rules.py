@@ -64,11 +64,8 @@ _STATE_FILTER = (tr("Tüm durumlar"), tr("Etkin"), tr("Devre dışı"), tr("Fire
 
 
 class FirewallRulesPage(Page):
-    #: (baslik, mesaj, Status) -> MainWindow bildirim merkezine iletir
     notify = Signal(str, str, object)
-    #: (FirewallStatus, list[FirewallRule]) - yukleme ve her degisiklikten sonra
     rules_changed = Signal(object, object)
-    #: (olay basligi, kural adi) - basarili kural degisikligi (Security Events'e yazilir)
     rule_event = Signal(str, str)
 
     def __init__(self, provider: RulesProvider) -> None:
@@ -80,7 +77,6 @@ class FirewallRulesPage(Page):
         self._busy = False
         self._loaded = False
 
-        # ---- arac cubugu -------------------------------------------------------------
         bar = Toolbar()
         self.search = SearchBar(tr("Kural, IP veya port ara..."))
         self.search.textChanged.connect(self._fill)
@@ -107,7 +103,6 @@ class FirewallRulesPage(Page):
         bar.add_right(self.add_button)
         self.body.addWidget(bar)
 
-        # ---- secim cubugu ------------------------------------------------------------
         self.selection_bar = QFrame()
         self.selection_bar.setProperty("selection-bar", True)
         sb = QHBoxLayout(self.selection_bar)
@@ -128,7 +123,6 @@ class FirewallRulesPage(Page):
             sb.addWidget(b)
         self.body.addWidget(self.selection_bar)
 
-        # ---- tablo -------------------------------------------------------------------
         self.table = DataTable(COLUMNS, MONO_COLUMNS, stretch_column=0)
         self.table.setMinimumHeight(360)
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -147,7 +141,6 @@ class FirewallRulesPage(Page):
             self._show_prompt_state()
         self._on_selection()
 
-    # ---- yukleme -----------------------------------------------------------------------
     def _show_prompt_state(self) -> None:
         e = self.view.empty
         e.title.setText(tr("Kuralları okumak yetki gerektirir"))
@@ -211,7 +204,6 @@ class FirewallRulesPage(Page):
         self.history_button.setEnabled(not busy)
         self._on_selection()
 
-    # ---- filtreleme --------------------------------------------------------------------
     def visible_rules(self) -> list[FirewallRule]:
         needle = search_key(self.search.text().strip())
         d, a = self.direction_filter.currentIndex(), self.action_filter.currentIndex()
@@ -264,7 +256,6 @@ class FirewallRulesPage(Page):
         parts.append(tr("Sistem kuralları salt-okunurdur."))
         self.footer.setText("  ·  ".join(parts))
 
-    # ---- secim -------------------------------------------------------------------------
     def selected_rule(self) -> FirewallRule | None:
         key = self.table.selected_key()
         if key is None:
@@ -322,7 +313,6 @@ class FirewallRulesPage(Page):
         add(tr("Sil"), "trash-2", self.delete_selected, editable)
         menu.exec(self.table.viewport().mapToGlobal(pos))
 
-    # ---- islemler ----------------------------------------------------------------------
     def _dialog(self, rule: FirewallRule | None = None, **kw: Any) -> RuleDialog:
         p = self._provider
         return RuleDialog(rule, supports_program=p.supports_program,
@@ -515,14 +505,13 @@ class FirewallRulesPage(Page):
 
         self._run(work, done, tr("Kurallar geri yüklenemedi"))
 
-    # ---- yardimcilar -------------------------------------------------------------------
     def _replace(self, rule_id: str, rule: FirewallRule) -> None:
         self._rules = [rule if r.id == rule_id else r for r in self._rules]
 
     def _boot_note(self, rule: FirewallRule) -> str:
         try:
             return self._provider.boot_hook_note(rule)
-        except Exception as exc:  # noqa: BLE001 - not yalnızca bilgi; hata gösterilir
+        except Exception as exc:  # noqa: BLE001
             return tr("Açılış servisi durumu okunamadı: {exc}", exc=exc)
 
     def _run(self, work: Callable[[], WriteResult], done: Callable[[WriteResult], None],
@@ -558,8 +547,6 @@ class FirewallRulesPage(Page):
         self.rule_event.emit(f"{title}: {name}", name)
         if self._status is not None:
             self.rules_changed.emit(self._status, list(self._rules))
-
-
 
 
 def _state_index(rule: FirewallRule) -> int:

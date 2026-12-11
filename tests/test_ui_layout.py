@@ -128,14 +128,12 @@ def test_rules_toolbar_wraps_filters_when_narrow(window: MainWindow, qtbot: Any)
     resize_or_skip(window, 1000, 650)
     _settle(qtbot)
     bar = window.rules_page.direction_filter.parentWidget()
-    # Tek satira sigmiyorsa filtreler ikinci satira iner (font olculerine gore degisir)
     assert bar.wrapped == (bar._needed_width() > bar.width())
     for f in bar._filters:
         assert f.width() + 4 >= f.sizeHint().width()
     resize_or_skip(window, 1920, 1080)
     _settle(qtbot)
     assert not bar.wrapped
-    # Zorla dar: her durumda kirilmali
     resize_or_skip(window, 1000, 650)
     window.sidebar.set_collapsed(False, animate=False)
     _settle(qtbot)
@@ -152,9 +150,6 @@ def test_readable_pages_are_centered_on_wide_screens(window: MainWindow, qtbot: 
     left = page.x()
     right = viewport.width() - page.x() - page.width()
     assert abs(left - right) <= 2
-
-
-# ---- erisilebilirlik ----------------------------------------------------------------------
 
 
 def _contrast(a: str, b: str) -> float:
@@ -176,7 +171,6 @@ def test_text_colors_meet_wcag_aa() -> None:
                   "success", "warning", "info"):
         for bg in surfaces:
             assert _contrast(getattr(P, token), bg) >= 4.5, (token, bg)
-    # Kirmizi metin (hata/engelle) kartlar uzerinde AA; en acik yuzeyde buyuk metin siniri
     for bg in (P.bg_main, P.bg_sidebar, P.bg_card):
         assert _contrast(P.danger, bg) >= 4.5
     for bg in (P.button_primary, P.button_primary_hover, P.button_danger,

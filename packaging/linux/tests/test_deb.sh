@@ -1,4 +1,3 @@
-# Konteyner testi: docker run -v <derleme klasörü>:/work python:3.13-trixie sh /work/test_deb.sh
 set -u
 cd /work/batcave/build
 echo "== Debian sürümü"; cat /etc/debian_version; ldd --version | head -1

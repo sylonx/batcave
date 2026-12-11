@@ -83,7 +83,7 @@ def test_tr_translates_and_formats(lang: Any) -> None:
     lang("en")
     assert tr("Kural silindi") == "Rule deleted"
     assert tr("Kural eklendi: {name}", name="SSH") == "Rule added: SSH"
-    assert tr("Katalogda olmayan metin") == "Katalogda olmayan metin"   # Türkçe yedek
+    assert tr("Katalogda olmayan metin") == "Katalogda olmayan metin"
 
 
 def test_context_distinguishes_same_turkish_text(lang: Any) -> None:
@@ -103,15 +103,15 @@ def test_language_detection(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
     settings = tmp_path / "settings.json"
     monkeypatch.setattr(i18n, "_settings_file", lambda: settings)
     monkeypatch.delenv("BATCAVE_LANG", raising=False)
-    assert i18n._detect() == "tr"                       # ayar dosyası yok
+    assert i18n._detect() == "tr"
     settings.write_text('{"language": "en"}', encoding="utf-8")
     assert i18n._detect() == "en"
     settings.write_text('{"language": "xx"}', encoding="utf-8")
-    assert i18n._detect() == "tr"                       # geçersiz değer: kaynak dil
+    assert i18n._detect() == "tr"
     settings.write_text("bozuk", encoding="utf-8")
     assert i18n._detect() == "tr"
     monkeypatch.setenv("BATCAVE_LANG", "en")
-    assert i18n._detect() == "en"                       # ortam değişkeni önce gelir
+    assert i18n._detect() == "en"
 
 
 def test_settings_file_matches_app_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -95,7 +95,7 @@ def test_gui_shows_write_errors(qtbot: Any, monkeypatch: pytest.MonkeyPatch) -> 
     qtbot.waitUntil(lambda: bool(seen), timeout=3000)
     assert seen[0][1] == "Yetki isteği iptal edildi" and seen[0][2] is Status.DANGER
     assert all(r.name != "Yeni" for r in page._rules)
-    assert page.add_button.isEnabled()                       # meşgul durumda kalmadı
+    assert page.add_button.isEnabled()
 
 
 def test_gui_load_error_shows_error_state(qtbot: Any) -> None:
@@ -120,7 +120,7 @@ def test_gui_load_error_shows_error_state(qtbot: Any) -> None:
 def test_logging_writes_rotating_file(tmp_path: Path) -> None:
     log_file = tmp_path / "batcave.log"
     configure_logging(log_file)
-    configure_logging(log_file)                              # tekrar: handler çoğalmaz
+    configure_logging(log_file)
     logging.getLogger("batcave.test").error("deneme hatası")
     for h in logging.getLogger().handlers:
         h.flush()

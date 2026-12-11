@@ -26,15 +26,14 @@ class EventRecord:
     time: datetime
     category: EventCategory
     message: str
-    action: str = ""           # İşlem: "Engellendi", "İzin verildi", "Kural eklendi" ...
-    source: str = ""           # kaynak IP
-    destination: str = ""      # hedef IP
-    port: int | None = None    # hedef port
+    action: str = ""
+    source: str = ""
+    destination: str = ""
+    port: int | None = None
     protocol: str = ""
     process: str = ""
-    rule: str = ""             # ilgili kural adı
+    rule: str = ""
     detail: str = ""
-    #: Aynı günlük satırının iki kez içe aktarılmasını önler (bağlantı olayları).
     fingerprint: str | None = None
     id: int = 0
 

@@ -57,7 +57,7 @@ class TextField(QWidget):
         layout.addWidget(self.label)
         layout.addWidget(self.input)
         layout.addWidget(self.helper)
-        layout.addStretch(1)  # yan yana alanlarda girdiler ayni hizada kalsin
+        layout.addStretch(1)
 
     def text(self) -> str:
         return self.input.text()

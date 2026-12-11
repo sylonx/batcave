@@ -44,7 +44,6 @@ def test_nft_comment_roundtrip_keeps_temporary_flag() -> None:
         back = nft.parse_own_rule(_own(rule)["rule"])
         assert back is not None
         assert (back.name, back.temporary) == (rule.name, rule.temporary)
-    # Adı "t" olan kalıcı kural geçici sanılmaz
     t = nft.parse_own_rule(_own(FirewallRule("t", Direction.INBOUND, Action.BLOCK,
                                              id="cccccccccccc"))["rule"])
     assert t is not None and t.name == "t" and not t.temporary
@@ -58,7 +57,7 @@ def test_restore_document_has_only_own_permanent_rules() -> None:
     assert doc[1] == {"delete": {"table": {"family": "inet", "name": "batcave"}}}
     rules = [c["add"]["rule"] for c in doc if "rule" in c.get("add", {})]
     assert [r["comment"] for r in rules] == ["batcave:aaaaaaaaaaaa:Kalıcı SSH"]
-    for cmd in doc:  # hiçbir komut başka tabloya dokunmaz
+    for cmd in doc:
         body = next(iter(next(iter(cmd.values())).values()))
         assert body["family"] == "inet"
         assert body.get("table", body.get("name")) == "batcave"
@@ -83,18 +82,18 @@ def test_install_sync_uninstall(tmp_path: Path) -> None:
         calls.append(args)
 
     assert not linux_boot.is_installed(paths)
-    assert linux_boot.sync([_own(PERM)], paths) is False   # kurulu değilken dosya yazılmaz
+    assert linux_boot.sync([_own(PERM)], paths) is False
     assert not paths.rules_file.exists()
 
     linux_boot.install([_own(PERM), _own(TEMP)], "/usr/sbin/nft", paths, systemctl)
     assert linux_boot.is_installed(paths)
     assert calls == [("daemon-reload",), ("enable", linux_boot.UNIT_NAME)]
-    if os.name == "posix":                    # Windows dosya izinlerini böyle tutmaz
+    if os.name == "posix":
         assert stat.S_IMODE(paths.rules_file.stat().st_mode) == 0o600
     data = json.loads(paths.rules_file.read_text(encoding="utf-8"))
     assert sum("rule" in c.get("add", {}) for c in data["nftables"]) == 1
 
-    assert linux_boot.sync([], paths) is True              # kural silinince dosya güncellenir
+    assert linux_boot.sync([], paths) is True
     data = json.loads(paths.rules_file.read_text(encoding="utf-8"))
     assert not any("rule" in c.get("add", {}) for c in data["nftables"])
 
@@ -179,12 +178,9 @@ def test_boot_hook_failure_is_reported_not_swallowed(
     monkeypatch.setattr(linux_boot, "install", boom)
     r = helper.dispatch("linux.add_rule", {"rule": {
         "name": "x", "direction": "inbound", "action": "block"}, "boot_hook": True})
-    assert r["ok"] and r["result"]["id"]                      # kural uygulandı
+    assert r["ok"] and r["result"]["id"]
     assert r["result"]["boot_hook"] == "failed"
     assert "systemctl" in r["result"]["boot_hook_error"]
-
-
-# ---- Windows ---------------------------------------------------------------------------
 
 
 class ComError(Exception):
@@ -281,7 +277,7 @@ def test_task_install_status_uninstall() -> None:
     action = td.Actions.items[0]
     assert action.Path == ps and "-EncodedCommand" in action.Arguments
     assert windows_task.is_installed(sched) is True
-    windows_task.install(sched, ps)                      # idempotent
+    windows_task.install(sched, ps)
     assert windows_task.uninstall(sched) is True
     assert windows_task.is_installed(sched) is False
     assert windows_task.uninstall(sched) is False
@@ -291,10 +287,10 @@ def test_task_install_status_uninstall() -> None:
 def test_not_found_recognises_both_com_error_shapes() -> None:
     from batcave.backends import windows_task as t
 
-    assert t._not_found(_com_error(-2147024894))           # pywin32 IDispatch biçimi
+    assert t._not_found(_com_error(-2147024894))
     assert t._not_found(_com_error(-2147024893))
-    assert t._not_found(ComError(-2147024894, "doğrudan"))  # HRESULT ilk argümanda
-    assert not t._not_found(_com_error(-2147024891))       # erişim engellendi
+    assert t._not_found(ComError(-2147024894, "doğrudan"))
+    assert not t._not_found(_com_error(-2147024891))
     assert not t._not_found(ComError("metin"))
     assert not t._not_found(ComError(-2147352567, "x", None, None))
 

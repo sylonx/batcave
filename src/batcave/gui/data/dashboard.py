@@ -38,10 +38,7 @@ from batcave.services.firewall_manager import FirewallManager, SystemOverview
 
 log = logging.getLogger(__name__)
 
-# ---- modeller ---------------------------------------------------------------------------
 
-
-#: Arayüzdeki olay türleri, kayıttaki kategorilerin aynısıdır.
 EventKind = EventCategory
 
 
@@ -111,7 +108,6 @@ class TrafficSource(Protocol):
 
 class DashboardProvider(Protocol):
     traffic: TrafficSource
-    #: Firewall durumunu okumak parola/UAC istemi acar mi? (Linux, yetkisiz)
     status_requires_prompt: bool
 
     def firewall(self) -> tuple[FirewallStatus, RuleSummary]: ...
@@ -154,9 +150,6 @@ def _system_info(ov: SystemOverview) -> SystemInfo:
     return SystemInfo(rows, caps, ov.elevation_supported)
 
 
-# ---- trafik kaynaklari -------------------------------------------------------------------
-
-
 class PsutilTrafficSource:
     """Tüm arayüzlerin toplam sayaclari (yetki gerektirmez, mikro saniyeler surer)."""
 
@@ -171,7 +164,7 @@ class SyntheticTrafficSource:
     """Gercekci gorunen yapay trafik: taban + dalga + ara sira patlama."""
 
     def __init__(self, seed: int = 7, clock: Callable[[], float] = time.monotonic) -> None:
-        self._rng = random.Random(seed)  # noqa: S311 - yalnizca demo verisi
+        self._rng = random.Random(seed)  # noqa: S311
         self._clock = clock
         self._t0 = clock()
         self._last = self._t0
@@ -194,10 +187,7 @@ class SyntheticTrafficSource:
         return int(self._sent), int(self._recv)
 
 
-# ---- saglayicilar ------------------------------------------------------------------------
-
-
-def _query_security_center() -> list[SecurityProduct]:  # pragma: no cover - Windows
+def _query_security_center() -> list[SecurityProduct]:  # pragma: no cover
     from batcave.backends.windows_security_center import query_products
 
     return query_products()
@@ -228,11 +218,10 @@ class LiveDashboardProvider:
             )
         except (psutil.AccessDenied, OSError):
             active = None
-        # Engellenen / izin verilen: DashboardPage olay kaydından (counts_since) doldurur.
         return Counters(active, None, None)
 
     def recent_events(self, limit: int = 8) -> list[EventItem]:
-        return []  # Son olaylar DashboardPage'te olay kaydından okunur.
+        return []
 
     def system_info(self) -> SystemInfo:
         return _system_info(self._manager.overview())
@@ -250,7 +239,6 @@ class LiveDashboardProvider:
         try:
             return third_party_active(self._security_center())
         except SecurityCenterUnavailable as exc:
-            # Windows Server'da SecurityCenter2 yoktur; uyarı gösterilmez, nedeni kaydedilir.
             log.warning("%s", exc)
             return []
 
@@ -263,7 +251,7 @@ class DemoDashboardProvider:
     def __init__(self, manager: FirewallManager, seed: int = 7) -> None:
         self._manager = manager
         self.traffic: TrafficSource = SyntheticTrafficSource(seed)
-        self._rng = random.Random(seed)  # noqa: S311 - yalnizca demo verisi
+        self._rng = random.Random(seed)  # noqa: S311
         self._blocked = 37
         self._allowed = 2418
 

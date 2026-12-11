@@ -24,7 +24,6 @@ KIND_TR = {
     EventKind.APPLICATION: tr("Uygulama olayları"),
     EventKind.SYSTEM: tr("Sistem olayları"),
 }
-#: Tablo ve CSV için kısa kategori adı
 KIND_SHORT = {
     EventKind.BLOCKED: tr("Engellenen"),
     EventKind.ALLOWED: tr("İzin verilen"),
@@ -41,7 +40,6 @@ KIND_ICON = {
     EventKind.APPLICATION: "app-window",
     EventKind.SYSTEM: "info",
 }
-#: Filtre çipi sırası (0 = Tümü)
 KIND_ORDER = (EventKind.BLOCKED, EventKind.ALLOWED, EventKind.RULE_CHANGE,
               EventKind.FIREWALL_STATUS, EventKind.APPLICATION, EventKind.SYSTEM)
 
@@ -49,7 +47,7 @@ KIND_ORDER = (EventKind.BLOCKED, EventKind.ALLOWED, EventKind.RULE_CHANGE,
 @dataclass(frozen=True, slots=True)
 class SecurityEvent:
     id: int
-    time: datetime            # yerel saat (saat dilimi bilgisiz)
+    time: datetime
     kind: EventKind
     title: str
     source: str = ""
@@ -58,7 +56,7 @@ class SecurityEvent:
     process: str = ""
     rule: str = ""
     detail: str = ""
-    action: str = ""          # İşlem
+    action: str = ""
     port: int | None = None
 
     @property
@@ -79,7 +77,6 @@ class ConnectionLogControl(Protocol):
 
 
 class EventsProvider(Protocol):
-    #: Bağlantı olayları (engellenen/izin verilen) firewall günlüğünden alınabiliyor mu?
     connection_events: bool
     note: str
     connection_log: ConnectionLogControl | None
@@ -161,7 +158,7 @@ class DemoConnectionLog:
             return ImportResult(0, 0, tr("Windows günlüğünü okumak yönetici onayı ister."))
         self.imports += 1
         if self.imports > 1:
-            return ImportResult(0, 0)          # yeni kayıt yok
+            return ImportResult(0, 0)
         now = datetime.now().replace(microsecond=0)
         self._provider.add(SecurityEvent(
             0, now, EventKind.BLOCKED, tr("Gelen bağlantı engellendi"), "203.0.113.99",
@@ -181,10 +178,9 @@ class DemoEventsProvider:
 
     def __init__(self, seed: int = 5, count: int = 140, platform: str = "linux") -> None:
         self.connection_log: ConnectionLogControl | None = DemoConnectionLog(self, platform)
-        rng = random.Random(seed)  # noqa: S311 - yalnizca demo verisi
+        rng = random.Random(seed)  # noqa: S311
         now = datetime.now().replace(microsecond=0)
         b, a = EventKind.BLOCKED, EventKind.ALLOWED
-        # (tür, olay, işlem, kaynak, hedef, port, protokol, süreç, kural)
         templates: list[tuple[EventKind, str, str, str, str, int | None, str, str, str]] = [
             (b, tr("Gelen bağlantı engellendi"), tr("Engellendi"), "203.0.113.45", "192.168.1.24",
              22,
@@ -247,8 +243,6 @@ class DemoEventsProvider:
                                detail=tr("Değişiklik kullanıcı tarafından onaylandı."),
                                action=action))
 
-
-# ---- CSV --------------------------------------------------------------------------------
 
 CSV_HEADER = (tr("Zaman"), tr("Kategori"), tr("İşlem"), tr("Olay"), tr("Kaynak IP"),
               tr("Hedef IP"), tr("Port"),

@@ -47,7 +47,7 @@ def _psutil_process(pid: int) -> tuple[str, str]:
 def _access_denied() -> tuple[type[BaseException], ...]:
     try:
         import psutil
-    except ImportError:  # pragma: no cover - psutil zorunlu bağımlılık
+    except ImportError:  # pragma: no cover
         return (PermissionError,)
     return (psutil.AccessDenied, PermissionError)
 
@@ -84,7 +84,7 @@ class ConnectionMonitor:
         hidden = 0
         seen: set[int] = set()
         for c in raw:
-            pid = c.pid if c.pid else None   # 0 = sistem/bilinmeyen (Windows'ta System Idle)
+            pid = c.pid if c.pid else None
             if pid is not None:
                 seen.add(pid)
             name, exe = self._lookup(pid)

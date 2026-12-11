@@ -82,7 +82,7 @@ def parse_ports(value: str) -> list[PortRange]:
                                  MAX_PORT_ITEMS=MAX_PORT_ITEMS))
     result: list[PortRange] = []
     for item in items:
-        if not re.fullmatch(r"[0-9]{1,5}(-[0-9]{1,5})?", item):   # yalnızca ASCII rakam
+        if not re.fullmatch(r"[0-9]{1,5}(-[0-9]{1,5})?", item):
             raise ValidationError(tr("Geçersiz port: {item!r}", item=item))
         start_s, _, end_s = item.partition("-")
         start, end = int(start_s), int(end_s or start_s)
@@ -106,7 +106,6 @@ def parse_address(value: str) -> IPNetwork | None:
     if not value or value.lower() in {"any", "*"}:
         return None
     if "%" in value:
-        # IPv6 bölge kimliği (fe80::1%eth0) firewall kurallarında desteklenmez.
         raise ValidationError(tr("Geçersiz IP/CIDR: {value!r} (arayüz eki '%' kullanılamaz)",
                                  value=value))
     try:

@@ -1,8 +1,3 @@
-# Dağıtım paketleri: Debian 13 .deb ve Windows kurulum programı.
-# Yayın: main dalında src/batcave/__init__.py içindeki __version__ değişince (veya "v*" etiketi
-# gönderilince) o sürümün GitHub Release'i yoksa oluşturulur (etiket v<sürüm>) ve apt deposu
-# (GitHub Pages, gh-pages dalı) güncellenir; kullanıcılar "apt update && apt upgrade" ile alır.
-# Elle (Actions > Paketler > Run workflow) ve paketlemeyi değiştiren PR'larda: derler ve test eder.
 name: Paketler
 
 on:
@@ -73,7 +68,7 @@ jobs:
           su deneme -c "QT_QPA_PLATFORM=offscreen timeout 15 batcave"
           rc=$?
           set -e
-          test "$rc" = "124"   # 15 sn boyunca hatasız çalıştı
+          test "$rc" = "124"
       - uses: actions/upload-artifact@v4
         with:
           name: batcave-debian13-deb

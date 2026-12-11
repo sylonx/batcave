@@ -26,9 +26,8 @@ from batcave.services.rule_store import RuleStore, StoredRule, utc_now
 
 log = logging.getLogger(__name__)
 
-#: ``FirewallRule.extra`` anahtarları (yalnızca görüntüleme; backend'e gönderilmez)
-EXTRA_STORED = "batcave_stored"      # devre dışı; yalnızca Batcave'de saklanıyor
-EXTRA_MISSING = "batcave_missing"    # Batcave'de etkin ama firewall'da bulunamadı
+EXTRA_STORED = "batcave_stored"
+EXTRA_MISSING = "batcave_missing"
 EXTRA_CREATED = "batcave_created_at"
 
 def current_boot_time() -> float | None:
@@ -37,7 +36,7 @@ def current_boot_time() -> float | None:
         import psutil
 
         return float(psutil.boot_time())
-    except Exception:  # noqa: BLE001 - yalnızca geçici kural ayrımı için; None = bilinmiyor
+    except Exception:  # noqa: BLE001
         log.warning("Sistem açılış zamanı okunamadı", exc_info=True)
         return None
 
@@ -65,7 +64,6 @@ class RestorePlan:
     add: list[FirewallRule] = field(default_factory=list)
     remove: list[FirewallRule] = field(default_factory=list)
     change: list[FirewallRule] = field(default_factory=list)
-    #: Önceki açılışa ait geçici kurallar: yeniden başlatmada silinmişlerdi, geri getirilmez.
     skipped: list[FirewallRule] = field(default_factory=list)
     boot_hook: bool = False
 
@@ -107,7 +105,6 @@ class RuleManager:
     def native_disable(self) -> bool:
         return self._backend.native_disable
 
-    # ---- okuma ------------------------------------------------------------------------
     def list_rules(self, managed_only: bool = False) -> list[FirewallRule]:
         rules = self.merge(self._backend.list_rules())
         return [r for r in rules if r.managed] if managed_only else rules
@@ -131,13 +128,12 @@ class RuleManager:
                 seen.add(rule.id)
                 s = stored.get(rule.id)
                 if s is None or (self.native_disable and s.rule.enabled != rule.enabled):
-                    # Kayıtta yok ya da Windows arayüzünden açılıp kapatılmış: sistem esastır.
                     adopted = _clean(rule, rule.id)
                     if s is not None:
                         adopted.description = adopted.description or s.rule.description
                     s = self._save(adopted)
                 if not rule.description:
-                    rule.description = s.rule.description  # nftables açıklama tutmaz
+                    rule.description = s.rule.description
                 self._annotate(rule, s)
             out.append(rule)
         for rule_id, s in stored.items():
@@ -178,7 +174,6 @@ class RuleManager:
             return True
         return s.rule.enabled
 
-    # ---- açılış servisi / görevi ----------------------------------------------------------
     def boot_hook_installed(self) -> bool | None:
         return self._backend.boot_hook_installed()
 
@@ -192,14 +187,12 @@ class RuleManager:
         return self._backend.needs_boot_hook(rule) and \
             self._backend.boot_hook_installed() is not True
 
-    # ---- yazma ------------------------------------------------------------------------
     def add(self, rule: FirewallRule) -> WriteResult:
         with self._tracked(tr("Kural eklendi: {name}", name=rule.name)):
             return self._add(rule)
 
     def _add(self, rule: FirewallRule) -> WriteResult:
         if not rule.enabled and not self.native_disable:
-            # Firewall'a hiç yazılmaz; yetki istemi açılmaz.
             checked = self._backend.check(rule)
             result = WriteResult(new_rule_id())
         else:
@@ -256,7 +249,6 @@ class RuleManager:
         except RuleNotFoundError:
             if s is None:
                 raise
-            # Firewall'dan zaten silinmiş (dışarıdan); kaydı da kaldır ve bunu bildir.
             log.warning("Kural firewall'da yoktu, yalnızca kayıt silindi: %s", rule_id)
         self.store.delete(rule_id)
         log.info("Kural kaldırıldı: %s", rule_id)
@@ -306,7 +298,6 @@ class RuleManager:
         log.warning("Tüm Batcave kuralları kaldırıldı: %s", result)
         return result
 
-    # ---- geçmiş / geri yükleme ------------------------------------------------------------
     def plan_restore(self, snapshot_id: int) -> RestorePlan:
         """Bir anlık görüntüye dönüşün etkisini hesaplar (hiçbir şey değiştirmez)."""
         snap = self.history.get(snapshot_id)

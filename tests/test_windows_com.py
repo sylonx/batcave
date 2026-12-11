@@ -29,7 +29,6 @@ class FakeComRule:
         self.__dict__.update(kw)
 
     def __setattr__(self, key: str, value: Any) -> None:
-        # Gercek COM gibi: protokol TCP/UDP degilken port atamak hata verir
         if key in ("LocalPorts", "RemotePorts") and value not in ("", "*") \
                 and self.__dict__.get("Protocol") not in (w.PROTO_TCP, w.PROTO_UDP):
             raise RuntimeError("COM error: ports need TCP/UDP")
@@ -46,7 +45,7 @@ class FakeRules:
     def Add(self, r: FakeComRule) -> None:  # noqa: N802
         self.items.append(r)
 
-    def Remove(self, name: str) -> None:  # noqa: N802 - gercek API: ada gore ilk eslesmeyi siler
+    def Remove(self, name: str) -> None:  # noqa: N802
         for r in self.items:
             if r.Name == name:
                 self.items.remove(r)
@@ -84,7 +83,7 @@ def _rule(**kw: Any) -> FirewallRule:
 def test_status_reports_profiles_without_changing_them() -> None:
     p = FakePolicy([])
     st = w.read_status(p)
-    assert st.active  # aktif profil (Private) acik
+    assert st.active
     names = {pr.name: pr for pr in st.profiles}
     assert names["Özel"].active and not names["Ortak"].enabled
     assert names["Etki alanı"].default_inbound is Action.BLOCK
@@ -102,7 +101,7 @@ def test_add_rule_tags_and_maps_addresses() -> None:
                                      source="203.0.113.0/24"), RID)
     added = p.Rules.items[-1]
     assert added.Grouping == "Batcave" and added.Name == f"Engelle [bcv:{RID}]"
-    assert added.RemoteAddresses == "203.0.113.0/24"  # gelen: kaynak = uzak
+    assert added.RemoteAddresses == "203.0.113.0/24"
     assert added.LocalAddresses == "*"
     assert added.Protocol == w.PROTO_TCP and added.LocalPorts == "3389"
     assert added.Action == w.ACTION_BLOCK
@@ -112,7 +111,7 @@ def test_list_rules_marks_ownership() -> None:
     p = FakePolicy([system_rule()])
     w.add_rule(p, FakeComRule, _rule(direction=Direction.OUTBOUND, destination="10.0.0.0/8",
                                      description="açıklama"), RID)
-    p.Rules.items[-1].RemoteAddresses = "10.0.0.0/255.0.0.0"  # Windows bu bicimde dondurur
+    p.Rules.items[-1].RemoteAddresses = "10.0.0.0/255.0.0.0"
     status, rules = w.snapshot(p)
     sys_r, own = rules
     assert not sys_r.managed and sys_r.destination == "LocalSubnet"

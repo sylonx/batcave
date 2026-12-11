@@ -13,32 +13,25 @@ from enum import StrEnum
 
 @dataclass(frozen=True, slots=True)
 class Palette:
-    # Yuzeyler (en koyudan en acige: derinlik hissi)
     bg_main: str = "#0B0D12"
     bg_sidebar: str = "#10131B"
     bg_card: str = "#151925"
     bg_elevated: str = "#1C2230"
-    # Turetilmis yardimci tonlar (palet disi yeni renk degil, yuzeylerin ara tonlari)
     border: str = "#232A3A"
     border_strong: str = "#2E3648"
     overlay: str = "rgba(5, 6, 10, 0.72)"
-    # Birincil
     primary: str = "#8B5CF6"
     primary_secondary: str = "#A78BFA"
     primary_hover: str = "#7C3AED"
     primary_subtle: str = "rgba(139, 92, 246, 0.14)"
-    # Metin
     text_primary: str = "#F3F4F6"
     text_secondary: str = "#9CA3AF"
-    # #6B7280 (spesifikasyon) kartlarda 3.6:1 kaliyordu; WCAG AA icin acildi (kullanici onayi).
     text_muted: str = "#818997"
     text_on_primary: str = "#FFFFFF"
-    # Durum
     success: str = "#22C55E"
     warning: str = "#F59E0B"
     danger: str = "#EF4444"
     danger_hover: str = "#DC2626"
-    # Beyaz yazili dolgu butonlari: AA (4.5:1) icin bir ton koyu (kullanici onayi).
     button_primary: str = "#7C3AED"
     button_primary_hover: str = "#6D28D9"
     button_danger: str = "#DC2626"
@@ -65,8 +58,8 @@ class Typography:
     )
     page_title: int = 22
     section_title: int = 16
-    card_title: int = 11      # BUYUK HARF etiket
-    metric: int = 24          # kartlardaki buyuk sayi
+    card_title: int = 11
+    metric: int = 24
     body: int = 13
     secondary: int = 13
     label: int = 12
@@ -102,7 +95,7 @@ class Radius:
 
 @dataclass(frozen=True, slots=True)
 class Sizes:
-    control_height: int = 34     # buton, input, dropdown
+    control_height: int = 34
     control_height_sm: int = 28
     icon: int = 16
     icon_lg: int = 20

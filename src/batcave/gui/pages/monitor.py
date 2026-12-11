@@ -73,7 +73,6 @@ class MonitorPage(Page):
         self._timer.setInterval(5000)
         self._timer.timeout.connect(self.refresh_interfaces)
 
-    # ---- yasam dongusu -----------------------------------------------------------------
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
         super().showEvent(event)
         self.refresh_interfaces()
@@ -135,7 +134,6 @@ class MonitorPage(Page):
         if self.table.select_key(name) is False:
             self.table.clearSelection()
 
-    # ---- ornekler ----------------------------------------------------------------------
     def _on_sample(self, up: float, down: float) -> None:
         self.upload.set_value(format_rate(up), Status.INFO if up else Status.NEUTRAL)
         self.download.set_value(format_rate(down), Status.ACCENT if down else Status.NEUTRAL)

@@ -27,10 +27,10 @@ WINDOWS_TAIL_LINES = 5000
 
 @dataclass(frozen=True, slots=True)
 class LogSourceStatus:
-    available: bool                 # bu platformda bir bağlantı günlüğü kaynağı var mı
-    needs_prompt: bool              # okumak yetki istemi açar mı
-    logging_enabled: bool | None    # Windows: profil günlüğü açık mı; Linux: kayıtlı kural var mı
-    can_toggle: bool                # günlük ayarı uygulamadan değiştirilebilir mi (Windows)
+    available: bool
+    needs_prompt: bool
+    logging_enabled: bool | None
+    can_toggle: bool
     summary: str
 
 
@@ -52,7 +52,6 @@ class ConnectionLogImporter:
         self._readable = kernel_log_readable
         self._family = manager.platform.family
 
-    # ---- durum ------------------------------------------------------------------------
     def _logged_rules(self) -> int:
         return sum(1 for s in self._manager.rules.store.all() if s.rule.log and s.rule.enabled)
 
@@ -76,7 +75,7 @@ class ConnectionLogImporter:
                 if settings_fn is not None:
                     s = settings_fn()
                     enabled = bool(s.dropped or s.allowed)
-            except Exception as exc:  # noqa: BLE001 - "bilinmiyor" olarak gösterilir
+            except Exception as exc:  # noqa: BLE001
                 log.warning("Windows günlük ayarı okunamadı: %s", exc)
             text = tr("Windows Firewall günlüğü (pfirewall.log) profil bazındadır ve kural adı "
                     "içermez. Okumak yönetici onayı (UAC) ister.")
@@ -86,7 +85,6 @@ class ConnectionLogImporter:
         return LogSourceStatus(False, False, None, False,
                                tr("Bu platformda bağlantı günlüğü desteklenmiyor."))
 
-    # ---- içe aktarma --------------------------------------------------------------------
     def _rule_names(self) -> dict[str, str]:
         return {s.rule.id: s.rule.name for s in self._manager.rules.store.all()
                 if s.rule.id is not None}

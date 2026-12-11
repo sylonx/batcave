@@ -28,14 +28,13 @@ from batcave.i18n import tr
 HISTORY_SECONDS = 300
 WINDOWS = {tr("Son 1 dakika"): 60, tr("Son 5 dakika"): 300, tr("Son 15 dakika"): 900,
            tr("Son 30 dakika"): 1800, tr("Son 1 saat"): 3600}
-#: Ayarlar > Ağ izleme > Grafik geçmişi seçenekleri (saniye).
 HISTORY_CHOICES = (300, 900, 1800, 3600)
 
 
 class TrafficSampler(QObject):
     """Kaynaktan saniyede bir okuyup hiz hesaplar ve geçmişi tutar."""
 
-    sampled = Signal(float, float)  # upload B/s, download B/s
+    sampled = Signal(float, float)
 
     def __init__(self, source: Any, interval_ms: int = 1000,
                  parent: QObject | None = None, history: int = HISTORY_SECONDS) -> None:
@@ -90,7 +89,7 @@ class TrafficSampler(QObject):
 
     def start(self) -> None:
         if not self._timer.isActive():
-            self._last = None  # duraklamadan sonra yanlis sicrama olmasin
+            self._last = None
             self._timer.start()
 
     def stop(self) -> None:
@@ -161,7 +160,6 @@ class TrafficChart(Card):
         self._window = 60
 
         self.range_select = Dropdown(self._window_labels())
-        # Genişlik metinden: sabit piksel Windows fontunda (Segoe UI) metni kesiyordu.
         self.range_select.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.range_select.currentTextChanged.connect(self._on_window)
         self.header.addWidget(self.range_select)
@@ -255,7 +253,6 @@ class TrafficChart(Card):
                v0=format_bytes(self.sampler.total_down), v1=format_bytes(self.sampler.total_up))
         )
 
-    # Gorunmezken ornekleme durur
     def showEvent(self, event: Any) -> None:  # noqa: N802
         super().showEvent(event)
         self.sampler.start()

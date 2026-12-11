@@ -28,7 +28,6 @@ from batcave.services.executor import Executor
 NFT_TABLE_FAMILY = "inet"
 NFT_TABLE_NAME = "batcave"
 
-# nft genellikle /usr/sbin altindadir; standart kullanicinin PATH'inde olmayabilir.
 _EXTRA_SBIN_DIRS = ("/usr/sbin", "/sbin")
 
 _CAPS: tuple[CapabilityInfo, ...] = (
@@ -105,7 +104,6 @@ class LinuxFirewallBackend(FirewallBackend):
         return _CAPS
 
     def needs_boot_hook(self, rule: FirewallRule) -> bool:
-        # nftables kuralları bellekte durur: kalıcı (ve etkin) kural açılışta geri yüklenmeli.
         return rule.enabled and not rule.temporary
 
     def boot_hook_installed(self) -> bool | None:
@@ -118,7 +116,6 @@ class LinuxFirewallBackend(FirewallBackend):
         rules = [FirewallRule.from_dict(r) for r in data.get("rules", [])]
         return status_from_dict(data["status"]), rules
 
-    # ---- bağlantı günlüğü (ürün Phase 6) ------------------------------------------------
     def read_packet_log(self, cursor: str | None, since_s: int,
                         privileged: bool) -> list[packet_log.JournalEntry]:
         """Batcave kayıt satırları. ``privileged``: kullanıcı günlüğü okuyamıyorsa pkexec ile."""

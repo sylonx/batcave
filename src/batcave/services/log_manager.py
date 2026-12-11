@@ -18,11 +18,9 @@ __all__ = ["Event", "EventCategory", "LogManager"]
 
 log = logging.getLogger(__name__)
 
-#: Geriye uyumluluk: eski adlar
 Event = EventRecord
 
-MAX_EVENTS = 200_000          # bu sayının üstünde en eski olaylar silinir
-# Sabit SQL: sütun adları kullanıcı girdisi değildir; değerler her zaman "?" ile bağlanır.
+MAX_EVENTS = 200_000
 _INSERT = ("INSERT OR IGNORE INTO events (ts, category, message, action, source_ip, dest_ip, "
            "port, protocol, process, rule_ref, detail, fingerprint) "
            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -117,7 +115,6 @@ class LogManager:
                 continue
         return out
 
-    # ---- meta (ör. günlük içe aktarma konumu) ---------------------------------------
     def get_meta(self, key: str) -> str | None:
         with self._db.connect() as conn:
             row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()

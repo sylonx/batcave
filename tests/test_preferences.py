@@ -38,9 +38,6 @@ def _restore_motion() -> Any:
     motion.set_animations_enabled(True)
 
 
-# ---- ayar modeli -------------------------------------------------------------------------
-
-
 def test_former_coming_soon_settings_are_editable() -> None:
     defs = {d.key: d for d in SETTINGS}
     for key in NEW_KEYS:
@@ -73,9 +70,6 @@ def test_new_settings_are_saved(tmp_path: Path) -> None:
     assert raw["animations"] is False
 
 
-# ---- oturumda başlatma ---------------------------------------------------------------------
-
-
 def test_linux_autostart_writes_and_removes_only_its_own_file(tmp_path: Path) -> None:
     a = LinuxAutostart(tmp_path, ["/usr/bin/batcave"])
     assert not a.is_enabled()
@@ -85,7 +79,7 @@ def test_linux_autostart_writes_and_removes_only_its_own_file(tmp_path: Path) ->
     assert a.is_enabled()
     a.set_enabled(False)
     assert not a.path.exists() and not a.is_enabled()
-    a.set_enabled(False)  # zaten yok: sorun değil
+    a.set_enabled(False)
 
 
 def test_linux_autostart_never_touches_foreign_file(tmp_path: Path) -> None:
@@ -152,7 +146,7 @@ class FakeAutostart:
 def test_provider_shows_real_autostart_state_and_applies_it(tmp_path: Path) -> None:
     auto = FakeAutostart(enabled=True)
     p = ManagerSettingsProvider(SettingsManager(tmp_path / "s.json"), auto)
-    assert p.load()["start_on_login"] is True  # dosyada False, gerçek durum açık
+    assert p.load()["start_on_login"] is True
     p.save({"start_on_login": False})
     assert auto.enabled is False and p.load()["start_on_login"] is False
 
@@ -178,9 +172,6 @@ def test_provider_reverts_autostart_if_file_save_fails(tmp_path: Path) -> None:
     assert auto.enabled is False
 
 
-# ---- grafik geçmişi ---------------------------------------------------------------------
-
-
 def test_sampler_history_resize_keeps_latest_samples(qapp: Any) -> None:
     s = TrafficSampler(None, history=300)
     s.up[:] = np.arange(300)
@@ -188,9 +179,6 @@ def test_sampler_history_resize_keeps_latest_samples(qapp: Any) -> None:
     assert s.history == 900 and s.up[-1] == 299 and s.up[0] == 0
     s.set_history(300)
     assert s.history == 300 and s.up[-1] == 299 and s.up[0] == 0
-
-
-# ---- ana pencere --------------------------------------------------------------------------
 
 
 def _window(qtbot: Any, family: str = "linux", **values: object) -> MainWindow:
@@ -247,7 +235,7 @@ def test_rule_change_notifications_follow_setting(qtbot: Any) -> None:
     w.rules_page.notify.emit("Kural eklendi", "SSH", Status.SUCCESS)
     assert w.toasts.visible_count == 0 and w.notifications.items[0].title == "Kural eklendi"
     w.rules_page.notify.emit("Kural eklenemedi", "hata", Status.DANGER)
-    assert w.toasts.visible_count == 1  # hatalar her zaman gösterilir
+    assert w.toasts.visible_count == 1
 
 
 def test_blocked_notifications_follow_setting(qtbot: Any) -> None:
@@ -277,7 +265,7 @@ def test_close_hides_to_tray_and_quit_really_closes(qtbot: Any,
     w.show()
     assert w.tray.visible and w.tray_active
     w.close()
-    assert not w.isVisible() and len(tray_ok) == 1  # bilgi bir kez gösterilir
+    assert not w.isVisible() and len(tray_ok) == 1
     w.restore_from_tray()
     assert w.isVisible()
     w.close()
@@ -341,9 +329,6 @@ def test_missing_tray_is_reported_when_enabling(qtbot: Any,
     assert any(n.title == "Sistem tepsisi bulunamadı" for n in w.notifications.items)
 
 
-# ---- tüm kullanıcılar için başlatma -------------------------------------------------------
-
-
 def test_all_users_autostart_writes_through_helper_operation(tmp_path: Path) -> None:
     from batcave.services.autostart import AllUsersAutostart
 
@@ -405,9 +390,6 @@ def test_provider_shows_all_users_state(tmp_path: Path) -> None:
     assert p.load()["start_on_login_all_users"] is True
 
 
-# ---- tek örnek ----------------------------------------------------------------------------
-
-
 def test_second_instance_activates_first(qtbot: Any) -> None:
     import uuid
 
@@ -422,6 +404,6 @@ def test_second_instance_activates_first(qtbot: Any) -> None:
     finally:
         first.release()
     third = SingleInstance(name)
-    assert third.acquire()  # ilk örnek kapandıktan sonra yeniden açılabilir
+    assert third.acquire()
     third.release()
     assert server_name("a") != server_name("b") and server_name("a") == server_name("a")

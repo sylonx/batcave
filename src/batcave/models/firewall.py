@@ -11,28 +11,26 @@ from typing import Any
 
 from batcave.i18n import tr
 
-# Uygulamanin olusturdugu her kural bu etiketle isaretlenir (Phase 2).
-# Windows: kural Grouping alani, Linux: ayri "inet batcave" tablosu.
 BATCAVE_RULE_TAG = "Batcave"
 
 
 class Direction(StrEnum):
     INBOUND = "inbound"
     OUTBOUND = "outbound"
-    OTHER = "other"  # yalnizca sistem kurallarini gostermek icin (or. forward zinciri)
+    OTHER = "other"
 
 
 class Protocol(StrEnum):
     TCP = "tcp"
     UDP = "udp"
     ANY = "any"
-    OTHER = "other"  # yalnizca sistem kurallari (ICMP vb.); Batcave bununla kural olusturmaz
+    OTHER = "other"
 
 
 class Action(StrEnum):
     ALLOW = "allow"
     BLOCK = "block"
-    OTHER = "other"  # yalnizca sistem kurallari (jump, log, ...)
+    OTHER = "other"
 
 
 class Capability(StrEnum):
@@ -41,8 +39,8 @@ class Capability(StrEnum):
     READ_STATUS = "read_status"
     LIST_SYSTEM_RULES = "list_system_rules"
     MANAGE_OWN_RULES = "manage_own_rules"
-    FIREWALL_PROFILES = "firewall_profiles"          # Domain/Private/Public
-    APPLICATION_FILTERING = "application_filtering"  # executable yolu ile filtre
+    FIREWALL_PROFILES = "firewall_profiles"
+    APPLICATION_FILTERING = "application_filtering"
     IP_CIDR_FILTERING = "ip_cidr_filtering"
     PORT_FILTERING = "port_filtering"
     PACKET_LOGGING = "packet_logging"
@@ -91,14 +89,10 @@ class FirewallRule:
     program_path: str = ""
     description: str = ""
     enabled: bool = True
-    #: Geçici kural yeniden başlatmada silinir; kalıcı kural kalır (ürün Phase 3).
     temporary: bool = False
-    #: Eşleşen yeni bağlantıları günlüğe yaz (Linux: nft 'log'; ürün Phase 6).
     log: bool = False
     id: str | None = None
-    # Sistem kurallarini listelerken: kural Batcave'e mi ait?
     managed: bool = False
-    # Backend'e ozel ham bilgi (or. nft handle, Windows grubu); yalnizca goruntuleme icin.
     extra: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, object]:

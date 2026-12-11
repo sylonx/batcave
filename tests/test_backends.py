@@ -44,7 +44,7 @@ def test_linux_declares_app_filtering_unsupported() -> None:
     assert b.support_level(Capability.APPLICATION_FILTERING) is SupportLevel.UNSUPPORTED
     with pytest.raises(FeatureNotSupportedError):
         b.require(Capability.APPLICATION_FILTERING)
-    b.require(Capability.PORT_FILTERING)  # desteklenen: hata yok
+    b.require(Capability.PORT_FILTERING)
 
 
 def test_windows_declares_app_filtering_supported() -> None:
@@ -82,7 +82,7 @@ def test_add_rule_validates_before_asking_for_privileges(cls: type) -> None:
     with pytest.raises(ValidationError):
         b.add_rule(_rule(source="999.1.1.1"))
     with pytest.raises(ValidationError):
-        b.add_rule(_rule(local_ports="22"))  # port + protokol ANY
+        b.add_rule(_rule(local_ports="22"))
     assert ex.calls == []
 
 
@@ -102,12 +102,12 @@ def test_write_operations_go_through_executor(cls: type, prefix: str) -> None:
     assert res.id == "abcdefabcdef" and not res.boot_hook_failed
     op, params = ex.calls[0]
     assert op == f"{prefix}.add_rule"
-    assert params["rule"]["local_ports"] == "22,80-81"   # normallestirilmis
-    assert params["rule"]["id"] is None                  # kimligi yardimci surec uretir
+    assert params["rule"]["local_ports"] == "22,80-81"
+    assert params["rule"]["id"] is None
     assert b.update_rule("abcdefabcdef", _rule()).id == "abcdefabcdef"
     b.add_rule(_rule(), reuse_id="abcdefabcdef", boot_hook=True)
     assert ex.calls[-1][1]["id"] == "abcdefabcdef" and ex.calls[-1][1]["boot_hook"] is True
-    assert "boot_hook" not in ex.calls[0][1]           # istenmedikce gonderilmez
+    assert "boot_hook" not in ex.calls[0][1]
     del ex.calls[-1]
     b.remove_rule("abcdefabcdef")
     assert b.remove_all_managed() == 2

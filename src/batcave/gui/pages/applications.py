@@ -49,8 +49,6 @@ INBOUND_ALLOW_NOTE = tr("İzin, giden ve gelen bağlantıları kapsar: uygulama 
 
 class ApplicationsPage(Page):
     notify = Signal(str, str, object)
-    #: (olay başlığı, uygulama adı) - başarılı erişim değişikliği (olay kaydına ve kural
-    #: listesine yansır)
     access_changed = Signal(str, str)
 
     def __init__(self, provider: ApplicationsProvider) -> None:

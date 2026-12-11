@@ -119,7 +119,6 @@ def test_retention_failure_is_reported(qtbot: object, monkeypatch: pytest.Monkey
     assert notes == ["Eski olaylar silinemedi"]
 
 
-# ---- sistem kuralları (gerçek iptables-nft çıktısı, Docker benzeri) ------------------------
 DOCKER_RULESET = Path(__file__).parent / "data" / "docker_iptables_nft.json"
 
 
@@ -150,7 +149,6 @@ def test_system_nat_rules_and_inherited_hooks() -> None:
     assert rows["ip nat/POSTROUTING #7"][:4] == ["Son yönlendirme", "NAT (maskeleme)", "Tümü",
                                                  "172.17.0.0/16"]
     assert rows["ip nat/OUTPUT #5"][4] == "127.0.0.0/8 hariç"
-    # nat/DOCKER hem PREROUTING hem OUTPUT'tan çağrılıyor.
     assert rows["ip nat/DOCKER #9"][:3] == ["Birden çok", "Hedef NAT", "TCP"]
     assert rows["ip nat/DOCKER #9"][5] == "8080"
 
@@ -184,8 +182,8 @@ def test_table_resizes_for_new_data_until_user_adjusts(qtbot: object) -> None:
     table.set_rows([["a", "İzin", "1"]])
     narrow = table.columnWidth(1)
     table.set_rows([["a", "İzin", "1"], ["b", "Zincir: DOCKER-USER", "2"]])
-    assert table.columnWidth(1) > narrow          # yeni içeriğe göre büyüdü
-    table.setColumnWidth(1, 150)                  # kullanıcı elle ayarladı
+    assert table.columnWidth(1) > narrow
+    table.setColumnWidth(1, 150)
     table.set_rows([["a", "x", "1"], ["b", "y", "2"], ["c", "z", "3"]])
     assert table.columnWidth(1) == 150
 

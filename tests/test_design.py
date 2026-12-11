@@ -133,5 +133,5 @@ def test_gallery_builds(qtbot: Any) -> None:
 
     g = Gallery()
     qtbot.addWidget(g)
-    g.resize(1000, 650)  # minimum pencere boyutu
+    g.resize(1000, 650)
     g.show()

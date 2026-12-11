@@ -15,7 +15,6 @@ from batcave.gui.themes import SPACING, Status
 from batcave.gui.themes.dark_theme import STATUS_COLOR
 
 LONG_VALUE = 40
-#: Değer sütununda tek satıra sığan en geniş teknik değer (piksel)
 LONG_VALUE_PX = 180
 
 
@@ -54,8 +53,6 @@ class KeyValueList(QWidget):
         for key, value in rows:
             self._grid.addWidget(Text(key, "secondary"), r, 0, Qt.AlignmentFlag.AlignTop)
             v = Text(value, "mono" if key in mono_keys else "body", wrap=True, selectable=True)
-            # Uzunluk piksel ile ölçülür: dar panelde 36 karakterlik bir Windows yolu bile
-            # değer sütununa sığmaz ve anlamsız yerlerden kırılırdı.
             long = key in mono_keys and (
                 len(value) > LONG_VALUE
                 or v.fontMetrics().horizontalAdvance(value) > LONG_VALUE_PX)
@@ -63,7 +60,6 @@ class KeyValueList(QWidget):
                 v.setText(_breakable(value))
             v.setToolTip(value if long else "")
             if long:
-                # Uzun yol/adres: etiketin altinda tam genislikte, ayiricilardan kirilir.
                 r += 1
                 v.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
                 self._grid.addWidget(v, r, 0, 1, 2)

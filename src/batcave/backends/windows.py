@@ -85,16 +85,15 @@ class WindowsFirewallBackend(FirewallBackend):
         return _CAPS
 
     def needs_boot_hook(self, rule: FirewallRule) -> bool:
-        # Windows kuralları kalıcıdır: geçici kural açılışta görevle silinir.
         return rule.temporary
 
-    def boot_hook_installed(self) -> bool | None:  # pragma: no cover - Windows
+    def boot_hook_installed(self) -> bool | None:  # pragma: no cover
         from batcave.backends import windows_task
 
         try:
             with self._session():
                 return windows_task.is_installed(windows_task.scheduler_session())
-        except Exception:  # noqa: BLE001 - okunamadıysa "bilinmiyor"; kurulum idempotenttir
+        except Exception:  # noqa: BLE001
             return None
 
     def apply_batch(self, add: Sequence[FirewallRule], remove: Sequence[str]) -> list[str]:
@@ -106,8 +105,7 @@ class WindowsFirewallBackend(FirewallBackend):
         res = self._call("apply_batch", {"add": prepared, "remove": list(remove)})
         return [str(i) for i in res["ids"]]
 
-    # ---- bağlantı günlüğü (ürün Phase 6) ------------------------------------------------
-    def log_settings(self) -> packet_log.WindowsLogSettings:  # pragma: no cover - Windows
+    def log_settings(self) -> packet_log.WindowsLogSettings:  # pragma: no cover
         return packet_log.windows_log_settings()
 
     def read_firewall_log(self, max_lines: int = 5000) -> list[str]:

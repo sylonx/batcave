@@ -10,7 +10,6 @@ from batcave.gui.text import search_key, sort_key, tr_lower, tr_upper
 
 GUI = Path(__file__).resolve().parents[1] / "src" / "batcave" / "gui"
 
-# Türkçe karaktersiz (ASCII) yazılmış sık kelimeler: arayüz metninde görünmemeli.
 ASCII_TURKISH = {
     "icin", "baglanti", "baglantilar", "kurali", "kurallari", "adi", "yukleniyor", "tum",
     "tumu", "guvenlik", "ag", "trafigi", "olaylari", "gorunum", "ayrintilar",

@@ -40,7 +40,6 @@ log = logging.getLogger(__name__)
 
 APP_RULE_DESCRIPTION = tr("Batcave uygulama kontrolü")
 
-#: Engellenmesi uzak erişimi veya sistemi bozabilecek süreçler (küçük harf, dosya adı).
 CRITICAL_PROCESSES = frozenset({
     "svchost.exe", "lsass.exe", "services.exe", "wininit.exe", "csrss.exe", "smss.exe",
     "system", "spoolsv.exe", "dns.exe", "systemd", "systemd-networkd", "systemd-resolved",
@@ -117,10 +116,8 @@ class ApplicationControl:
         self.windows = windows
         level = manager.backend.support_level(Capability.APPLICATION_FILTERING)
         self.supported = level is not SupportLevel.UNSUPPORTED
-        # Linux'ta kuralları okumak parola istemi açar; uygulama kuralı da olamaz.
         self._read_rules = windows if read_rules is None else read_rules
 
-    # ---- okuma ------------------------------------------------------------------------
     def _key(self, path: str) -> str:
         return ntpath.normcase(path) if self.windows else path
 
@@ -170,7 +167,6 @@ class ApplicationControl:
             system_block=any(not r.managed and r.action is Action.BLOCK for r in active),
         )
 
-    # ---- yazma ------------------------------------------------------------------------
     def plan(self, path: str, name: str, access: AppAccess,
              rules: list[FirewallRule]) -> tuple[list[FirewallRule], list[str]]:
         """(eklenecek kurallar, silinecek Batcave kural kimlikleri)."""

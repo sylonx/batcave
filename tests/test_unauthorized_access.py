@@ -78,7 +78,7 @@ def test_nft_cannot_remove_or_update_system_rule() -> None:
             raise AssertionError("uygulanmamalıydı")
 
     with pytest.raises(ValidationError):
-        nft.remove_rule(Runner(), "0123456789ab")      # type: ignore[arg-type]
+        nft.remove_rule(Runner(), "0123456789ab")  # type: ignore[arg-type]
     rule = FirewallRule("x", Direction.INBOUND, Action.ALLOW)
     with pytest.raises(ValidationError):
         nft.update_rule(Runner(), "0123456789ab", rule)  # type: ignore[arg-type]

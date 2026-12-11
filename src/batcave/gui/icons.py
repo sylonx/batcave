@@ -62,7 +62,6 @@ def _icon(name: str, status: Status | None, size: int) -> QIcon:
     ic.addPixmap(pixmap(name, PALETTE.text_primary, size), QIcon.Mode.Active)
     ic.addPixmap(pixmap(name, PALETTE.primary_secondary, size), QIcon.Mode.Selected)
     ic.addPixmap(pixmap(name, PALETTE.text_muted, size), QIcon.Mode.Disabled)
-    # Secili (checked) butonlar: mor vurgu
     for mode in (QIcon.Mode.Normal, QIcon.Mode.Active):
         ic.addPixmap(pixmap(name, PALETTE.primary_secondary, size), mode, QIcon.State.On)
     return ic

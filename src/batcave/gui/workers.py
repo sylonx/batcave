@@ -25,8 +25,7 @@ class Task(QRunnable):
     def run(self) -> None:
         try:
             result = self._fn()
-        except Exception as exc:  # noqa: BLE001 - GUI'ye iletilir, yutulmaz
-            # Kullanıcı bildirimde görür; ayrıntı (traceback) günlük dosyasına yazılır.
+        except Exception as exc:  # noqa: BLE001
             log.warning("Arka plan işlemi başarısız: %s", exc, exc_info=True)
             self.signals.failed.emit(exc)
         else:

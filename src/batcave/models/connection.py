@@ -14,9 +14,9 @@ class ConnectionInfo:
     local_port: int
     remote_ip: str
     remote_port: int | None
-    protocol: str          # "TCP" / "UDP"
-    state: str             # psutil durum adı (ESTABLISHED, LISTEN, NONE ...)
-    family: str            # "IPv4" / "IPv6"
+    protocol: str
+    state: str
+    family: str
     exe: str = ""
 
     @property
@@ -35,9 +35,7 @@ class ConnectionInfo:
 @dataclass(frozen=True, slots=True)
 class ConnectionSnapshot:
     connections: list[ConnectionInfo]
-    #: Kısmi veri uyarısı (ör. bazı süreç adları için yetki yok).
     note: str = ""
-    #: Süreç bilgisi okunamayan bağlantı sayısı.
     hidden: int = 0
     counts: dict[str, int] = field(default_factory=dict)
 

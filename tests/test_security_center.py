@@ -18,10 +18,9 @@ from batcave.gui.data import dashboard as d
 from batcave.gui.demo import demo_manager
 from batcave.gui.pages.dashboard import DashboardPage
 
-# Gerçek makinelerde görülen productState değerleri.
-DEFENDER_ON = 397568   # 0x061100
-DEFENDER_OFF = 393472  # 0x060100
-KASPERSKY_ON = 266240  # 0x041000
+DEFENDER_ON = 397568
+DEFENDER_OFF = 393472
+KASPERSKY_ON = 266240
 SNOOZED = 0x062100
 
 
@@ -47,7 +46,7 @@ def test_product_state_decoding() -> None:
 
     assert state(DEFENDER_ON) is True
     assert state(DEFENDER_OFF) is False
-    assert state(SNOOZED) is None      # ertelendi: kesin kapalı değil
+    assert state(SNOOZED) is None
     assert state(None) is None and state("397568") is None and state(-1) is None
 
 

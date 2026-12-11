@@ -51,15 +51,11 @@ BOOT_HOOK_NOTE_WINDOWS = tr(
 )
 
 class RulesProvider(Protocol):
-    #: Kurallari okumak parola/UAC istemi acar mi? (Linux, yetkisiz)
     requires_prompt: bool
-    #: Kural etkinlestirme/devre disi birakma destekleniyor mu?
     supports_disable: bool
     disable_note: str
-    #: Uygulama (program yolu) ile filtreleme destekleniyor mu?
     supports_program: bool
     program_note: str
-    #: Yazma islemleri yetki istemi acar mi? (dialog metinleri icin)
     write_prompt_note: str
 
     def load(self) -> tuple[FirewallStatus, list[FirewallRule]]: ...
@@ -117,8 +113,6 @@ class ManagerRulesProvider:
             requires_prompt = linux and manager.overview().privilege is not \
                 PrivilegeLevel.ELEVATED
         self.requires_prompt = requires_prompt
-        # nftables'ta "devre disi kural" kavrami yok: kural firewall'dan kaldirilir,
-        # tanimi Batcave kaydinda saklanir (RuleManager).
         self.supports_disable = True
         self.disable_note = (
             tr("nftables'ta devre dışı kural kavramı yoktur. Devre dışı bırakılan kural "
@@ -193,10 +187,6 @@ class ManagerRulesProvider:
         return self._manager.rules.view(rule_id)
 
 
-# ---- gorunum yardimcilari ------------------------------------------------------------
-
-
-#: Sistem kurallarında (nftables) yön, kuralın bağlı olduğu hook'tan gelir.
 HOOK_TR = {"forward": tr("Yönlendirme"), "prerouting": tr("Ön yönlendirme"),
            "postrouting": tr("Son yönlendirme"), "ingress": tr("Giriş (ingress)"),
            "egress": tr("Çıkış (egress)"), "multi": tr("Birden çok")}
@@ -291,7 +281,7 @@ def state_text(rule: FirewallRule) -> str:
         try:
             ranges = parse_ports(rule.local_ports)
         except ValidationError:
-            ranges = []                      # biçim hatası formda ayrıca gösterilir
+            ranges = []
         hits = [f"{name} ({p})" for p, (name, protos) in REMOTE_ACCESS_PORTS.items()
                 if any(r.start <= p <= r.end for r in ranges)
                 and (rule.protocol is NetProtocol.ANY or rule.protocol in protos)]

@@ -35,9 +35,6 @@ def _entry(msg: str = KLINE, ts: int = 1_765_360_800_000_000, cur: str = "s=1;i=
     return pl.JournalEntry(ts, msg, cur)
 
 
-# ---- ayrıştırma --------------------------------------------------------------------------
-
-
 def test_parse_nft_log_line() -> None:
     e = pl.parse_nft_log(_entry(), {RID: "SSH engelle"})
     assert e is not None
@@ -118,7 +115,7 @@ def test_read_journal_fallback_and_errors() -> None:
     run = FakeRun([(1, "", "Compiled without pattern matching support"),
                    (0, f"{line}\n{other}\n", "")])
     entries = pl.read_journal(None, 0, runner=run, journalctl="/usr/bin/journalctl")
-    assert [e.cursor for e in entries] == ["c"]            # Python tarafında süzüldü
+    assert [e.cursor for e in entries] == ["c"]
     assert "--grep=BCV:" not in run.calls[1]
     with pytest.raises(pl.PacketLogError, match="izin yok"):
         pl.read_journal(None, 0, runner=FakeRun([(2, "", "izin yok")]),
@@ -160,9 +157,6 @@ def test_helper_packet_log_params_are_validated() -> None:
     assert "windows.set_firewall_logging" in helper.OPERATIONS
 
 
-# ---- nft kayıt eşlikçisi ------------------------------------------------------------------
-
-
 def _as_listed(cmds: list[dict[str, Any]], start: int = 10) -> list[dict[str, Any]]:
     out = []
     for i, c in enumerate(cmds):
@@ -180,7 +174,7 @@ def test_nft_log_companion_rule() -> None:
     companion = cmds[0]["add"]["rule"]
     assert companion["comment"] == f"batcave-log:{RID}"
     keys = [next(iter(e)) for e in companion["expr"]]
-    assert "accept" not in keys and "drop" not in keys          # karar yok
+    assert "accept" not in keys and "drop" not in keys
     assert keys[-2:] == ["limit", "log"]
     assert companion["expr"][-1]["log"]["prefix"] == f"BCV:{RID}:B "
     listed = _as_listed(cmds)
@@ -215,9 +209,6 @@ def test_windows_rejects_per_rule_logging_before_prompt() -> None:
     assert rt.log
     with pytest.raises(ValidationError):
         FirewallRule.from_dict({**rt.to_dict(), "log": "yes"})
-
-
-# ---- olay kaydı ---------------------------------------------------------------------------
 
 
 def _logs() -> LogManager:
@@ -265,9 +256,6 @@ def test_migration_from_v2_keeps_old_events(tmp_path: Path) -> None:
         ("eski olay", EventCategory.RULE_CHANGE, "")]
 
 
-# ---- içe aktarma --------------------------------------------------------------------------
-
-
 class LinuxReader:
     def __init__(self, batches: list[list[Any]]) -> None:
         self.batches = batches
@@ -310,7 +298,7 @@ def test_linux_import_without_permission_needs_explicit_request() -> None:
     res = imp.import_new(privileged=False)
     assert res.read == 0 and "yetki" in res.note and reader.calls == []
     imp.import_new(privileged=True)
-    assert reader.calls[0][2] is True                          # pkexec ile okundu
+    assert reader.calls[0][2] is True
 
 
 def test_windows_import_and_logging_toggle() -> None:
@@ -327,13 +315,10 @@ def test_windows_import_and_logging_toggle() -> None:
     assert imp.import_new(privileged=False).read == 0 and calls == []
     res = imp.import_new(privileged=True)
     assert (res.read, res.added) == (1, 1)
-    assert imp.import_new(privileged=True).added == 0          # aynı satır tekrar eklenmez
+    assert imp.import_new(privileged=True).added == 0
     imp.set_windows_logging(True, None)
     assert ("set", (True, None)) in calls
     assert logs.recent()[0].category is EventCategory.FIREWALL_STATUS
-
-
-# ---- arayüz -------------------------------------------------------------------------------
 
 
 def _events_page(qtbot: Any, platform: str) -> Any:
@@ -360,7 +345,7 @@ def test_events_page_columns_and_six_categories(qtbot: Any) -> None:
     page.search.setText("3389")
     assert page.visible_events() and all(e.port == 3389 for e in page.visible_events())
     page.search.setText("")
-    page.chips.set_value(5)                                   # Uygulama
+    page.chips.set_value(5)
     assert {e.kind for e in page.visible_events()} == {EventCategory.APPLICATION}
 
 
@@ -369,7 +354,7 @@ def test_linux_page_auto_imports_and_windows_needs_button(qtbot: Any, tmp_path: 
     assert linux._log.imports >= 1 and linux.log_banner.isVisibleTo(linux)
     assert not linux.enable_log_button.isVisibleTo(linux)
     win = _events_page(qtbot, "windows")
-    assert win._log.imports == 0                              # UAC'siz okunmaz
+    assert win._log.imports == 0
     assert win.enable_log_button.isVisibleTo(win)
     assert "kapalı" in win.log_banner.title.text()
     assert "yetki" in win.import_button.text()
@@ -413,7 +398,7 @@ def test_main_window_records_firewall_status_and_app_events(qtbot: Any) -> None:
     w._on_firewall_status(FirewallStatus(active=False, summary=""))
     kinds = [(e.kind, e.title) for e in w.providers.events.events()[:2]]
     assert kinds[0] == (EventCategory.FIREWALL_STATUS, "Firewall pasif duruma geçti")
-    assert kinds[1][0] is not EventCategory.FIREWALL_STATUS   # aynı durum tekrar yazılmaz
+    assert kinds[1][0] is not EventCategory.FIREWALL_STATUS
     w._on_app_access_changed("Uygulama erişimi: a.exe → Engelli", "a.exe")
     top = w.providers.events.events()[0]
     assert top.kind is EventCategory.APPLICATION and top.action == "Erişim değiştirildi"
@@ -426,6 +411,6 @@ def test_remote_access_warning_understands_ranges_and_protocols() -> None:
         return FirewallRule("x", Direction.INBOUND, Action.BLOCK, proto, local_ports=ports)
 
     assert "SSH (22)" in risk_warning(rule("20-30", Protocol.TCP))
-    assert risk_warning(rule("22", Protocol.UDP)) == ""          # SSH UDP kullanmaz
+    assert risk_warning(rule("22", Protocol.UDP)) == ""
     assert "RDP (3389)" in risk_warning(rule("3389", Protocol.UDP))
     assert risk_warning(rule("80,443", Protocol.TCP)) == ""

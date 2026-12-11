@@ -27,10 +27,10 @@ from batcave.gui.themes.fonts import mono_font
 ROW_HEIGHT = 36
 KEY_ROLE = Qt.ItemDataRole.UserRole + 1
 SORT_ROLE = Qt.ItemDataRole.UserRole + 2
-MAX_AUTO_WIDTH = 240      # icerige gore boyutlanan sutunlarin ust siniri
-FILL_MIN_WIDTH = 180      # genisleyen sutunun alt siniri
-FILL_KEEP_WIDTH = 260    # sığdırırken genişleyen sütun bunun altına inmez
-SHRINK_MIN_WIDTH = 120    # sığdırmak için daraltılan sütunların alt sınırı
+MAX_AUTO_WIDTH = 240
+FILL_MIN_WIDTH = 180
+FILL_KEEP_WIDTH = 260
+SHRINK_MIN_WIDTH = 120
 
 
 def _natural(text: str) -> tuple[int, float, str]:
@@ -59,7 +59,6 @@ class DataTable(QTableWidget):
         self._mono = set(mono_columns)
         self._mono_font = mono_font()
         self._sized = False
-        #: Kullanıcı bir sütunu elle boyutlandırana kadar yeni veride yeniden boyutlandır.
         self._auto = True
         self._sized_rows = -1
         self.verticalHeader().setVisible(False)
@@ -77,8 +76,6 @@ class DataTable(QTableWidget):
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.setHighlightSections(False)
         header.setMinimumSectionSize(64)
-        # ``stretch_column`` kalan genisligi alir ama FILL_MIN_WIDTH'in altina inmez;
-        # yer yetmezse tablo yatay kayar (icerik anlamsizca kesilmez).
         self._fill = stretch_column
         self._fill_min = FILL_MIN_WIDTH
         if stretch_column is None:
@@ -130,7 +127,6 @@ class DataTable(QTableWidget):
         self.blockSignals(False)
         self.itemSelectionChanged.emit()
         if rows and (not self._sized or (self._auto and len(rows) != self._sized_rows)):
-            # Sütunları içeriğe göre boyutla; kullanıcı elle değiştirdiyse ona dokunma.
             self._fitting = True
             self.resizeColumnsToContents()
             for c in range(self.columnCount()):
@@ -153,7 +149,6 @@ class DataTable(QTableWidget):
         cols = list(range(self.columnCount()))
         widths = {c: self.columnWidth(c) for c in cols}
         widths[self._fill] = self._fill_min
-        # Genişleyen sütun (çoğunlukla ad) son çare olarak daraltılır.
         floor = {c: max(FILL_MIN_WIDTH, min(self._fill_min, FILL_KEEP_WIDTH))
                  if c == self._fill else SHRINK_MIN_WIDTH for c in cols}
         scrollbar = 0 if self.verticalScrollBar().isVisible() else \
@@ -171,7 +166,6 @@ class DataTable(QTableWidget):
         for c, w in widths.items():
             self.setColumnWidth(c, w)
 
-    # ---- genisleyen sutun ------------------------------------------------------------
     def _fit(self) -> None:
         if self._fill is None or self._fitting:
             return
@@ -187,7 +181,7 @@ class DataTable(QTableWidget):
         if self._fitting:
             return
         if index != self._fill:
-            self._auto = False           # kullanıcı sürükleyerek değiştirdi
+            self._auto = False
             self._fit()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802

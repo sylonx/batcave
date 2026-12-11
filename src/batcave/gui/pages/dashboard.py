@@ -65,9 +65,6 @@ _LEVEL = {
 }
 
 
-# ---- kartlar -----------------------------------------------------------------------------
-
-
 class FirewallStatusCard(StatCard):
     """Durum: kontrol edilmedi / kontrol ediliyor / aktif / pasif / okunamadı."""
 
@@ -232,13 +229,9 @@ class SystemInfoCard(Card):
         self.elev_button.setEnabled(info.elevation_supported)
 
 
-# ---- sayfa -------------------------------------------------------------------------------
-
-
 class DashboardPage(Page):
     navigate_requested = Signal(str)
     firewall_status_changed = Signal(object)
-    #: Bugün engellenen sayısı arttı (artış miktarı); ilk okumada yayılmaz.
     blocked_increased = Signal(int)
 
     def __init__(self, manager: FirewallManager,
@@ -246,7 +239,6 @@ class DashboardPage(Page):
                  events: EventsProvider | None = None) -> None:
         super().__init__(tr("Genel Bakış"))
         self._provider: DashboardProvider = provider or LiveDashboardProvider(manager)
-        # Verilirse "son olaylar" Security Events sayfasiyla ayni kaynaktan gelir.
         self._events = events
         self._tasks: list[Task] = []
         self._loaded_once = False
@@ -275,11 +267,9 @@ class DashboardPage(Page):
         self.system_card = SystemInfoCard()
         self.system_card.elev_button.clicked.connect(self._test_elevation)
 
-        # Backward-compatible handles (tests / Phase 1 API)
         self.elev_button = self.system_card.elev_button
         self.elev_result = self.system_card.elev_result
 
-        # Kaspersky vb. kendi firewall/web korumasını çalıştırıyorsa kurallar atlanabilir.
         self.security_banner = Banner(tr("Başka bir güvenlik yazılımı etkin"), "",
                                       Status.WARNING)
         self.security_banner.setVisible(False)
@@ -299,7 +289,6 @@ class DashboardPage(Page):
         self._counter_timer.setInterval(COUNTER_REFRESH_MS)
         self._counter_timer.timeout.connect(self.refresh_counters)
 
-    # ---- yerlesim ------------------------------------------------------------------
     def _arrange(self, wide: bool) -> None:
         if wide == self._wide:
             return
@@ -331,7 +320,6 @@ class DashboardPage(Page):
         super().resizeEvent(event)
         self._arrange(event.size().width() >= WIDE_BREAKPOINT)
 
-    # ---- veri ----------------------------------------------------------------------
     def showEvent(self, event: Any) -> None:  # noqa: N802
         super().showEvent(event)
         self._counter_timer.start()
@@ -382,7 +370,6 @@ class DashboardPage(Page):
         self.security_banner.setVisible(True)
 
     def _on_security_products_error(self, exc: Exception) -> None:
-        # Beklenmeyen hata: gizleme, sebebini göster.
         self.security_banner.set_content(tr("Güvenlik yazılımları denetlenemedi"), str(exc),
                                          Status.INFO)
         self.security_banner.setVisible(True)
@@ -404,7 +391,6 @@ class DashboardPage(Page):
             c = self._provider.counters()
             if source is None or not source.connection_events:
                 return c
-            # Engellenen / izin verilen sayıları Security Events ile aynı kaynaktan.
             today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
             counter = getattr(source, "counts_since", None)
             if counter is not None:

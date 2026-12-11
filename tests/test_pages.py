@@ -30,8 +30,6 @@ from batcave.gui.pages.settings import SettingsPage  # noqa: E402
 from batcave.models.firewall import Action, Direction, FirewallRule, Protocol  # noqa: E402
 from batcave.services.settings_manager import SettingsManager  # noqa: E402
 
-# ---- yardimcilar ------------------------------------------------------------------------
-
 
 def rules_page(qtbot: Any, platform: str = "windows") -> FirewallRulesPage:
     mgr = demo_manager(platform)
@@ -54,9 +52,6 @@ def names(page: Any) -> list[str]:
     return [page.table.item(r, 0).text() for r in range(page.table.rowCount())]
 
 
-# ---- DataTable --------------------------------------------------------------------------
-
-
 def test_table_sorts_numbers_naturally_and_keeps_selection(qtbot: Any) -> None:
     t = DataTable(["Ad", "PID"])
     qtbot.addWidget(t)
@@ -66,9 +61,6 @@ def test_table_sorts_numbers_naturally_and_keeps_selection(qtbot: Any) -> None:
     t.select_key("c")
     t.set_rows([["c", "100"], ["d", "1"]], keys=["c", "d"])
     assert t.selected_key() == "c"
-
-
-# ---- Firewall Rules ---------------------------------------------------------------------
 
 
 def test_rule_row_columns_match_spec() -> None:
@@ -91,13 +83,13 @@ def test_risk_warning_detects_lockout_rules() -> None:
 
 def test_rules_filters_and_search(qtbot: Any) -> None:
     page = rules_page(qtbot)
-    page.action_filter.setCurrentIndex(2)  # Engelle
+    page.action_filter.setCurrentIndex(2)
     assert set(names(page)) == {"Telnet engelle", "Şüpheli ağ", "Veritabanı yalnızca yerel"}
-    page.state_filter.setCurrentIndex(2)   # Devre disi
+    page.state_filter.setCurrentIndex(2)
     assert names(page) == ["Şüpheli ağ"]
     page.action_filter.setCurrentIndex(0)
     page.state_filter.setCurrentIndex(0)
-    page.owner_filter.setCurrentIndex(2)   # sistem
+    page.owner_filter.setCurrentIndex(2)
     assert all(not r.managed for r in page.visible_rules())
     page.owner_filter.setCurrentIndex(0)
     page.search.setText("192.168.1.0")
@@ -124,20 +116,20 @@ def test_add_rule_validates_confirms_and_notifies(qtbot: Any) -> None:
     seen: list[tuple[str, str]] = []
     page.notify.connect(lambda t, m, s: seen.append((t, m)))
     dlg = page.open_add_dialog()
-    assert not dlg.save.isEnabled()          # bos ad
+    assert not dlg.save.isEnabled()
     dlg.name.input.setText("Yeni HTTPS")
     dlg.local_ports.input.setText("443x")
     assert not dlg.save.isEnabled()
     assert "Geçersiz" in dlg.local_ports.helper.text()
     dlg.local_ports.input.setText("443")
-    dlg.protocol.setCurrentIndex(2)          # Tumu + port -> gecersiz
+    dlg.protocol.setCurrentIndex(2)
     assert not dlg.save.isEnabled() and dlg.form_error.isVisibleTo(dlg)
     dlg.protocol.setCurrentIndex(0)
     dlg.source.input.setText("10.0.0.0/8")
     assert dlg.save.isEnabled()
     dlg.save.click()
     confirm = page.last_confirm
-    assert confirm.cancel.isDefault()        # yanlislikla Enter onaylamaz
+    assert confirm.cancel.isDefault()
     confirm.confirm.click()
     qtbot.waitUntil(lambda: "Yeni HTTPS" in names(page), timeout=3000)
     assert seen[-1] == ("Kural eklendi", "Yeni HTTPS")
@@ -204,14 +196,14 @@ def test_linux_disable_keeps_rule_in_batcave(qtbot: Any) -> None:
     assert rule is not None and not rule.enabled
     assert rule_row(rule)[7] == "Devre dışı"
     mgr = page._provider._manager  # type: ignore[attr-defined]
-    assert all(r.name != "SSH sadece LAN" for r in mgr.backend.snapshot()[1])  # gerçekten yok
+    assert all(r.name != "SSH sadece LAN" for r in mgr.backend.snapshot()[1])
     dlg = page.edit_selected()
     assert dlg is not None
     assert dlg.enabled.isEnabled() and not dlg.enabled.isChecked()
-    assert not dlg.program.input.isEnabled()  # Linux: uygulama filtresi yok
+    assert not dlg.program.input.isEnabled()
     dlg.reject()
 
-    page.toggle_selected()                      # yeniden etkinleştir: aynı kimlik
+    page.toggle_selected()
     page.last_confirm.accept()
     qtbot.waitUntil(lambda: not page._busy, timeout=3000)
     assert any(r.name == "SSH sadece LAN" and r.id == "a1b2c3d4e5f6"
@@ -235,19 +227,16 @@ def test_rules_page_waits_for_user_on_linux_prompt(qtbot: Any) -> None:
     assert calls == [1]
 
 
-# ---- Active Connections -----------------------------------------------------------------
-
-
 def test_connections_filters_and_details(qtbot: Any) -> None:
     page = ConnectionsPage(DemoConnectionsProvider())
     qtbot.addWidget(page)
     page.refresh()
     qtbot.waitUntil(lambda: page.table.rowCount() > 0, timeout=3000)
     total = page.table.rowCount()
-    page.protocol_filter.setCurrentIndex(2)  # UDP
+    page.protocol_filter.setCurrentIndex(2)
     assert all(c.protocol == "UDP" for c in page.visible_items())
     page.protocol_filter.setCurrentIndex(0)
-    page.state_filter.setCurrentIndex(2)     # Dinliyor
+    page.state_filter.setCurrentIndex(2)
     assert {c.state for c in page.visible_items()} == {"LISTEN"}
     page.state_filter.setCurrentIndex(0)
     page.search.setText("sshd")
@@ -281,15 +270,12 @@ def test_connection_creates_rule_draft_in_rules_page(qtbot: Any) -> None:
     page.table.selectRow(0)
     remote = page.selected().remote_ip
     page.block_button.click()
-    assert w.content.currentIndex() == 1  # rules
+    assert w.content.currentIndex() == 1
     dlgs = [d for d in w.rules_page.findChildren(object) if type(d).__name__ == "RuleDialog"]
     dlg = dlgs[-1]
     assert dlg.current_rule().action is Action.BLOCK
     assert remote in (dlg.destination.text(), dlg.source.text())
     dlg.reject()
-
-
-# ---- Application Control ----------------------------------------------------------------
 
 
 def test_applications_unsupported_on_linux(qtbot: Any) -> None:
@@ -321,9 +307,6 @@ def test_applications_block_with_confirmation(qtbot: Any) -> None:
                                 for a in page._apps), timeout=3000)
 
 
-# ---- Security Events --------------------------------------------------------------------
-
-
 def events_page(qtbot: Any) -> EventsPage:
     page = EventsPage(DemoEventsProvider())
     qtbot.addWidget(page)
@@ -334,9 +317,9 @@ def events_page(qtbot: Any) -> EventsPage:
 
 def test_events_category_and_search_filters(qtbot: Any) -> None:
     page = events_page(qtbot)
-    page.range.setCurrentIndex(3)            # tüm kayıtlar
-    assert page.table.rowCount() == 141      # 140 örnek + günlükten içe aktarılan 1
-    page.chips.set_value(1)                  # Engellenen
+    page.range.setCurrentIndex(3)
+    assert page.table.rowCount() == 141
+    page.chips.set_value(1)
     assert {e.kind for e in page.visible_events()} == {EventKind.BLOCKED}
     assert page.chips.chips[1].text().endswith(str(page.table.rowCount()))
     page.search.setText("203.0.113.45")
@@ -347,7 +330,7 @@ def test_events_category_and_search_filters(qtbot: Any) -> None:
 
 def test_events_newest_first_and_date_ranges(qtbot: Any) -> None:
     page = events_page(qtbot)
-    page.range.setCurrentIndex(0)            # son 1 saat
+    page.range.setCurrentIndex(0)
     cutoff = datetime.now() - timedelta(hours=1, minutes=1)
     assert all(e.time >= cutoff for e in page.visible_events())
     page.range.setCurrentIndex(CUSTOM)
@@ -380,9 +363,6 @@ def test_export_csv_is_injection_safe(tmp_path: Path, qtbot: Any) -> None:
     assert seen[-1] == "Dışa aktarılamadı"
 
 
-# ---- Network Monitor --------------------------------------------------------------------
-
-
 def test_monitor_interfaces_and_samples(qtbot: Any) -> None:
     page = MonitorPage(DemoMonitorProvider())
     qtbot.addWidget(page)
@@ -398,9 +378,6 @@ def test_monitor_interfaces_and_samples(qtbot: Any) -> None:
     page.sampler.tick()
     page.sampler.tick()
     assert page.download.value.text() == "0 B/s"
-
-
-# ---- Settings ---------------------------------------------------------------------------
 
 
 def test_settings_categories_and_locked_rows(qtbot: Any) -> None:
@@ -443,7 +420,6 @@ def test_settings_rejects_invalid_values(qtbot: Any) -> None:
     page._values["refresh_interval_ms"] = 10
     assert not page.save()
     assert errors == ["Ayarlar kaydedilemedi"]
-    # Kilitli anahtar yazilamaz
     provider.save({"confirm_critical_actions": False})
     assert provider.load()["confirm_critical_actions"] is True
 
@@ -454,9 +430,6 @@ def test_main_window_applies_saved_refresh_interval(qtbot: Any) -> None:
     w.settings_page.rows["refresh_interval_ms"].control.setValue(3000)
     w.settings_page.save()
     assert w.connections_page._timer.interval() == 3000
-
-
-# ---- About ------------------------------------------------------------------------------
 
 
 def test_about_shows_project_details(qtbot: Any) -> None:
@@ -487,9 +460,6 @@ def test_logo_assets_load(qtbot: Any) -> None:
     assert img.hasAlphaChannel() and img.width() > img.height()
     assert not logo_pixmap(40).isNull()
     assert not app_icon().isNull()
-
-
-# ---- butun pencere ----------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("platform", ["linux", "windows"])

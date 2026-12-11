@@ -66,12 +66,12 @@ class DemoConnectionsProvider:
     """Sabit tohumlu ornek bağlantılar; her cagrida birkac bağlantı degisir."""
 
     def __init__(self, seed: int = 11) -> None:
-        self._rng = random.Random(seed)  # noqa: S311 - yalnizca demo verisi
+        self._rng = random.Random(seed)  # noqa: S311
         self._tick = 0
 
     def snapshot(self) -> ConnectionSnapshot:
         self._tick += 1
-        rng = random.Random(self._tick // 3)  # noqa: S311 - yalnizca demo verisi
+        rng = random.Random(self._tick // 3)  # noqa: S311
         out = [
             ConnectionInfo("sshd", 812, "0.0.0.0", 22, "", None, "TCP", "LISTEN", "IPv4",  # noqa: S104
                            "/usr/sbin/sshd"),

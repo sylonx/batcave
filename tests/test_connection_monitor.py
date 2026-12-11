@@ -50,10 +50,10 @@ def test_snapshot_fields_and_counts() -> None:
         "firefox", 100, "192.168.1.5", 51000, "140.82.121.4", 443, "TCP", "ESTABLISHED")
     assert c[1].remote_ip == "" and c[1].remote_port is None and c[1].state == "LISTEN"
     assert c[2].protocol == "UDP" and c[2].state == "NONE"
-    assert c[3].family == "IPv6" and c[3].remote_ip == "10.0.0.9"   # IPv4-mapped çözülür
+    assert c[3].family == "IPv6" and c[3].remote_ip == "10.0.0.9"
     assert snap.counts["ESTABLISHED"] == 2 and snap.counts["TCP"] == 3
     assert snap.hidden == 0 and snap.note == ""
-    assert procs.calls.count(100) == 1                               # önbellek
+    assert procs.calls.count(100) == 1
 
 
 def test_hidden_processes_are_reported_not_invented() -> None:
@@ -72,7 +72,7 @@ def test_process_cache_drops_disappeared_pids() -> None:
     mon = ConnectionMonitor(lambda: rounds.pop(0), procs)
     for _ in range(3):
         mon.snapshot()
-    assert procs.calls == [9, 9]          # PID kaybolunca önbellekten düşer
+    assert procs.calls == [9, 9]
 
 
 def test_access_denied_is_reported() -> None:
@@ -104,8 +104,6 @@ def test_ip_helpers() -> None:
     assert sorted(ips, key=ip_sort_key) == ["9.9.9.9", "10.0.0.2", "10.0.0.10",
                                             "2001:db8::1", ""]
 
-
-# ---- Sayfa ------------------------------------------------------------------------------
 
 pytest.importorskip("PySide6")
 
@@ -206,7 +204,7 @@ def test_slow_snapshot_does_not_block_gui(qtbot: Any) -> None:
     qtbot.addWidget(page)
     t0 = time.perf_counter()
     page.refresh()
-    page.refresh()                       # devam eden işin üstüne ikinci iş başlatılmaz
+    page.refresh()
     assert time.perf_counter() - t0 < 0.2
     assert not page.refresh_button.isEnabled()
     qtbot.waitUntil(lambda: page.table.rowCount() == 1, timeout=3000)

@@ -15,7 +15,7 @@ import logging
 import ntpath
 import os
 import shutil
-import subprocess  # noqa: S404 - argv listesiyle, shell olmadan kullanilir
+import subprocess  # noqa: S404
 import sys
 import tempfile
 from collections.abc import Callable, Mapping
@@ -31,9 +31,8 @@ from batcave.i18n import current_language, tr
 log = logging.getLogger(__name__)
 
 HELPER_FROZEN_FLAG = "--batcave-helper"
-# Debian paketi: polkit politikası yalnızca bu root'a ait sarmalayıcıya izin verir.
 LINUX_HELPER_WRAPPER = Path("/usr/libexec/batcave/batcave-helper")
-PKEXEC_DISMISSED = 126   # kullanici iptal etti / yetki verilmedi
+PKEXEC_DISMISSED = 126
 PKEXEC_ERROR = 127
 DEFAULT_TIMEOUT_S = 120
 
@@ -53,7 +52,7 @@ def helper_base_command() -> list[str]:
     yükseltilir; kullanıcının yazabildiği bir klasördeki exe yönetici olarak çalıştırılmaz
     (başka bir süreç dosyaları değiştirip yönetici yetkisi kazanabilirdi).
     """
-    if getattr(sys, "frozen", False):  # PyInstaller paketi (Phase 10)
+    if getattr(sys, "frozen", False):
         if sys.platform.startswith("linux"):
             if not trusted_system_file(LINUX_HELPER_WRAPPER):
                 raise PrivilegeError(
@@ -66,8 +65,6 @@ def helper_base_command() -> list[str]:
                 tr("Batcave yönetici işlemleri için 'Program Files' altına kurulmalıdır. "
                 "Kurulum programını (Batcave-Setup.exe) kullanın."))
         return [sys.executable, HELPER_FROZEN_FLAG]
-    # -I: yetkili süreç geçerli klasörü, PYTHON* ortam değişkenlerini ve kullanıcı
-    # site-packages'ını sys.path'e almaz (root olarak yabancı kod yüklenmesini önler).
     return [sys.executable, "-I", "-m", "batcave.helper"]
 
 
@@ -152,7 +149,6 @@ class ElevationService:
             return self._run_windows(request)
         raise PrivilegeError(tr("Bu platformda yetki yükseltme desteklenmiyor."))
 
-    # ---- Linux -----------------------------------------------------------------
     def _run_linux(self, request: str) -> ElevationResult:
         pkexec = self._which("pkexec")
         if pkexec is None:
@@ -181,21 +177,13 @@ class ElevationService:
             )
         return _parse_response(proc.stdout)
 
-    # ---- Windows ---------------------------------------------------------------
     def _run_windows(self, request: str) -> ElevationResult:
         with tempfile.TemporaryDirectory(prefix="batcave-") as tmp:
             req_file = Path(tmp) / "request.json"
             resp_file = Path(tmp) / "response.json"
             req_file.write_text(request, encoding="utf-8")
-            # Yanıt dosyasını kullanıcı önceden oluşturur; yönetici yalnızca içeriğini yazar.
-            # Yönetici dosyayı kendisi oluşturursa sahibi "Administrators" olur ve Python 3.12.4+
-            # mkdtemp klasör ACL'si (yalnızca SYSTEM, Administrators, sahip) yüzünden yükseltilmemiş
-            # uygulama yanıtı okuyamaz: "Errno 13 Permission denied".
             resp_file.write_bytes(b"")
             base = helper_base_command()
-            # İstek dosyası kullanıcının klasöründe; yükseltilmiş süreç başlamadan önce başka
-            # bir süreç değiştirebilir. Özet komut satırında taşınır (başlatıldıktan sonra
-            # değiştirilemez) ve yardımcı süreç dosyayı özet tutmazsa reddeder.
             digest = request_digest(request)
             params = [*base[1:], "--request-file", str(req_file), "--request-sha256", digest,
                       "--response-file", str(resp_file)]
@@ -213,7 +201,7 @@ class ElevationService:
             return _parse_response(response)
 
 
-def _shell_execute_runas(executable: str, params: list[str]) -> int:  # pragma: no cover - Windows
+def _shell_execute_runas(executable: str, params: list[str]) -> int:  # pragma: no cover
     """UAC istemiyle sureci baslatir, bitmesini bekler ve cikis kodunu dondurur."""
     import ctypes
     from ctypes import wintypes
