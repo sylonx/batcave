@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QShowEvent
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -45,12 +46,21 @@ class Dialog(QDialog):
         hl.addWidget(close)
         root.addWidget(header)
 
+        self._header = header
         body = QWidget()
         body.setProperty("surface", "transparent")
         self.body = QVBoxLayout(body)
         self.body.setContentsMargins(SPACING.xl, SPACING.lg, SPACING.xl, SPACING.lg)
         self.body.setSpacing(SPACING.md)
-        root.addWidget(body, 1)
+        self._body_widget = body
+        self.scroll = QScrollArea()
+        self.scroll.setWidget(body)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setProperty("surface", "transparent")
+        self.scroll.viewport().setProperty("surface", "transparent")
+        root.addWidget(self.scroll, 1)
 
         footer = QFrame()
         footer.setProperty("dialog-section", "footer")
@@ -58,22 +68,47 @@ class Dialog(QDialog):
         self.footer.setContentsMargins(SPACING.xl, SPACING.md, SPACING.xl, SPACING.md)
         self.footer.setSpacing(SPACING.sm)
         self.footer.addStretch(1)
+        self._footer_frame = footer
         root.addWidget(footer)
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
         super().showEvent(event)
         self.fit_height()
 
+    def available_geometry(self) -> QRect:
+        """Diyaloğun açıldığı ekranın kullanılabilir alanı (görev çubuğu hariç)."""
+        host = self.parentWidget()
+        screen = (host.screen() if host is not None else None) or self.screen() or \
+            QGuiApplication.primaryScreen()
+        return screen.availableGeometry() if screen is not None else QRect(0, 0, 1920, 1080)
+
     def fit_height(self) -> None:
-        """Satır kaydıran metinler (uzun açıklama/uyarı) kesilmesin: yüksekliği genişliğe
-        göre hesapla (Qt, sarmalanan etiketlerin yüksekliğini sizeHint'te hesaba katmaz)."""
-        lay = self.layout()
-        if lay is None:
+        """İçerik kadar uzar ama ekranın kullanılabilir yüksekliğini geçmez; sığmayan gövde
+        kaydırılır, başlık ve düğmeler (Kuralı ekle / Vazgeç) her zaman görünür kalır."""
+        body_layout = self._body_widget.layout()
+        if body_layout is None:
             return
-        lay.activate()
-        needed = lay.totalHeightForWidth(self.width())
-        if needed > self.height():
-            self.resize(self.width(), needed)
+        body_layout.activate()
+        inner = self.width() - self.scroll.verticalScrollBar().sizeHint().width()
+        needed = (self._header.sizeHint().height() + self._footer_frame.sizeHint().height()
+                  + body_layout.totalHeightForWidth(max(inner, 1)) + 2)
+        area = self.available_geometry()
+        limit = max(240, area.height() - 2 * SPACING.lg)
+        height = min(max(needed, self.height() if self.isVisible() else needed), limit)
+        if height != self.height():
+            self.resize(self.width(), height)
+        self.keep_on_screen()
+
+    def keep_on_screen(self) -> None:
+        """Diyalog ekranın dışına ya da görev çubuğunun altına taşmasın."""
+        if not self.isVisible():
+            return
+        area = self.available_geometry()
+        frame = self.frameGeometry()
+        x = min(max(frame.left(), area.left()), max(area.left(), area.right() - frame.width()))
+        y = min(max(frame.top(), area.top()), max(area.top(), area.bottom() - frame.height()))
+        if (x, y) != (frame.left(), frame.top()):
+            self.move(x, y)
 
     def add_button(self, button: Button, primary: bool = False) -> Button:
         self.footer.addWidget(button)

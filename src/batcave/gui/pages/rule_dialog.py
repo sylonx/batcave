@@ -17,7 +17,7 @@ from batcave.core.validation import (
     validate_name,
     validate_rule,
 )
-from batcave.gui.components.buttons import Button
+from batcave.gui.components.buttons import Button, IconButton
 from batcave.gui.components.dialogs import Dialog
 from batcave.gui.components.inputs import Dropdown, TextField, ToggleSwitch
 from batcave.gui.components.panels import Banner
@@ -55,6 +55,10 @@ class RuleDialog(Dialog):
 
         self.risk = Banner("", "", Status.WARNING)
         self.risk.setVisible(False)
+        self._risk_text = ""
+        self._risk_dismissed = False
+        self.risk_close = self.risk.add_action(IconButton("x", tr("Uyarıyı kapat")))
+        self.risk_close.clicked.connect(self.dismiss_risk)
         self.body.addWidget(self.risk)
         if read_only and rule is not None and not rule.managed:
             self.body.addWidget(Banner(
@@ -276,12 +280,21 @@ class RuleDialog(Dialog):
         self.form_error.setVisible(bool(form_error))
         warning = risk_warning(self.current_rule()) if not self._read_only else ""
         self.risk.set_content(tr("Dikkat: bağlantınız kesilebilir"), warning, Status.WARNING)
-        if self.risk.isHidden() == bool(warning):
-            self.risk.setVisible(bool(warning))
-            self.resize(self.width(), max(self.height(), self.sizeHint().height()))
+        if warning != self._risk_text:
+            self._risk_text = warning
+            self._risk_dismissed = False
+        show = bool(warning) and not self._risk_dismissed
+        if self.risk.isHidden() == show:
+            self.risk.setVisible(show)
+            self.fit_height()
         if not self._read_only:
             self.save.setEnabled(ok)
         return ok
+
+    def dismiss_risk(self) -> None:
+        """Uyarıyı gizler; kural yine riskli sayılır ve eklerken onay istenir."""
+        self._risk_dismissed = True
+        self.risk.setVisible(False)
 
     @property
     def is_risky(self) -> bool:
