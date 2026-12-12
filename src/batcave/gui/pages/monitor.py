@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import shiboken6
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import QFileDialog, QGridLayout, QHBoxLayout, QSizePolicy, QVBoxLayout
@@ -220,10 +221,15 @@ class MonitorPage(Page):
 
     def refresh_interfaces(self) -> None:
         self._task = run_in_background(self._provider.interfaces, self._on_interfaces,
-                                       lambda exc: self.iface_meta.setText(tr("Okunamadı: {exc}",
-                                                                              exc=exc)))
+                                       self._on_interfaces_failed)
+
+    def _on_interfaces_failed(self, exc: Exception) -> None:
+        if shiboken6.isValid(self):
+            self.iface_meta.setText(tr("Okunamadı: {exc}", exc=exc))
 
     def _on_interfaces(self, ifaces: list[InterfaceInfo]) -> None:
+        if not shiboken6.isValid(self):
+            return
         self._ifaces = ifaces
         current = self.interface.currentText()
         names = [ALL, *[i.name for i in ifaces]]
@@ -328,12 +334,16 @@ class MonitorPage(Page):
                     provider.usage(USAGE_DAYS))
 
         def done(result: tuple[BlockedSummary, TopTalkers, list[DailyUsage]]) -> None:
+            if not shiboken6.isValid(self):
+                return
             self._insight_busy = False
             self.show_blocked(result[0])
             self.show_talkers(result[1])
             self.show_usage(result[2])
 
         def fail(exc: Exception) -> None:
+            if not shiboken6.isValid(self):
+                return
             self._insight_busy = False
             self.blocked_total.setText(tr("Okunamadı: {exc}", exc=exc))
 
@@ -390,10 +400,14 @@ class MonitorPage(Page):
         provider = self._provider
 
         def done(result: tuple[LatencyResult, LatencyResult]) -> None:
+            if not shiboken6.isValid(self):
+                return
             self._latency_busy = False
             self.show_latency(*result)
 
         def fail(exc: Exception) -> None:
+            if not shiboken6.isValid(self):
+                return
             self._latency_busy = False
             self.show_latency(LatencyResult("", None, str(exc)),
                               LatencyResult(target, None, str(exc)))

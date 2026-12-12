@@ -255,3 +255,25 @@ def test_main_window_spike_alert_and_usage(qtbot: Any) -> None:
     w.save_pending_usage()
     assert w.providers.monitor.usage(1)[0].recv == today_before + 30_000_000
     assert w._usage_pending == (0, 0)
+
+
+def test_late_results_after_page_closed_are_ignored(qtbot: Any) -> None:
+    import threading
+
+    gate = threading.Event()
+
+    class Slow(DemoMonitorProvider):
+        def latency(self, internet_target: str) -> tuple[LatencyResult, LatencyResult]:
+            gate.wait(5)
+            return super().latency(internet_target)
+
+    page = MonitorPage(Slow())
+    page.refresh_latency()
+    task = page._latency_task
+    assert task is not None
+    finished: list[object] = []
+    task.signals.finished.connect(finished.append)
+    page.deleteLater()
+    qtbot.waitUntil(lambda: not __import__("shiboken6").isValid(page), timeout=3000)
+    gate.set()
+    qtbot.waitUntil(lambda: bool(finished), timeout=5000)
