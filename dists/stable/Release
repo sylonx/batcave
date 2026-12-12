@@ -2,10 +2,10 @@ Origin: Batcave
 Label: Batcave
 Suite: stable
 Codename: stable
-Date: Thu, 10 Dec 2026 23:15:37 UTC
+Date: Sat, 12 Dec 2026 23:43:26 UTC
 Architectures: amd64
 Components: main
 Description: Batcave firewall paket deposu
 SHA256:
- b47f9f65ddc91ecb4ff24a5b21985aa36cdc419765f6bf18abf2925b6d2a330f             4092 main/binary-amd64/Packages
- c00d23eb7e7e307c0494433d509b979bb13a73240f508effb1da882d3cd9a979             1079 main/binary-amd64/Packages.gz
+ 91dff4e6e495bff42e348c4cf0354f07d82d121e8b917ed5c13de509a913ea9d             4092 main/binary-amd64/Packages
+ 111c82201f7a6dddfb0ba95911bb39d9d8ced46a96cefaa3f0a96d611cb2bf61             1085 main/binary-amd64/Packages.gz
