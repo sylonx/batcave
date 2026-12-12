@@ -12,7 +12,7 @@ from pathlib import Path
 from batcave.core.errors import BatcaveError
 from batcave.i18n import tr
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _MIGRATIONS: dict[int, str] = {
     1: """
@@ -60,6 +60,13 @@ _MIGRATIONS: dict[int, str] = {
         rules         TEXT NOT NULL,
         rule_count    INTEGER NOT NULL,
         system_backup TEXT
+    );
+    """,
+    5: """
+    CREATE TABLE IF NOT EXISTS traffic_usage (
+        day   TEXT    PRIMARY KEY,
+        sent  INTEGER NOT NULL,
+        recv  INTEGER NOT NULL
     );
     """,
 }

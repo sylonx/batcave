@@ -42,6 +42,13 @@ class Boom:
                 return (0, 0)
         return Zero()
 
+    packets = traffic
+
+    def blocked(self, *a: Any) -> Any:
+        raise OSError("erişim reddedildi")
+
+    talkers = usage = latency = totals = add_usage = blocked
+
     def record(self, *a: Any) -> None:
         raise OSError("yazılamadı")
 
@@ -87,6 +94,11 @@ def test_monitor_survives_interface_errors(qtbot: Any) -> None:
     qtbot.addWidget(page)
     page.refresh_interfaces()
     qtbot.waitUntil(lambda: "Okunamadı" in page.iface_meta.text(), timeout=3000)
+    page.refresh_insights()
+    qtbot.waitUntil(lambda: "Okunamadı" in page.blocked_total.text(), timeout=3000)
+    page.refresh_latency()
+    qtbot.waitUntil(lambda: "erişim reddedildi" in page.internet_ping.caption.text(),
+                    timeout=3000)
 
 
 def test_event_record_failure_is_reported(qtbot: Any) -> None:

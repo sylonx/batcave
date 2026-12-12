@@ -14,6 +14,10 @@
 
 from __future__ import annotations
 
+import logging
+import time
+from datetime import date
+
 from PySide6.QtCore import QCoreApplication, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeySequence, QResizeEvent, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QVBoxLayout, QWidget
@@ -29,9 +33,10 @@ from batcave.gui.components.notifications import (
     ToastManager,
 )
 from batcave.gui.components.sidebar import Sidebar
-from batcave.gui.data.dashboard import DashboardProvider
+from batcave.gui.data.dashboard import DashboardProvider, EventKind
 from batcave.gui.data.providers import PageProviders
 from batcave.gui.data.rules import BootHookProvider
+from batcave.gui.formatting import format_rate
 from batcave.gui.motion import set_animations_enabled
 from batcave.gui.navigation import NAV_ITEMS, index_of
 from batcave.gui.pages.about import AboutPage
@@ -49,9 +54,14 @@ from batcave.gui.workers import Task, run_in_background
 from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule, FirewallStatus
 from batcave.services.firewall_manager import FirewallManager
+from batcave.services.traffic_usage import SpikeAlert, TrafficWatch, UsageRecorder
+
+logger = logging.getLogger(__name__)
 
 AUTO_COLLAPSE_WIDTH = 1180
 AUTO_LOG_IMPORT_MS = 5000
+USAGE_SAMPLE_MS = 2000
+USAGE_FLUSH_TICKS = 30
 
 _PRIVILEGE_TEXT = {
     PrivilegeLevel.STANDARD: tr("Standart kullanıcı"),
@@ -133,7 +143,7 @@ class MainWindow(QMainWindow):
         self.header.about_requested.connect(lambda: self.navigate("about"))
         self.dashboard.navigate_requested.connect(self.navigate)
         self.dashboard.firewall_status_changed.connect(self._on_firewall_status)
-        for page in (self.events_page, self.settings_page):
+        for page in (self.events_page, self.settings_page, self.monitor_page):
             page.notify.connect(self._notify)
         for page in (self.rules_page, self.applications_page):
             page.notify.connect(self._notify_rule_change)
@@ -159,6 +169,15 @@ class MainWindow(QMainWindow):
         self.log_timer.timeout.connect(self.import_connection_log)
         if getattr(self.providers.events, "connection_log", None) is not None:
             self.log_timer.start()
+        self.traffic_watch = TrafficWatch()
+        self._usage = UsageRecorder()
+        self._usage_ticks = 0
+        self._usage_pending = (0, 0)
+        self._usage_task: Task | None = None
+        self.usage_timer = QTimer(self)
+        self.usage_timer.setInterval(USAGE_SAMPLE_MS)
+        self.usage_timer.timeout.connect(self.sample_usage)
+        self.usage_timer.start()
         self._install_shortcuts()
         self._init_status()
         self.apply_preferences(self.settings_page.saved_values(), startup=True)
@@ -248,6 +267,56 @@ class MainWindow(QMainWindow):
 
         self._log_task = run_in_background(work, done, fail)
 
+    def sample_usage(self, now: float | None = None) -> None:
+        """Ani trafik uyarısı ve günlük kullanım: toplam sayaçları okur, birikeni yazar."""
+        provider = self.providers.monitor
+        try:
+            sent, recv = provider.totals()
+        except Exception:  # noqa: BLE001
+            logger.warning("Ağ sayaçları okunamadı", exc_info=True)
+            return
+        alert = self.traffic_watch.update(sent, recv, time.monotonic() if now is None else now)
+        if alert is not None:
+            self._on_traffic_spike(alert)
+        ds, dr = self._usage.delta(sent, recv)
+        self._usage_pending = (self._usage_pending[0] + ds, self._usage_pending[1] + dr)
+        self._usage_ticks += 1
+        if self._usage_ticks >= USAGE_FLUSH_TICKS:
+            self.flush_usage()
+
+    def flush_usage(self) -> None:
+        sent, recv = self._usage_pending
+        self._usage_ticks = 0
+        if not sent and not recv:
+            return
+        self._usage_pending = (0, 0)
+        day = date.today()
+        provider = self.providers.monitor
+
+        def fail(exc: Exception) -> None:
+            logger.warning("Günlük kullanım kaydedilemedi: %s", exc)
+
+        self._usage_task = run_in_background(lambda: provider.add_usage(day, sent, recv),
+                                             lambda _r: None, fail)
+
+    def save_pending_usage(self) -> None:
+        sent, recv = self._usage_pending
+        self._usage_pending = (0, 0)
+        if not sent and not recv:
+            return
+        try:
+            self.providers.monitor.add_usage(date.today(), sent, recv)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Günlük kullanım kaydedilemedi: %s", exc)
+
+    def _on_traffic_spike(self, alert: SpikeAlert) -> None:
+        message = tr("İndirme {down}, yükleme {up} (sınır {limit}).",
+                     down=format_rate(alert.down_bps), up=format_rate(alert.up_bps),
+                     limit=format_rate(alert.threshold_bps))
+        self.notifications.notify(tr("Ani trafik artışı"), message, Status.WARNING)
+        self.record_event(EventKind.SYSTEM, tr("Ani trafik artışı: {message}", message=message),
+                          action=tr("Uyarı"))
+
     def apply_preferences(self, values: dict[str, object], startup: bool = False) -> None:
         """Kaydedilmiş görünüm/bildirim/tepsi ayarlarını uygular."""
         self._prefs = dict(values)
@@ -257,7 +326,13 @@ class MainWindow(QMainWindow):
         history = values.get("history_window")
         if isinstance(history, str) and history.isdigit():
             self.dashboard.traffic_card.set_history(int(history))
-            self.monitor_page.chart.set_history(int(history))
+            self.monitor_page.set_history(int(history))
+        target = values.get("latency_target")
+        if isinstance(target, str):
+            self.monitor_page.set_latency_target(target)
+        alert = values.get("traffic_alert_mbps")
+        if isinstance(alert, int) and not isinstance(alert, bool):
+            self.traffic_watch.set_threshold(alert)
         if startup and self._pref("sidebar_collapsed", False):
             self.sidebar.set_collapsed(True, animate=False)
             self._user_collapsed = True
@@ -296,6 +371,8 @@ class MainWindow(QMainWindow):
             return
         event.accept()
         self.tray.set_visible(False)
+        self.usage_timer.stop()
+        self.save_pending_usage()
         if self.quit_app_on_close:
             QCoreApplication.quit()
 
@@ -345,8 +422,6 @@ class MainWindow(QMainWindow):
         self.record_event(kind, title, rule=rule_name, action=action)
 
     def record_event(self, kind: object, title: str, rule: str = "", action: str = "") -> None:
-        from batcave.gui.data.dashboard import EventKind
-
         assert isinstance(kind, EventKind)
         try:
             self.providers.events.record(kind, title, rule, action)

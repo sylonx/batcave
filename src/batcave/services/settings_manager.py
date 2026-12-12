@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 
 
 HISTORY_WINDOWS = ("300", "900", "1800", "3600")
+LATENCY_TARGETS = ("1.1.1.1", "8.8.8.8", "9.9.9.9")
 BOOL_FIELDS = ("minimize_to_tray", "animations", "sidebar_collapsed", "notify_blocked",
                "notify_rule_change", "desktop_notifications", "start_on_login",
                "start_on_login_all_users",
@@ -37,6 +38,8 @@ class Settings:
     start_on_login: bool = False
     start_on_login_all_users: bool = False
     start_minimized: bool = False
+    traffic_alert_mbps: int = 0
+    latency_target: str = "1.1.1.1"
 
     def validate(self) -> None:
         if self.theme not in {"dark"}:
@@ -53,6 +56,11 @@ class Settings:
                 raise ValueError(tr("{name} açık/kapalı olmalı", name=name))
         if self.history_window not in HISTORY_WINDOWS:
             raise ValueError(tr("geçersiz grafik geçmişi: {value}", value=self.history_window))
+        if isinstance(self.traffic_alert_mbps, bool) or not isinstance(
+                self.traffic_alert_mbps, int) or not 0 <= self.traffic_alert_mbps <= 100_000:
+            raise ValueError(tr("traffic_alert_mbps 0-100000 arasında olmalı"))
+        if self.latency_target not in LATENCY_TARGETS:
+            raise ValueError(tr("geçersiz ping hedefi: {value}", value=self.latency_target))
         if self.confirm_critical_actions is not True:
             raise ValueError(tr("confirm_critical_actions kapatılamaz"))
 

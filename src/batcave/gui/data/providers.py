@@ -35,15 +35,16 @@ class PageProviders:
              autostart: Autostart | None = None,
              autostart_all_users: Autostart | None = None) -> PageProviders:
         """Gerçek veriler. Okumalar yetkisizdir; yazmalar mevcut servislerden gecer."""
+        connections = PsutilConnectionsProvider()
         return cls(
             dashboard=dashboard or LiveDashboardProvider(manager),
             rules=ManagerRulesProvider(manager),
-            connections=PsutilConnectionsProvider(),
+            connections=connections,
             applications=LiveApplicationsProvider(manager),
             events=LogManagerEventsProvider(
                 log_manager,
                 connection_log=(ConnectionLogImporter(manager, log_manager)
                                 if log_manager is not None else None)),
-            monitor=PsutilMonitorProvider(),
+            monitor=PsutilMonitorProvider(log_manager, connections),
             settings=ManagerSettingsProvider(settings, autostart, autostart_all_users),
         )
