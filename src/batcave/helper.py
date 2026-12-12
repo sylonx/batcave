@@ -390,6 +390,67 @@ def _op_windows_replace_managed(params: dict[str, Any]) -> dict[str, Any]:
     return {"count": count, **backup, **extra}
 
 
+def _op_linux_install_log_export(params: dict[str, Any]) -> dict[str, Any]:
+    """Yalnızca Batcave önekli kernel günlüğü satırlarını okunur dosyaya aktaran servis.
+    Firewall yapılandırmasını değiştirmez."""
+    from batcave.backends import log_export
+
+    _expect_keys(params)
+    _require(OSFamily.LINUX)
+    log_export.linux_install()
+    return {"installed": True, "file": str(log_export.LINUX_LOG_FILE)}
+
+
+def _op_linux_uninstall_log_export(params: dict[str, Any]) -> dict[str, Any]:
+    from batcave.backends import log_export
+
+    _expect_keys(params)
+    _require(OSFamily.LINUX)
+    return {"removed": log_export.linux_uninstall()}
+
+
+def _windows_system_tool(name: str) -> str:  # pragma: no cover
+    from batcave.backends import packet_log as pl
+
+    return pl.netsh_path().rsplit("\\", 1)[0] + "\\" + name
+
+
+def _windows_install_log_export() -> dict[str, Any]:  # pragma: no cover
+    from batcave.backends import log_export
+
+    backup = _windows_backup("install_log_export")
+    directory = log_export.windows_log_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    log_export.run_checked([log_export.icacls_argv(_windows_system_tool("icacls.exe"),
+                                                   directory)])
+    log_export.run_checked(log_export.netsh_log_argv(_windows_system_tool("netsh.exe"),
+                                                     str(log_export.windows_log_file())))
+    return {"installed": True, "file": str(log_export.windows_log_file()), **backup}
+
+
+def _windows_uninstall_log_export() -> dict[str, Any]:  # pragma: no cover
+    from batcave.backends import log_export
+
+    backup = _windows_backup("uninstall_log_export")
+    log_export.run_checked(log_export.windows_restore_argv(_windows_system_tool("netsh.exe")))
+    return {"removed": True, **backup}
+
+
+def _op_windows_install_log_export(params: dict[str, Any]) -> dict[str, Any]:
+    """Profil günlüğünü kullanıcıların okuyabildiği Batcave klasörüne alır ve engellenen
+    bağlantı kaydını açar. Kurallar, profiller ve firewall durumu değişmez."""
+    _expect_keys(params)
+    _require(OSFamily.WINDOWS)
+    return _windows_install_log_export()
+
+
+def _op_windows_uninstall_log_export(params: dict[str, Any]) -> dict[str, Any]:
+    """Günlük yolunu Windows varsayılanına döndürür (kayıt açık/kapalı durumu değişmez)."""
+    _expect_keys(params)
+    _require(OSFamily.WINDOWS)
+    return _windows_uninstall_log_export()
+
+
 def _op_set_autostart_all_users(family: OSFamily) -> Operation:
     """Herkes için başlatma kaydını yazar/siler. Başlatılacak komutu GUI değil bu
     süreç belirler (``launch_command``); yalnızca Batcave'in kendi kaydına dokunur."""
@@ -428,6 +489,10 @@ OPERATIONS: dict[str, Operation] = {
     "windows.read_firewall_log": _op_windows_read_firewall_log,
     "windows.set_firewall_logging": _op_windows_set_firewall_logging,
     "windows.uninstall_boot_hook": _op_windows_uninstall_boot_hook,
+    "linux.install_log_export": _op_linux_install_log_export,
+    "linux.uninstall_log_export": _op_linux_uninstall_log_export,
+    "windows.install_log_export": _op_windows_install_log_export,
+    "windows.uninstall_log_export": _op_windows_uninstall_log_export,
     "linux.set_autostart_all_users": _op_set_autostart_all_users(OSFamily.LINUX),
     "windows.set_autostart_all_users": _op_set_autostart_all_users(OSFamily.WINDOWS),
 }

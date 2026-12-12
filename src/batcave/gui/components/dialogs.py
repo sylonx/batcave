@@ -53,14 +53,14 @@ class Dialog(QDialog):
         self.body.setContentsMargins(SPACING.xl, SPACING.lg, SPACING.xl, SPACING.lg)
         self.body.setSpacing(SPACING.md)
         self._body_widget = body
-        self.scroll = QScrollArea()
-        self.scroll.setWidget(body)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.scroll.setProperty("surface", "transparent")
-        self.scroll.viewport().setProperty("surface", "transparent")
-        root.addWidget(self.scroll, 1)
+        self.body_scroll = QScrollArea()
+        self.body_scroll.setWidget(body)
+        self.body_scroll.setWidgetResizable(True)
+        self.body_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.body_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.body_scroll.setProperty("surface", "transparent")
+        self.body_scroll.viewport().setProperty("surface", "transparent")
+        root.addWidget(self.body_scroll, 1)
 
         footer = QFrame()
         footer.setProperty("dialog-section", "footer")
@@ -89,7 +89,7 @@ class Dialog(QDialog):
         if body_layout is None:
             return
         body_layout.activate()
-        inner = self.width() - self.scroll.verticalScrollBar().sizeHint().width()
+        inner = self.width() - self.body_scroll.verticalScrollBar().sizeHint().width()
         needed = (self._header.sizeHint().height() + self._footer_frame.sizeHint().height()
                   + body_layout.totalHeightForWidth(max(inner, 1)) + 2)
         area = self.available_geometry()

@@ -14,7 +14,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtCore import QCoreApplication, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeySequence, QResizeEvent, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QVBoxLayout, QWidget
 
@@ -45,11 +45,13 @@ from batcave.gui.pages.monitor import MonitorPage
 from batcave.gui.pages.settings import SettingsPage
 from batcave.gui.themes import SIZES, Status
 from batcave.gui.tray import TrayIcon
+from batcave.gui.workers import Task, run_in_background
 from batcave.i18n import tr
 from batcave.models.firewall import FirewallRule, FirewallStatus
 from batcave.services.firewall_manager import FirewallManager
 
 AUTO_COLLAPSE_WIDTH = 1180
+AUTO_LOG_IMPORT_MS = 5000
 
 _PRIVILEGE_TEXT = {
     PrivilegeLevel.STANDARD: tr("Standart kullanıcı"),
@@ -149,6 +151,14 @@ class MainWindow(QMainWindow):
         self.tray.quit_requested.connect(self.quit_app)
         self.notifications.posted.connect(self._on_notification_posted)
         self.dashboard.blocked_increased.connect(self._on_blocked_increased)
+        self.events_page.rules_changed.connect(self.rules_page.mark_stale)
+        self._log_task: Task | None = None
+        self._log_busy = False
+        self.log_timer = QTimer(self)
+        self.log_timer.setInterval(AUTO_LOG_IMPORT_MS)
+        self.log_timer.timeout.connect(self.import_connection_log)
+        if getattr(self.providers.events, "connection_log", None) is not None:
+            self.log_timer.start()
         self._install_shortcuts()
         self._init_status()
         self.apply_preferences(self.settings_page.saved_values(), startup=True)
@@ -212,6 +222,31 @@ class MainWindow(QMainWindow):
         if self.isVisible() and not self.isMinimized() and self.isActiveWindow():
             return
         self.tray.message(n.title, n.message, n.status)
+
+    def import_connection_log(self) -> None:
+        """Otomatik okuma kuruluysa engellenen bağlantıları arka planda içe aktarır."""
+        log = getattr(self.providers.events, "connection_log", None)
+        if log is None or self._log_busy:
+            return
+        self._log_busy = True
+
+        def work() -> int:
+            if not log.auto_ready():
+                return 0
+            return int(log.import_new(privileged=False).added)
+
+        def done(added: int) -> None:
+            self._log_busy = False
+            if added:
+                self.dashboard.refresh_counters()
+                self.dashboard.refresh_events()
+                if self.events_page.isVisible():
+                    self.events_page.refresh()
+
+        def fail(exc: Exception) -> None:
+            self._log_busy = False
+
+        self._log_task = run_in_background(work, done, fail)
 
     def apply_preferences(self, values: dict[str, object], startup: bool = False) -> None:
         """Kaydedilmiş görünüm/bildirim/tepsi ayarlarını uygular."""

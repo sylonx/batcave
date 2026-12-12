@@ -13,6 +13,7 @@ from typing import Protocol
 from batcave.gui.data.dashboard import EventItem, EventKind
 from batcave.i18n import tr
 from batcave.models.event import EventRecord
+from batcave.models.firewall import FirewallRule
 from batcave.services.connection_log import ImportResult, LogSourceStatus
 from batcave.services.log_manager import LogManager
 
@@ -74,6 +75,10 @@ class ConnectionLogControl(Protocol):
     def status(self) -> LogSourceStatus: ...
     def import_new(self, privileged: bool = False) -> ImportResult: ...
     def set_windows_logging(self, dropped: bool | None, allowed: bool | None) -> None: ...
+    def install_auto(self) -> None: ...
+    def auto_ready(self) -> bool: ...
+    def unlogged_block_rules(self) -> list[FirewallRule]: ...
+    def enable_block_logging(self) -> int: ...
 
 
 class EventsProvider(Protocol):
@@ -170,6 +175,18 @@ class DemoConnectionLog:
         if not self._windows:
             raise ValueError(tr("Yalnızca Windows"))
         self.logging_enabled = bool(dropped or allowed)
+
+    def install_auto(self) -> None:
+        self.logging_enabled = True
+
+    def auto_ready(self) -> bool:
+        return False
+
+    def unlogged_block_rules(self) -> list[FirewallRule]:
+        return []
+
+    def enable_block_logging(self) -> int:
+        return 0
 
 
 class DemoEventsProvider:

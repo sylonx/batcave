@@ -113,6 +113,13 @@ class WindowsFirewallBackend(FirewallBackend):
         data = self._call("read_firewall_log", {"max_lines": int(max_lines)})
         return [ln for ln in data.get("lines", []) if isinstance(ln, str)]
 
+    def install_log_export(self) -> None:
+        """Engellenen bağlantıların yetki istemeden okunmasını kurar (kullanıcı onayıyla)."""
+        self._call("install_log_export", {})
+
+    def uninstall_log_export(self) -> bool:
+        return bool(self._call("uninstall_log_export", {}).get("removed", False))
+
     def set_firewall_logging(self, dropped: bool | None, allowed: bool | None) -> None:
         """Windows Firewall profil günlüğünü açar/kapatır (kullanıcı onayından sonra)."""
         self._call("set_firewall_logging", {"dropped": dropped, "allowed": allowed})

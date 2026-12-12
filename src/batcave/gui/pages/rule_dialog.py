@@ -57,8 +57,9 @@ class RuleDialog(Dialog):
         self.risk.setVisible(False)
         self._risk_text = ""
         self._risk_dismissed = False
-        self.risk_close = self.risk.add_action(IconButton("x", tr("Uyarıyı kapat")))
+        self.risk_close = IconButton("x", tr("Uyarıyı kapat"))
         self.risk_close.clicked.connect(self.dismiss_risk)
+        self.risk.add_action(self.risk_close)
         self.body.addWidget(self.risk)
         if read_only and rule is not None and not rule.managed:
             self.body.addWidget(Banner(
@@ -187,6 +188,10 @@ class RuleDialog(Dialog):
             field.input.setReadOnly(read_only)
         self.direction.changed.connect(self._validate)
         self.action.changed.connect(self._validate)
+        self._log_touched = rule is not None and not draft
+        self.log.clicked.connect(lambda: setattr(self, "_log_touched", True))
+        self.action.changed.connect(self._default_log)
+        self._default_log()
         self.protocol.currentIndexChanged.connect(self._validate)
         self.enabled.toggled.connect(self._validate)
         self.lifetime.changed.connect(self._validate)
@@ -199,6 +204,12 @@ class RuleDialog(Dialog):
             field.input.textEdited.connect(lambda _t, f=field: self._touched.add(f))
         self._validate()
         self.name.input.setFocus()
+
+    def _default_log(self, *_: object) -> None:
+        """Yeni engelleme kurallarında kayıt varsayılan olarak açık: engellenenler görünsün."""
+        if self._log_touched or not self.log.isEnabled():
+            return
+        self.log.setChecked(_ACTS[self.action.value] is Action.BLOCK)
 
     @staticmethod
     def _labelled(label: str, widget: QWidget) -> QVBoxLayout:
