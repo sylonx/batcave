@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,7 @@ def test_unit_is_fixed_sandboxed_and_rejects_untrusted_journalctl() -> None:
         log_export.linux_unit_text("/tmp/journalctl")
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX dosya izinleri")
 def test_linux_install_and_uninstall(tmp_path: Path) -> None:
     paths = log_export.LinuxLogPaths(tmp_path / "unit.service", tmp_path / "log" / "p.jsonl")
     calls: list[tuple[str, ...]] = []
@@ -87,16 +89,16 @@ def test_linux_install_rolls_back_unit_when_systemctl_fails(tmp_path: Path) -> N
 def test_read_new_tracks_position_partial_lines_and_reset(tmp_path: Path) -> None:
     f = tmp_path / "log"
     assert log_export.read_new(f, None) == ("", "")
-    f.write_text("a\nb\nyar")
+    f.write_bytes(b"a\nb\nyar")
     text, pos = log_export.read_new(f, None)
     assert text == "a\nb\n"
     assert log_export.read_new(f, pos)[0] == ""
-    with f.open("a") as fh:
-        fh.write("im\nc\n")
+    with f.open("ab") as fh:
+        fh.write(b"im\nc\n")
     text, pos = log_export.read_new(f, pos)
     assert text == "yarim\nc\n"
     f.unlink()
-    f.write_text("yeni\n")
+    f.write_bytes(b"yeni\n")
     assert log_export.read_new(f, pos)[0] == "yeni\n"
     assert log_export.read_new(f, "bozuk")[0] == "yeni\n"
 

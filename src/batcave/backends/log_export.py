@@ -68,7 +68,7 @@ After=systemd-journald.service
 [Service]
 Type=simple
 ExecStart={exec_start}
-StandardOutput=truncate:{paths.log_file}
+StandardOutput=truncate:{paths.log_file.as_posix()}
 StandardError=journal
 LogsDirectory={paths.log_file.parent.name}
 LogsDirectoryMode=0755
