@@ -116,6 +116,13 @@ class LinuxFirewallBackend(FirewallBackend):
         rules = [FirewallRule.from_dict(r) for r in data.get("rules", [])]
         return status_from_dict(data["status"]), rules
 
+    def install_log_export(self) -> None:
+        """Engellenen bağlantıların yetki istemeden okunmasını kurar (kullanıcı onayıyla)."""
+        self._call("install_log_export", {})
+
+    def uninstall_log_export(self) -> bool:
+        return bool(self._call("uninstall_log_export", {}).get("removed", False))
+
     def read_packet_log(self, cursor: str | None, since_s: int,
                         privileged: bool) -> list[packet_log.JournalEntry]:
         """Batcave kayıt satırları. ``privileged``: kullanıcı günlüğü okuyamıyorsa pkexec ile."""

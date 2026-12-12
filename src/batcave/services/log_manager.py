@@ -8,17 +8,27 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from batcave.i18n import tr
 from batcave.models.event import EventCategory, EventRecord
 from batcave.services.database_manager import DatabaseManager
 
-__all__ = ["Event", "EventCategory", "LogManager"]
+__all__ = ["BlockedHit", "Event", "EventCategory", "LogManager"]
 
 log = logging.getLogger(__name__)
 
 Event = EventRecord
+
+
+@dataclass(frozen=True, slots=True)
+class BlockedHit:
+    time: datetime
+    source: str
+    destination: str
+    port: int | None
+    protocol: str
 
 MAX_EVENTS = 200_000
 _INSERT = ("INSERT OR IGNORE INTO events (ts, category, message, action, source_ip, dest_ip, "
@@ -113,6 +123,29 @@ class LogManager:
                 out[EventCategory(r["category"])] = int(r["n"])
             except ValueError:
                 continue
+        return out
+
+    @property
+    def db(self) -> DatabaseManager:
+        return self._db
+
+    def blocked_since(self, since: datetime, limit: int = 50_000) -> list[BlockedHit]:
+        """Engellenen bağlantıların zaman, adres ve port bilgisi (en yeniler)."""
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                "SELECT ts, source_ip, dest_ip, port, protocol FROM events "
+                "WHERE category = ? AND ts >= ? ORDER BY id DESC LIMIT ?",
+                (EventCategory.BLOCKED.value, _ts(since), int(limit))).fetchall()
+        out = []
+        for r in rows:
+            try:
+                ts = datetime.fromisoformat(r["ts"])
+            except ValueError:
+                continue
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=UTC)
+            out.append(BlockedHit(ts, r["source_ip"] or "", r["dest_ip"] or "",
+                                  r["port"], r["protocol"] or ""))
         return out
 
     def get_meta(self, key: str) -> str | None:

@@ -55,6 +55,7 @@ CUSTOM = len(RANGES) - 1
 
 class EventsPage(Page):
     notify = Signal(str, str, object)
+    rules_changed = Signal()
 
     def __init__(self, provider: EventsProvider) -> None:
         super().__init__(tr("Güvenlik Olayları"))
@@ -73,10 +74,22 @@ class EventsPage(Page):
         self.import_button.clicked.connect(lambda: self.import_log(privileged=True))
         self.enable_log_button = Button(tr("Günlüğü aç..."), "secondary", "scroll-text")
         self.enable_log_button.clicked.connect(self._confirm_enable_log)
+        self.auto_button = Button(tr("Otomatik okumayı kur"), "primary", "shield-check")
+        self.auto_button.clicked.connect(self._confirm_install_auto)
+        self.auto_button.setVisible(False)
+        self.log_banner.add_action(self.auto_button)
         self.log_banner.add_action(self.enable_log_button)
         self.log_banner.add_action(self.import_button)
         self.log_banner.setVisible(False)
         self.body.addWidget(self.log_banner)
+        self.unlogged_rules = 0
+        self.rules_banner = Banner(tr("Bazı engelleme kurallarında kayıt kapalı"), "",
+                                   Status.WARNING)
+        self.rules_log_button = Button(tr("Kaydı aç"), "secondary", "scroll-text")
+        self.rules_log_button.clicked.connect(self._confirm_enable_rule_logging)
+        self.rules_banner.add_action(self.rules_log_button)
+        self.rules_banner.setVisible(False)
+        self.body.addWidget(self.rules_banner)
         if self._log is None:
             self.body.addWidget(Banner(
                 tr("Bağlantı olayları yok"),
@@ -146,6 +159,7 @@ class EventsPage(Page):
             error = ""
             if log is not None:
                 status = log.status()
+                self.unlogged_rules = len(log.unlogged_block_rules())
                 if status.available and not status.needs_prompt:
                     try:
                         log.import_new(privileged=False)
@@ -168,12 +182,20 @@ class EventsPage(Page):
         if status is None or not status.available:
             self.log_banner.setVisible(False)
             return
-        warn = status.logging_enabled is False
+        warn = status.logging_enabled is False or not status.auto
         self.log_banner.set_content(
-            tr("Bağlantı günlüğü") + (tr(" kapalı") if warn else ""), status.summary,
-            Status.WARNING if warn else Status.INFO)
+            tr("Bağlantı günlüğü") + (tr(" kapalı") if status.logging_enabled is False else ""),
+            status.summary, Status.WARNING if warn else Status.INFO)
+        self.auto_button.setVisible(status.auto_installable and not status.auto)
         self.enable_log_button.setVisible(status.can_toggle and status.logging_enabled
-                                          is not True)
+                                          is not True and not status.auto_installable)
+        self.import_button.setVisible(not status.auto)
+        n = self.unlogged_rules
+        self.rules_banner.set_content(
+            tr("Bazı engelleme kurallarında kayıt kapalı"),
+            tr("{n} engelleme kuralı engellediği bağlantıları kaydetmiyor; bu kuralların "
+               "engelledikleri burada görünmez.", n=n), Status.WARNING)
+        self.rules_banner.setVisible(n > 0)
         self.import_button.setText(tr("Günlüğü al (yetki istenir)") if status.needs_prompt
                                    else tr("Günlüğü al"))
         self.log_banner.setVisible(True)
@@ -201,6 +223,71 @@ class EventsPage(Page):
 
         self._log_task = run_in_background(lambda: log.import_new(privileged=privileged),
                                            done, fail)
+
+    def _confirm_install_auto(self) -> None:
+        log = self._log
+        if log is None:
+            return
+        windows = bool(self.log_status and self.log_status.can_toggle)
+        if windows:
+            details = tr("Windows Güvenlik Duvarı günlüğü %ProgramData%\\Batcave\\firewall-log "
+                         "klasörüne alınır ve engellenen bağlantı kaydı açılır. Klasöre yalnızca "
+                         "güvenlik duvarı servisi yazar, kullanıcılar okuyabilir. Kurallar ve "
+                         "profiller değişmez. Önce güvenlik duvarı yapılandırması yedeklenir. "
+                         "Yönetici onayı (UAC) bir kez istenir.")
+        else:
+            details = tr("Yalnızca Batcave kayıtlarını /var/log/batcave/packets.jsonl dosyasına "
+                         "aktaran küçük bir systemd servisi (batcave-logd) kurulur. Dosyada "
+                         "engellenen bağlantıların adresleri bulunur ve bu bilgisayardaki "
+                         "kullanıcılar okuyabilir; dosya her gün sıfırlanır. Firewall kuralları "
+                         "değişmez. Yönetici parolası bir kez istenir.")
+        confirm = ConfirmDialog(
+            tr("Engellenen bağlantılar otomatik okunsun mu?"),
+            tr("Kurulumdan sonra engellenen bağlantılar birkaç saniye içinde Batcave'de "
+               "görünür; her okumada parola istenmez."),
+            tr("Kur"), details=details, parent=self)
+
+        def done(_: object) -> None:
+            self.notify.emit(tr("Otomatik okuma kuruldu"),
+                             tr("Engellenen bağlantılar artık otomatik görünecek."),
+                             Status.SUCCESS)
+            self.refresh()
+
+        def fail(exc: Exception) -> None:
+            self.notify.emit(tr("Otomatik okuma kurulamadı"), str(exc), Status.DANGER)
+
+        confirm.accepted.connect(lambda: setattr(
+            self, "_log_task", run_in_background(log.install_auto, done, fail)))
+        confirm.open()
+        self.last_confirm = confirm
+
+    def _confirm_enable_rule_logging(self) -> None:
+        log = self._log
+        if log is None:
+            return
+        confirm = ConfirmDialog(
+            tr("Engelleme kurallarında kayıt açılsın mı?"),
+            tr("{n} Batcave engelleme kuralı, engellediği yeni bağlantıları kaydedecek "
+               "(kural başına saniyede en fazla 10 kayıt).", n=self.unlogged_rules),
+            tr("Kaydı aç"),
+            details=tr("Yalnızca Batcave'in kendi kuralları güncellenir; engelleme davranışı "
+                       "değişmez. Yönetici parolası istenebilir."),
+            parent=self)
+
+        def done(count: int) -> None:
+            self.notify.emit(tr("Kayıt açıldı"),
+                             tr("{count} kuralda kayıt açıldı.", count=count), Status.SUCCESS)
+            self.rules_changed.emit()
+            self.refresh()
+
+        def fail(exc: Exception) -> None:
+            self.notify.emit(tr("Kayıt açılamadı"), str(exc), Status.DANGER)
+            self.refresh()
+
+        confirm.accepted.connect(lambda: setattr(
+            self, "_log_task", run_in_background(log.enable_block_logging, done, fail)))
+        confirm.open()
+        self.last_confirm = confirm
 
     def _confirm_enable_log(self) -> None:
         log = self._log

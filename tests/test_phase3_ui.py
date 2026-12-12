@@ -59,7 +59,7 @@ def test_first_rule_needing_boot_hook_asks_and_installs(
     assert mgr.backend.boot_hook is True
     rule = next(r for r in page._rules if r.name == "Test kuralı")
     assert rule.temporary is temporary
-    assert rule_row(rule)[7] == ("Etkin · geçici" if temporary else "Etkin")
+    assert rule_row(rule)[7] == ("Etkin · geçici" if temporary else "Etkin · kayıt")
 
     dlg = page.open_add_dialog()
     _fill(dlg, "İkinci kural", temporary)
