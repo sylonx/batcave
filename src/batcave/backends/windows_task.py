@@ -25,6 +25,11 @@ from batcave.models.firewall import BATCAVE_RULE_TAG
 
 TASK_FOLDER = "\\Batcave"
 TASK_NAME = "RemoveTemporaryRules"
+LOG_TASK_NAME = "AllowFirewallLogRead"
+TASK_TRIGGER_TIME = 1
+TASK_INSTANCES_IGNORE_NEW = 2
+LOG_TASK_INTERVAL = "PT1M"
+USERS_READ = "*S-1-5-32-545:R"
 TASK_TRIGGER_BOOT = 8
 TASK_ACTION_EXEC = 0
 TASK_CREATE_OR_UPDATE = 6
@@ -116,6 +121,63 @@ def install(scheduler: Scheduler, powershell: str) -> None:
                                       TASK_LOGON_SERVICE_ACCOUNT)
     except Exception as exc:
         raise TaskSchedulerError(tr("Zamanlanmış görev kaydedilemedi: {exc}", exc=exc)) from exc
+
+
+def log_access_arguments(target: str) -> str:
+    """icacls argümanları: yalnızca Kullanıcılar grubuna okuma izni verir."""
+    if '"' in target or not target:
+        raise TaskSchedulerError(tr("Geçersiz günlük yolu: {path}", path=target))
+    return f'"{target}" /grant {USERS_READ} /Q'
+
+
+def install_log_access(scheduler: Scheduler, icacls: str, log_file: str,
+                       start: str = "2026-01-01T00:00:00") -> None:
+    """Güvenlik duvarı servisi günlük dosyasının izinlerini her dönüşte sıfırlar;
+    bu görev SYSTEM olarak açılışta ve dakikada bir Kullanıcılar'a okuma izni verir."""
+    folder = _folder(scheduler, create=True)
+    assert folder is not None
+    td = scheduler.NewTask(0)
+    td.RegistrationInfo.Author = "Batcave"
+    td.RegistrationInfo.Description = tr(
+        "Batcave: Windows Firewall günlüğünü (yalnızca Batcave klasöründeki pfirewall.log) "
+        "standart kullanıcıların okuyabilmesi için okuma izni verir. Kuralları ve firewall "
+        "ayarlarını değiştirmez."
+    )
+    td.Settings.Enabled = True
+    td.Settings.Hidden = True
+    td.Settings.StartWhenAvailable = True
+    td.Settings.DisallowStartIfOnBatteries = False
+    td.Settings.StopIfGoingOnBatteries = False
+    td.Settings.ExecutionTimeLimit = "PT1M"
+    td.Settings.MultipleInstances = TASK_INSTANCES_IGNORE_NEW
+    td.Principal.RunLevel = TASK_RUNLEVEL_HIGHEST
+    td.Triggers.Create(TASK_TRIGGER_BOOT)
+    timed = td.Triggers.Create(TASK_TRIGGER_TIME)
+    timed.StartBoundary = start
+    timed.Repetition.Interval = LOG_TASK_INTERVAL
+    timed.Repetition.Duration = ""
+    for target in (log_file, log_file + ".old"):
+        action = td.Actions.Create(TASK_ACTION_EXEC)
+        action.Path = icacls
+        action.Arguments = log_access_arguments(target)
+    try:
+        folder.RegisterTaskDefinition(LOG_TASK_NAME, td, TASK_CREATE_OR_UPDATE, "SYSTEM",
+                                      None, TASK_LOGON_SERVICE_ACCOUNT)
+    except Exception as exc:
+        raise TaskSchedulerError(tr("Zamanlanmış görev kaydedilemedi: {exc}", exc=exc)) from exc
+
+
+def uninstall_log_access(scheduler: Scheduler) -> bool:
+    folder = _folder(scheduler, create=False)
+    if folder is None:
+        return False
+    try:
+        folder.DeleteTask(LOG_TASK_NAME, 0)
+    except Exception as exc:
+        if _not_found(exc):
+            return False
+        raise TaskSchedulerError(tr("Zamanlanmış görev kaldırılamadı: {exc}", exc=exc)) from exc
+    return True
 
 
 def is_installed(scheduler: Scheduler) -> bool | None:

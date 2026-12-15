@@ -76,6 +76,16 @@ class ConnectionLogImporter:
             return None
         return settings
 
+    def _windows_file_readable(self) -> bool:
+        try:
+            with self._windows_file().open("rb") as fh:
+                fh.read(1)
+        except FileNotFoundError:
+            return True
+        except OSError:
+            return False
+        return True
+
     def auto_ready(self) -> bool:
         """Engellenenler yetki istemeden okunabiliyor mu (otomatik okuma kurulu mu)?"""
         if self._family is OSFamily.LINUX:
@@ -154,7 +164,11 @@ class ConnectionLogImporter:
             auto = self.auto_ready()
             text = tr("Windows Firewall günlüğü (pfirewall.log) profil bazındadır ve kural adı "
                       "içermez.")
-            if auto:
+            readable = self._windows_file_readable()
+            if auto and not readable:
+                text += tr(" Otomatik okuma kurulu ama günlük dosyası okunamıyor. Okuma iznini "
+                           "kalıcı hale getirmek için yeniden kurun.")
+            elif auto:
                 text += tr(" Engellenen bağlantılar otomatik okunur.")
             else:
                 text += tr(" Otomatik okuma kurulu değil: şimdilik okumak yönetici onayı (UAC) "
@@ -162,7 +176,7 @@ class ConnectionLogImporter:
                 if enabled is False:
                     text += tr(" Günlük şu an kapalı.")
             return LogSourceStatus(True, not auto, enabled, True, text, auto=auto,
-                                   auto_installable=not auto)
+                                   auto_installable=not (auto and readable))
         return LogSourceStatus(False, False, None, False,
                                tr("Bu platformda bağlantı günlüğü desteklenmiyor."))
 
@@ -220,7 +234,14 @@ class ConnectionLogImporter:
 
     def _import_windows_export(self) -> ImportResult:
         path = self._windows_file()
-        text, position = log_export.read_new(path, self._log.get_meta(WINDOWS_EXPORT_KEY))
+        stored = self._log.get_meta(WINDOWS_EXPORT_KEY)
+        try:
+            rotated = log_export.read_rotated(path.with_name(path.name + ".old"), stored)
+            text, position = log_export.read_new(path, stored)
+        except PermissionError:
+            return ImportResult(0, 0, tr("Günlük şu an okunamıyor; Batcave'in izin görevi en "
+                                         "geç bir dakika içinde okuma iznini yeniler."))
+        text = rotated + text
         lines = [ln for ln in text.splitlines(keepends=True) if not ln.startswith("#")]
         events = packet_log.parse_pfirewall(log_export.header_lines(path) + lines)
         added = self._log.add(events)

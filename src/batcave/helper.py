@@ -423,9 +423,27 @@ def _windows_install_log_export() -> dict[str, Any]:  # pragma: no cover
     directory.mkdir(parents=True, exist_ok=True)
     log_export.run_checked([log_export.icacls_argv(_windows_system_tool("icacls.exe"),
                                                    directory)])
+    log_file = str(log_export.windows_log_file())
     log_export.run_checked(log_export.netsh_log_argv(_windows_system_tool("netsh.exe"),
-                                                     str(log_export.windows_log_file())))
-    return {"installed": True, "file": str(log_export.windows_log_file()), **backup}
+                                                     log_file))
+    _windows_log_access(install=True, log_file=log_file)
+    return {"installed": True, "file": log_file, **backup}
+
+
+def _windows_log_access(install: bool, log_file: str = "") -> None:  # pragma: no cover
+    import subprocess
+
+    from batcave.backends import windows_task as wt
+
+    scheduler = wt.scheduler_session()
+    if not install:
+        wt.uninstall_log_access(scheduler)
+        return
+    icacls = _windows_system_tool("icacls.exe")
+    wt.install_log_access(scheduler, icacls, log_file)
+    subprocess.run([icacls, log_file, "/grant", wt.USERS_READ, "/Q"],  # noqa: S603
+                   capture_output=True, text=True, timeout=30, check=False,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _windows_uninstall_log_export() -> dict[str, Any]:  # pragma: no cover
@@ -433,6 +451,7 @@ def _windows_uninstall_log_export() -> dict[str, Any]:  # pragma: no cover
 
     backup = _windows_backup("uninstall_log_export")
     log_export.run_checked(log_export.windows_restore_argv(_windows_system_tool("netsh.exe")))
+    _windows_log_access(install=False)
     return {"removed": True, **backup}
 
 

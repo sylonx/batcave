@@ -276,3 +276,88 @@ def test_rule_dialog_fits_small_screen_and_warning_can_be_dismissed(qtbot: Any) 
         assert dlg.risk.isVisible()
     finally:
         dialogs.Dialog.available_geometry = original  # type: ignore[method-assign]
+
+
+def test_read_new_skips_windows_nul_padding(tmp_path: Path) -> None:
+    f = tmp_path / "pfirewall.log"
+    f.write_bytes(b"#Fields: x\r\n" + b"\x00" * 50 + b"2026-12-15 DROP\r\n")
+    text, pos = log_export.read_new(f, None)
+    assert "\x00" not in text and text.endswith("2026-12-15 DROP\r\n")
+    assert log_export.read_new(f, pos)[0] == ""
+
+
+def test_read_rotated_returns_rest_of_old_file(tmp_path: Path) -> None:
+    f = tmp_path / "pfirewall.log"
+    f.write_bytes(b"a\r\n")
+    _, pos = log_export.read_new(f, None)
+    with f.open("ab") as fh:
+        fh.write(b"b\r\n")
+    old = tmp_path / "pfirewall.log.old"
+    f.rename(old)
+    f.write_bytes(b"c\r\n")
+    assert log_export.read_rotated(old, pos) == "b\r\n"
+    assert log_export.read_rotated(old, None) == ""
+    assert log_export.read_rotated(tmp_path / "yok.old", pos) == ""
+    _, new_pos = log_export.read_new(f, None)
+    assert log_export.read_rotated(old, new_pos) == ""
+
+
+def test_windows_unreadable_log_is_reported_not_raised(tmp_path: Path,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    mgr = demo_manager("windows")
+    f = tmp_path / "pfirewall.log"
+    f.write_text(PF_HEADER, encoding="utf-8")
+    settings = pl.WindowsLogSettings(True, False, (str(f),) * 3)
+    mgr.backend.log_settings = lambda: settings  # type: ignore[attr-defined]
+    imp = ConnectionLogImporter(mgr, _logs(), windows_export_file=lambda: f)
+    assert imp.status().auto and not imp.status().auto_installable
+
+    def denied(*a: Any, **k: Any) -> Any:
+        raise PermissionError(13, "Access is denied")
+
+    monkeypatch.setattr(Path, "open", denied)
+    st = imp.status()
+    assert st.auto and st.auto_installable
+    res = imp.import_new()
+    assert res.added == 0 and res.note
+
+
+def test_windows_log_access_task(monkeypatch: pytest.MonkeyPatch) -> None:
+    from batcave.backends import windows_task as wt
+    from tests.test_boot_hooks import FakeScheduler, Obj
+
+    class Trigger(Obj):
+        def __init__(self) -> None:
+            super().__init__()
+            self.Repetition = Obj()
+
+    class Triggers(Obj):
+        def Create(self, kind: int) -> Any:  # noqa: N802
+            t = Trigger()
+            t.kind = kind  # type: ignore[attr-defined]
+            self.items.append(t)
+            return t
+
+    sched = FakeScheduler()
+    base = sched.NewTask
+
+    def new_task(flags: int) -> Any:
+        td = base(flags)
+        td.Triggers = Triggers()
+        return td
+
+    sched.NewTask = new_task  # type: ignore[method-assign]
+    log = "C:\\ProgramData\\Batcave\\firewall-log\\pfirewall.log"
+    wt.install_log_access(sched, "C:\\Windows\\System32\\icacls.exe", log)
+    td, _, user, _ = sched.folders[wt.TASK_FOLDER].tasks[wt.LOG_TASK_NAME]
+    assert user == "SYSTEM" and td.Settings.Hidden
+    kinds = [t.kind for t in td.Triggers.items]
+    assert kinds == [wt.TASK_TRIGGER_BOOT, wt.TASK_TRIGGER_TIME]
+    assert td.Triggers.items[1].Repetition.Interval == "PT1M"
+    args = [a.Arguments for a in td.Actions.items]
+    assert args == [f'"{log}" /grant *S-1-5-32-545:R /Q', f'"{log}.old" /grant *S-1-5-32-545:R /Q']
+    assert all(a.Path.endswith("icacls.exe") for a in td.Actions.items)
+    with pytest.raises(wt.TaskSchedulerError):
+        wt.log_access_arguments('x" /grant Everyone:F')
+    assert wt.uninstall_log_access(sched) is True
+    assert wt.uninstall_log_access(sched) is False
