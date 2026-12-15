@@ -196,7 +196,8 @@ MAX_READ_BYTES = 2 * 1024 * 1024
 def read_new(path: Path, position: str | None) -> tuple[str, str]:
     """Dosyanın son okumadan sonra eklenen tam satırları ve yeni konum (``ino:offset``).
 
-    Dosya değişmiş (yeniden oluşturulmuş) ya da küçülmüşse baştan okunur."""
+    Dosya değişmiş (yeniden oluşturulmuş) ya da küçülmüşse baştan okunur. Windows güvenlik
+    duvarı günlüğünde kalıcı boş (NUL) bayt bölgeleri olabilir; bunlar atlanır."""
     try:
         st = path.stat()
     except FileNotFoundError:
@@ -216,7 +217,21 @@ def read_new(path: Path, position: str | None) -> tuple[str, str]:
     if end < 0:
         return "", f"{ino}:{offset}"
     chunk = data[:end + 1]
-    return chunk.decode("utf-8", "replace"), f"{ino}:{offset + len(chunk)}"
+    text = chunk.replace(b"\x00", b"").decode("utf-8", "replace")
+    return text, f"{ino}:{offset + len(chunk)}"
+
+
+def read_rotated(old_path: Path, position: str | None) -> str:
+    """Dosya döndüyse (eski dosya ``.old`` adını aldıysa) eski dosyada kalan satırlar."""
+    if not position:
+        return ""
+    try:
+        ino = old_path.stat().st_ino
+    except FileNotFoundError:
+        return ""
+    if position.split(":", 1)[0] != str(ino):
+        return ""
+    return read_new(old_path, position)[0]
 
 
 def header_lines(path: Path, limit: int = 8) -> list[str]:

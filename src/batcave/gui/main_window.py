@@ -164,6 +164,7 @@ class MainWindow(QMainWindow):
         self.events_page.rules_changed.connect(self.rules_page.mark_stale)
         self._log_task: Task | None = None
         self._log_busy = False
+        self._log_error = ""
         self.log_timer = QTimer(self)
         self.log_timer.setInterval(AUTO_LOG_IMPORT_MS)
         self.log_timer.timeout.connect(self.import_connection_log)
@@ -256,6 +257,7 @@ class MainWindow(QMainWindow):
 
         def done(added: int) -> None:
             self._log_busy = False
+            self._log_error = ""
             if added:
                 self.dashboard.refresh_counters()
                 self.dashboard.refresh_events()
@@ -264,6 +266,12 @@ class MainWindow(QMainWindow):
 
         def fail(exc: Exception) -> None:
             self._log_busy = False
+            text = str(exc)
+            logger.warning("Engellenen bağlantılar okunamadı: %s", text)
+            if text != self._log_error:
+                self._log_error = text
+                self.notifications.notify(tr("Engellenen bağlantılar okunamadı"), text,
+                                          Status.WARNING)
 
         self._log_task = run_in_background(work, done, fail)
 
