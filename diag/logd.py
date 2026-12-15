@@ -16,9 +16,9 @@ def sh(*argv: str) -> None:
 
 
 ssh = FirewallRule("ssh", Direction.INBOUND, Action.BLOCK, Protocol.TCP, local_ports="2222",
-                   log=True, id="aaaa1111")
+                   log=True, id="aaaa1111aaaa")
 http = FirewallRule("http", Direction.OUTBOUND, Action.BLOCK, Protocol.TCP, remote_ports="8080",
-                    log=True, id="bbbb2222")
+                    log=True, id="bbbb2222bbbb")
 cmds = nft.setup_commands()
 for r in (ssh, http):
     cmds += nft.rule_commands(r)
@@ -61,9 +61,10 @@ print("FILE", repr(text[:1500]))
 entries = packet_log.parse_journal_json(text)
 print("entries", len(entries))
 for e in entries:
-    print(packet_log.parse_nft_log(e, {}))
+    ev = packet_log.parse_nft_log(e, {})
+    print("EVENT", ev and (ev.category, ev.message, ev.source, ev.destination, ev.port, ev.protocol))
 
 from datetime import datetime
 from batcave.services.connection_log import ConnectionLogImporter
 print("app readable", log_export.linux_readable())
-print("events", [packet_log.parse_nft_log(e, {"aaaa1111": "SSH", "bbbb2222": "HTTP"}) for e in entries][:2])
+print("events", [packet_log.parse_nft_log(e, {"aaaa1111aaaa": "SSH", "bbbb2222bbbb": "HTTP"}) for e in entries][:2])
