@@ -1,7 +1,6 @@
 name: diag-logd
 on:
-  push:
-    branches: [diag-logd]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
