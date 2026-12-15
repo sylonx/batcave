@@ -3,6 +3,8 @@ import socket
 import subprocess
 import time
 
+import os
+
 from batcave.backends import log_export, nft, packet_log
 from batcave.models.firewall import Action, Direction, FirewallRule, Protocol
 
@@ -24,6 +26,18 @@ p = subprocess.run(["nft", "-j", "-f", "-"], input=json.dumps({"nftables": cmds}
                    capture_output=True, text=True)
 print("nft rc", p.returncode, p.stderr)
 sh("nft", "list", "table", "inet", "batcave")
+old = log_export.linux_unit_text(log_export.journalctl_path())
+os.makedirs("/etc/systemd/system", exist_ok=True)
+open("/etc/systemd/system/batcave-logd.service", "w").write(old)
+sh("systemctl", "daemon-reload")
+sh("systemctl", "enable", "--now", "batcave-logd.service")
+time.sleep(2)
+sh("systemctl", "is-active", "batcave-logd.service")
+print("--- postinst onarimi")
+sh("sh", "packaging/linux/debian/postinst", "configure")
+time.sleep(3)
+sh("systemctl", "is-active", "batcave-logd.service")
+print("--- uygulamadan yeniden kurulum")
 log_export.linux_install()
 time.sleep(3)
 sh("systemctl", "status", "--no-pager", "batcave-logd.service")
@@ -48,3 +62,8 @@ entries = packet_log.parse_journal_json(text)
 print("entries", len(entries))
 for e in entries:
     print(packet_log.parse_nft_log(e, {}))
+
+from datetime import datetime
+from batcave.services.connection_log import ConnectionLogImporter
+print("app readable", log_export.linux_readable())
+print("events", [packet_log.parse_nft_log(e, {"aaaa1111": "SSH", "bbbb2222": "HTTP"}) for e in entries][:2])
