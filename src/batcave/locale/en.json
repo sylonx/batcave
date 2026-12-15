@@ -946,5 +946,6 @@
  "İndirme {down}, yükleme {up} (sınır {limit}).": "Download {down}, upload {up} (limit {limit}).",
  "İnternet gecikmesi": "Internet latency",
  "Şu anda uzak adrese bağlı {n} bağlantı var. Uygulama başına veri miktarı işletim sistemi tarafından verilmediği için bağlantı sayısı gösterilir.": "{n} connections to remote addresses right now. The operating system does not report data volume per app, so connection counts are shown.",
- "↓ {v0}  ↑ {v1}": "↓ {v0}  ↑ {v1}"
+ "↓ {v0}  ↑ {v1}": "↓ {v0}  ↑ {v1}",
+ " Otomatik okuma kurulu ama çalışmıyor (kayıt dosyası oluşmadı). Onarmak için yeniden kurun.": " Automatic reading is installed but not working (the log file was not created). Install it again to repair."
 }

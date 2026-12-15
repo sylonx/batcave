@@ -13,6 +13,7 @@ from batcave import helper
 from batcave.backends import log_export
 from batcave.backends import packet_log as pl
 from batcave.gui.demo import demo_manager
+from batcave.i18n import tr
 from batcave.models.event import EventCategory
 from batcave.models.firewall import Action, Direction, FirewallRule
 from batcave.services.connection_log import (
@@ -65,9 +66,11 @@ def test_linux_install_and_uninstall(tmp_path: Path) -> None:
     assert not log_export.linux_installed(paths)
     log_export.linux_install(paths, run, "/usr/bin/journalctl")
     assert log_export.linux_installed(paths)
-    assert calls == [("daemon-reload",), ("enable", "--now", "batcave-logd.service")]
+    assert calls == [("daemon-reload",), ("enable", "--now", "batcave-logd.service"),
+                     ("restart", "batcave-logd.service")]
     assert (paths.unit.stat().st_mode & 0o777) == 0o644
-    paths.log_file.parent.mkdir()
+    assert paths.log_file.parent.is_dir()
+    assert (paths.log_file.parent.stat().st_mode & 0o777) == 0o755
     paths.log_file.write_text("x\n")
     assert log_export.linux_uninstall(paths, run)
     assert not paths.unit.exists() and not paths.log_file.exists()
@@ -139,9 +142,14 @@ def _linux(tmp_path: Path, installed: bool = True) -> tuple[ConnectionLogImporte
 def test_linux_auto_import_reads_only_new_entries(tmp_path: Path) -> None:
     imp, logs, f = _linux(tmp_path)
     st = imp.status()
-    assert st.auto and not st.needs_prompt and not st.auto_installable
+    assert not st.auto and st.auto_installable
+    assert tr(" Otomatik okuma kurulu ama çalışmıyor (kayıt dosyası oluşmadı). "
+              "Onarmak için yeniden kurun.") in st.summary
     assert imp.auto_ready()
     assert imp.import_new().added == 0
+    f.write_text("")
+    st = imp.status()
+    assert st.auto and not st.needs_prompt and not st.auto_installable
     f.write_text(_journal_line(50000, 1_765_360_800_000_000) + "çöp\n")
     res = imp.import_new()
     assert (res.read, res.added) == (1, 1)

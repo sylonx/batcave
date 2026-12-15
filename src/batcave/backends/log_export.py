@@ -102,16 +102,26 @@ def linux_readable(paths: LinuxLogPaths | None = None) -> bool:
     return paths.log_file.is_file() and os.access(paths.log_file, os.R_OK)
 
 
+def ensure_log_dir(paths: LinuxLogPaths | None = None) -> None:
+    """systemd çıktı dosyasını LogsDirectory oluşturulmadan açar; klasör önceden var olmalı."""
+    paths = paths or LINUX_DEFAULT
+    folder = paths.log_file.parent
+    folder.mkdir(mode=0o755, parents=True, exist_ok=True)
+    os.chmod(folder, 0o755)  # noqa: S103
+
+
 def linux_install(paths: LinuxLogPaths | None = None,
                   systemctl: Callable[..., None] | None = None,
                   journalctl: str | None = None) -> None:
     paths = paths or LINUX_DEFAULT
     run = systemctl or linux_boot._systemctl
     text = linux_unit_text(journalctl or journalctl_path(), paths)
+    ensure_log_dir(paths)
     linux_boot._write_private(paths.unit, text, 0o644)
     try:
         run("daemon-reload")
         run("enable", "--now", LINUX_UNIT_NAME)
+        run("restart", LINUX_UNIT_NAME)
     except BaseException:
         paths.unit.unlink(missing_ok=True)
         raise

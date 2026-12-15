@@ -133,16 +133,21 @@ class ConnectionLogImporter:
                        n=n)
                     if n else tr("Hiçbir kuralda kayıt açık değil. Kural penceresinde "
                     "'Eşleşen bağlantıları kaydet' seçeneğini açın."))
-            auto = self._linux_installed()
+            installed = self._linux_installed()
+            auto = installed and self._linux_file.is_file()
             if auto:
                 text += tr(" Kayıtlar otomatik okunur.")
+            elif installed:
+                text += tr(" Otomatik okuma kurulu ama çalışmıyor (kayıt dosyası oluşmadı). "
+                           "Onarmak için yeniden kurun.")
             elif readable:
                 text += tr(" Günlük yetki istemeden okunur.")
             else:
                 text += tr(" Otomatik okuma kurulu değil: şimdilik günlüğü okumak yönetici "
                            "parolası ister.")
             return LogSourceStatus(True, not (auto or readable), n > 0, False, text,
-                                   auto=auto or readable, auto_installable=not auto)
+                                   auto=auto or (readable and not installed),
+                                   auto_installable=not auto)
         if self._family is OSFamily.WINDOWS:
             s = self._windows_settings()
             enabled = None if s is None else bool(s.dropped or s.allowed)
