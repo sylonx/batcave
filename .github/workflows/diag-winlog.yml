@@ -16,3 +16,4 @@ jobs:
       - run: python diag/winlog.py
         env:
           PYTHONPATH: src
+          PYTHONIOENCODING: utf-8

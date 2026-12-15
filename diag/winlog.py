@@ -20,7 +20,7 @@ sh("netsh", "advfirewall", "show", "allprofiles", "logging")
 sh("netsh", "advfirewall", "firewall", "add", "rule", "name=bcvdiag", "dir=out", "action=block",
    "protocol=TCP", "remoteport=8080")
 pos = None
-for round_ in range(6):
+for round_ in range(9):
     for _ in range(3):
         c = socket.socket()
         c.settimeout(2)
@@ -34,6 +34,19 @@ for round_ in range(6):
     f = log_export.windows_log_file()
     print("round", round_, "exists", f.exists(), f.stat().st_size if f.exists() else -1, flush=True)
     if f.exists():
+        raw = f.read_bytes()
+        runs = []
+        i = 0
+        while i < len(raw):
+            if raw[i] == 0:
+                j = i
+                while j < len(raw) and raw[j] == 0:
+                    j += 1
+                runs.append((i, j))
+                i = j
+            else:
+                i += 1
+        print("NUL runs", runs, "len", len(raw))
         text, pos = log_export.read_new(f, pos)
         events = packet_log.parse_pfirewall(text.splitlines())
         print("new text", repr(text[-600:]))
@@ -41,3 +54,11 @@ for round_ in range(6):
 sh("icacls", str(log_export.windows_log_dir()))
 sh("icacls", str(log_export.windows_log_file()))
 sh("cmd", "/c", "dir", str(log_export.windows_log_dir()))
+
+sh("net", "user", "bcvtest", "Bcv-Test-12345!", "/add")
+ps = ("$p = ConvertTo-SecureString 'Bcv-Test-12345!' -AsPlainText -Force; "
+      "$c = New-Object System.Management.Automation.PSCredential('bcvtest', $p); "
+      "Start-Process -FilePath cmd.exe -ArgumentList '/c type C:\\ProgramData\\Batcave\\firewall-log\\pfirewall.log > C:\\Users\\Public\\out.txt 2>&1 & whoami >> C:\\Users\\Public\\out.txt' "
+      "-Credential $c -Wait -WorkingDirectory C:\\Users\\Public")
+sh("powershell", "-NoProfile", "-Command", ps)
+sh("cmd", "/c", "type", "C:\\Users\\Public\\out.txt")
