@@ -45,6 +45,7 @@ from batcave.gui.pages.common import Page
 from batcave.gui.pages.connections import ConnectionsPage
 from batcave.gui.pages.dashboard import DashboardPage
 from batcave.gui.pages.events import EventsPage
+from batcave.gui.pages.file_check import FileCheckPage
 from batcave.gui.pages.firewall_rules import FirewallRulesPage
 from batcave.gui.pages.monitor import MonitorPage
 from batcave.gui.pages.settings import SettingsPage
@@ -105,6 +106,7 @@ class MainWindow(QMainWindow):
         self.applications_page = ApplicationsPage(providers.applications)
         self.events_page = EventsPage(providers.events)
         self.monitor_page = MonitorPage(providers.monitor)
+        self.file_check_page = FileCheckPage(providers.file_check)
         self.about_page = AboutPage(manager)
         pages: list[QWidget] = [
             self.dashboard,
@@ -113,6 +115,7 @@ class MainWindow(QMainWindow):
             self.applications_page,
             self.events_page,
             self.monitor_page,
+            self.file_check_page,
             self.settings_page,
             self.about_page,
         ]
@@ -143,8 +146,10 @@ class MainWindow(QMainWindow):
         self.header.about_requested.connect(lambda: self.navigate("about"))
         self.dashboard.navigate_requested.connect(self.navigate)
         self.dashboard.firewall_status_changed.connect(self._on_firewall_status)
-        for page in (self.events_page, self.settings_page, self.monitor_page):
+        for page in (self.events_page, self.settings_page, self.monitor_page,
+                     self.file_check_page):
             page.notify.connect(self._notify)
+        self.file_check_page.event_recorded.connect(self._on_file_event)
         for page in (self.rules_page, self.applications_page):
             page.notify.connect(self._notify_rule_change)
         self.connections_page.create_rule_requested.connect(self._create_rule_from)
@@ -428,6 +433,9 @@ class MainWindow(QMainWindow):
         action = title.split(":", 1)[0].strip()
         kind = EventKind.SYSTEM if title.startswith(tr("Açılış servisi")) else EventKind.RULE_CHANGE
         self.record_event(kind, title, rule=rule_name, action=action)
+
+    def _on_file_event(self, title: str, action: str) -> None:
+        self.record_event(EventKind.SYSTEM, title, action=action)
 
     def record_event(self, kind: object, title: str, rule: str = "", action: str = "") -> None:
         assert isinstance(kind, EventKind)

@@ -48,6 +48,7 @@ QFrame[card="true"] {
     border-radius: ${r_lg}px;
 }
 QFrame[card="true"][interactive="true"]:hover { border-color: $border_strong; }
+QFrame[dropzone="true"] { border: 2px dashed $border_strong; border-radius: ${r_lg}px; }
 QFrame[card="true"] QLabel { background: transparent; }
 
 /* ===== Butonlar ===== */

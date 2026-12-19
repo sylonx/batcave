@@ -169,7 +169,7 @@ def test_navigation_is_turkish() -> None:
 
     assert [i.title for i in NAV_ITEMS] == [
         "Genel Bakış", "Firewall Kuralları", "Aktif Bağlantılar", "Uygulama Denetimi",
-        "Güvenlik Olayları", "Ağ İzleme", "Ayarlar", "Hakkında"]
+        "Güvenlik Olayları", "Ağ İzleme", "Dosya Denetimi", "Ayarlar", "Hakkında"]
 
 
 def test_table_resizes_for_new_data_until_user_adjusts(qtbot: object) -> None:
