@@ -5,17 +5,17 @@ Origin: Batcave
 Label: Batcave
 Suite: stable
 Codename: stable
-Date: Sat, 19 Dec 2026 14:04:42 UTC
+Date: Sat, 19 Dec 2026 18:00:21 UTC
 Architectures: amd64
 Components: main
 Description: Batcave firewall paket deposu
 SHA256:
- 0b4335b37f01174d803eca84a4543e502df0ec51ed5afc13bf4eaf3bc54c2a59             4092 main/binary-amd64/Packages
- dddb9e000487c63ffeb428e01b690aa95d0747173931024d39305bc3aa1f138a             1083 main/binary-amd64/Packages.gz
+ d1dbf04eac8d29c735bfea7293221298a02463195e3fb771a652366903018bdc             4092 main/binary-amd64/Packages
+ 1b3414d213d1ddb7882df426e5e8423445417fa984fc9a047e6bc30245b1efe5             1075 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQQOT2lBK8scnOmW7ky4rBZpnZQz8AUCayaO+gAKCRC4rBZpnZQz
-8OsjAPwOEimkphN5ggl4/InytB+hHL1ET2vHk9gg9c8ndhXy0gEA6yLAbJcrPE4A
-34Yau/JG1AZrC7seX/yzesOl3sC0JAs=
-=KOzL
+iHUEARYKAB0WIQQOT2lBK8scnOmW7ky4rBZpnZQz8AUCaybGNgAKCRC4rBZpnZQz
+8N4HAQCrfHBrVFzx1Wzs+3LB69yuimPd+cNzSocnv43m2ZyL9gD/S7kiMy+vKBNB
+FXNEFKixUazlt/RMNzjaRHBViOVULQI=
+=OQWi
 -----END PGP SIGNATURE-----
