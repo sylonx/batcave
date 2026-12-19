@@ -32,7 +32,7 @@ def test_main_window_builds_for_both_platforms(qtbot: Any, plat: str, backend: A
     mgr = FirewallManager(detect_platform(plat), backend, FakeElevation())
     win = MainWindow(mgr)
     qtbot.addWidget(win)
-    assert win.content.count() == len(NAV_ITEMS) == 8
+    assert win.content.count() == len(NAV_ITEMS) == 9
     for i in range(len(NAV_ITEMS)):
         win.sidebar.select(i)
         assert win.content.currentIndex() == i

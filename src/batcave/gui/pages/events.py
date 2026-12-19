@@ -232,7 +232,10 @@ class EventsPage(Page):
         if windows:
             details = tr("Windows Güvenlik Duvarı günlüğü %ProgramData%\\Batcave\\firewall-log "
                          "klasörüne alınır ve engellenen bağlantı kaydı açılır. Klasöre yalnızca "
-                         "güvenlik duvarı servisi yazar, kullanıcılar okuyabilir. Kurallar ve "
+                         "güvenlik duvarı servisi yazar. Güvenlik duvarı servisi dosyanın "
+                         "izinlerini her yenilediğinde kullanıcıların okuyabilmesi için gizli "
+                         "bir zamanlanmış görev (Batcave\\AllowFirewallLogRead) açılışta ve "
+                         "dakikada bir yalnızca bu dosyaya okuma izni verir. Kurallar ve "
                          "profiller değişmez. Önce güvenlik duvarı yapılandırması yedeklenir. "
                          "Yönetici onayı (UAC) bir kez istenir.")
         else:

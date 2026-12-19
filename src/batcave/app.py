@@ -155,7 +155,8 @@ def main(argv: list[str] | None = None) -> int:
     windows = info.family is OSFamily.WINDOWS
     providers = PageProviders.live(
         manager, settings, events, autostart=for_platform(windows),
-        autostart_all_users=AllUsersAutostart(windows, executor_for(info)))
+        autostart_all_users=AllUsersAutostart(windows, executor_for(info)),
+        config_dir=paths.config_dir)
     window = MainWindow(manager, providers=providers)
     app.setQuitOnLastWindowClosed(False)
     window.quit_app_on_close = True

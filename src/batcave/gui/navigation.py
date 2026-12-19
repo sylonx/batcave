@@ -29,6 +29,8 @@ NAV_ITEMS: tuple[NavItem, ...] = (
             tr("Engellenen, izin verilen ve sistem olayları")),
     NavItem("monitor", tr("Ağ İzleme"), "activity",
             tr("Gerçek zamanlı ağ trafiği")),
+    NavItem("filecheck", tr("Dosya Denetimi"), "file-search",
+            tr("Dosyanın gerçek türünü ve şüpheli içeriğini denetleyin")),
     NavItem("settings", tr("Ayarlar"), "settings", tr("Uygulama tercihleri"), pinned_bottom=True),
     NavItem("about", tr("Hakkında"), "info", tr("Sürüm, lisans ve proje bilgileri"),
             pinned_bottom=True),

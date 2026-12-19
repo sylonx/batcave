@@ -383,6 +383,7 @@ def test_rule_dialog_log_toggle_per_platform(qtbot: Any) -> None:
     win = RuleDialog(None, supports_logging=False, logging_note="Windows kural bazında yok")
     qtbot.addWidget(win)
     assert not win.log.isEnabled() and not win.current_rule().log
+    assert win.log.isHidden() and not lin.log.isHidden()
     assert "Windows" in win.log_note.text()
 
 
@@ -414,3 +415,26 @@ def test_remote_access_warning_understands_ranges_and_protocols() -> None:
     assert risk_warning(rule("22", Protocol.UDP)) == ""
     assert "RDP (3389)" in risk_warning(rule("3389", Protocol.UDP))
     assert risk_warning(rule("80,443", Protocol.TCP)) == ""
+
+
+def test_auto_import_failure_is_shown_once(qtbot: Any) -> None:
+    from batcave.gui.demo import demo_window
+
+    w = demo_window("linux")
+    qtbot.addWidget(w)
+    w.log_timer.stop()
+
+    class Broken:
+        def auto_ready(self) -> bool:
+            return True
+
+        def import_new(self, privileged: bool = False) -> Any:
+            raise OSError("okunamadı")
+
+    w.providers.events.connection_log = Broken()  # type: ignore[attr-defined]
+    before = len(w.notifications.items)
+    for _ in range(2):
+        w.import_connection_log()
+        qtbot.waitUntil(lambda: not w._log_busy, timeout=3000)
+    assert len(w.notifications.items) == before + 1
+    assert w.notifications.items[0].message == "okunamadı"

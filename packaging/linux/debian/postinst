@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = "configure" ] && [ -f /etc/systemd/system/batcave-logd.service ]; then
+    install -d -m 0755 /var/log/batcave
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload || true
+        systemctl restart batcave-logd.service || true
+    fi
+fi
+exit 0

@@ -30,6 +30,7 @@ install -m 0644 src/batcave/gui/resources/branding/batcave-icon.png \
     "$PKG/usr/share/icons/hicolor/512x512/apps/batcave.png"
 install -m 0644 README.md LICENSE "$PKG/usr/share/doc/batcave/"
 install -m 0755 packaging/linux/debian/prerm "$PKG/DEBIAN/prerm"
+install -m 0755 packaging/linux/debian/postinst "$PKG/DEBIAN/postinst"
 chmod -R u+rwX,go+rX,go-w "$PKG/opt/batcave"
 SIZE=$(du -sk "$PKG" | cut -f1)
 sed -e "s|@VERSION@|${VERSION}-1|" -e "s|@ARCH@|$ARCH|" -e "s|@MAINTAINER@|$MAINTAINER|" \

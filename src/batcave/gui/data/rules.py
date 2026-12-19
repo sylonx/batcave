@@ -121,8 +121,10 @@ class ManagerRulesProvider:
         )
         self.supports_logging = manager.backend.per_rule_logging
         self.logging_note = "" if self.supports_logging else tr(
-            "Windows kural bazında kayıt tutmaz. Engellenen bağlantıları görmek için "
-            "Güvenlik Olayları sayfasından Windows Firewall günlüğünü açın.")
+            "Windows kural bazında kayıt tutmaz; engellenen bağlantıların hepsini güvenlik "
+            "duvarı günlüğüne yazar. Olaylar sayfasında otomatik okuma kuruluysa bu kuralın "
+            "engelledikleri de Olaylar ve Ağ İzleme'de görünür, ayrıca bir şey açmanız "
+            "gerekmez. Windows günlüğü kural adını yazmaz.")
         level = manager.backend.support_level(Capability.APPLICATION_FILTERING)
         self.supports_program = level is not SupportLevel.UNSUPPORTED
         self.program_note = "" if self.supports_program else tr(

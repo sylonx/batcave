@@ -131,7 +131,8 @@ class RuleDialog(Dialog):
         self.log.setEnabled(supports_logging and not read_only)
         log_col = QVBoxLayout()
         log_col.setSpacing(0)
-        log_col.addWidget(Text(tr("Eşleşen bağlantıları kaydet")))
+        log_col.addWidget(Text(tr("Eşleşen bağlantıları kaydet") if supports_logging
+                               else tr("Bağlantı kaydı (Windows güvenlik duvarı günlüğü)")))
         self.log_note = Text(
             tr("Yeni bağlantılar Güvenlik Olayları sayfasında görünür (saniyede en fazla 10 "
                "kayıt).")
@@ -140,6 +141,7 @@ class RuleDialog(Dialog):
         log_col.addWidget(self.log_note)
         log_row.addWidget(self.log)
         log_row.addLayout(log_col, 1)
+        self.log.setVisible(supports_logging)
         self.body.addLayout(log_row)
 
         self.lifetime_row = QWidget()

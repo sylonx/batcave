@@ -205,6 +205,7 @@ def demo_providers(manager: FirewallManager, platform: str = "linux") -> Any:
     from batcave.gui.data.connections import DemoConnectionsProvider
     from batcave.gui.data.dashboard import DemoDashboardProvider
     from batcave.gui.data.events import DemoEventsProvider
+    from batcave.gui.data.file_check import DemoFileCheckProvider
     from batcave.gui.data.monitor import DemoMonitorProvider
     from batcave.gui.data.providers import PageProviders
     from batcave.gui.data.rules import ManagerRulesProvider
@@ -218,6 +219,7 @@ def demo_providers(manager: FirewallManager, platform: str = "linux") -> Any:
         events=DemoEventsProvider(platform=platform),
         monitor=DemoMonitorProvider(),
         settings=ManagerSettingsProvider(None),
+        file_check=DemoFileCheckProvider(),
     )
 
 

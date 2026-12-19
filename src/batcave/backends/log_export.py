@@ -102,16 +102,26 @@ def linux_readable(paths: LinuxLogPaths | None = None) -> bool:
     return paths.log_file.is_file() and os.access(paths.log_file, os.R_OK)
 
 
+def ensure_log_dir(paths: LinuxLogPaths | None = None) -> None:
+    """systemd çıktı dosyasını LogsDirectory oluşturulmadan açar; klasör önceden var olmalı."""
+    paths = paths or LINUX_DEFAULT
+    folder = paths.log_file.parent
+    folder.mkdir(mode=0o755, parents=True, exist_ok=True)
+    os.chmod(folder, 0o755)  # noqa: S103
+
+
 def linux_install(paths: LinuxLogPaths | None = None,
                   systemctl: Callable[..., None] | None = None,
                   journalctl: str | None = None) -> None:
     paths = paths or LINUX_DEFAULT
     run = systemctl or linux_boot._systemctl
     text = linux_unit_text(journalctl or journalctl_path(), paths)
+    ensure_log_dir(paths)
     linux_boot._write_private(paths.unit, text, 0o644)
     try:
         run("daemon-reload")
         run("enable", "--now", LINUX_UNIT_NAME)
+        run("restart", LINUX_UNIT_NAME)
     except BaseException:
         paths.unit.unlink(missing_ok=True)
         raise
@@ -186,7 +196,8 @@ MAX_READ_BYTES = 2 * 1024 * 1024
 def read_new(path: Path, position: str | None) -> tuple[str, str]:
     """Dosyanın son okumadan sonra eklenen tam satırları ve yeni konum (``ino:offset``).
 
-    Dosya değişmiş (yeniden oluşturulmuş) ya da küçülmüşse baştan okunur."""
+    Dosya değişmiş (yeniden oluşturulmuş) ya da küçülmüşse baştan okunur. Windows güvenlik
+    duvarı günlüğünde kalıcı boş (NUL) bayt bölgeleri olabilir; bunlar atlanır."""
     try:
         st = path.stat()
     except FileNotFoundError:
@@ -206,7 +217,21 @@ def read_new(path: Path, position: str | None) -> tuple[str, str]:
     if end < 0:
         return "", f"{ino}:{offset}"
     chunk = data[:end + 1]
-    return chunk.decode("utf-8", "replace"), f"{ino}:{offset + len(chunk)}"
+    text = chunk.replace(b"\x00", b"").decode("utf-8", "replace")
+    return text, f"{ino}:{offset + len(chunk)}"
+
+
+def read_rotated(old_path: Path, position: str | None) -> str:
+    """Dosya döndüyse (eski dosya ``.old`` adını aldıysa) eski dosyada kalan satırlar."""
+    if not position:
+        return ""
+    try:
+        ino = old_path.stat().st_ino
+    except FileNotFoundError:
+        return ""
+    if position.split(":", 1)[0] != str(ino):
+        return ""
+    return read_new(old_path, position)[0]
 
 
 def header_lines(path: Path, limit: int = 8) -> list[str]:

@@ -468,8 +468,9 @@ def test_all_pages_render_in_demo(qtbot: Any, platform: str) -> None:
     qtbot.addWidget(w)
     w.resize(1000, 650)
     w.show()
-    for key in ("rules", "connections", "applications", "events", "monitor", "settings",
-                "about"):
+    for key in ("rules", "connections", "applications", "events", "monitor", "filecheck",
+                "settings", "about"):
         w.navigate(key)
         qtbot.wait(30)
-    assert type(w.content.page_at(7)).__name__ == "AboutPage"
+    assert type(w.content.page_at(6)).__name__ == "FileCheckPage"
+    assert type(w.content.page_at(8)).__name__ == "AboutPage"
