@@ -1080,5 +1080,6 @@
  "VirusTotal'e bağlanılamadı: {reason}": "Could not connect to VirusTotal: {reason}",
  "VirusTotal yanıt vermedi (zaman aşımı).": "VirusTotal did not respond (timeout).",
  "VirusTotal yükleme adresi alınamadı.": "Could not get the VirusTotal upload address.",
- "VirusTotal istek sınırı aşıldı (dakikada 4, günde 500). Biraz sonra yeniden deneyin.": "VirusTotal request limit reached (4 per minute, 500 per day). Try again later."
+ "VirusTotal istek sınırı aşıldı (dakikada 4, günde 500). Biraz sonra yeniden deneyin.": "VirusTotal request limit reached (4 per minute, 500 per day). Try again later.",
+ "Otomatik okumayı onar": "Repair automatic reading"
 }

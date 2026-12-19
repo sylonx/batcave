@@ -438,3 +438,21 @@ def test_auto_import_failure_is_shown_once(qtbot: Any) -> None:
         qtbot.waitUntil(lambda: not w._log_busy, timeout=3000)
     assert len(w.notifications.items) == before + 1
     assert w.notifications.items[0].message == "okunamadı"
+
+
+def test_broken_auto_read_offers_repair_button(qtbot: Any) -> None:
+    from batcave.i18n import tr
+    from batcave.services.connection_log import LogSourceStatus
+
+    page = _events_page(qtbot, "windows")
+    page._show_log_status(LogSourceStatus(True, False, True, True, "x", auto=True,
+                                          auto_installable=True))
+    assert page.auto_button.isVisibleTo(page)
+    assert page.auto_button.text() == tr("Otomatik okumayı onar")
+    assert not page.import_button.isVisibleTo(page)
+    page._show_log_status(LogSourceStatus(True, False, True, True, "x", auto=True,
+                                          auto_installable=False))
+    assert not page.auto_button.isVisibleTo(page)
+    page._show_log_status(LogSourceStatus(True, True, True, True, "x", auto=False,
+                                          auto_installable=True))
+    assert page.auto_button.text() == tr("Otomatik okumayı kur")
