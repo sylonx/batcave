@@ -383,6 +383,7 @@ def test_rule_dialog_log_toggle_per_platform(qtbot: Any) -> None:
     win = RuleDialog(None, supports_logging=False, logging_note="Windows kural bazında yok")
     qtbot.addWidget(win)
     assert not win.log.isEnabled() and not win.current_rule().log
+    assert win.log.isHidden() and not lin.log.isHidden()
     assert "Windows" in win.log_note.text()
 
 
