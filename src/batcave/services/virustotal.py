@@ -125,6 +125,10 @@ def delete_key(config_dir: Path) -> None:
     key_path(config_dir).unlink(missing_ok=True)
 
 
+def safe_filename(name: str) -> str:
+    return re.sub(r'[\r\n"\\]', "_", name) or "file"
+
+
 class RateLimiter:
     def __init__(self, per_minute: int = REQUESTS_PER_MINUTE,
                  clock: Callable[[], float] = time.monotonic,
@@ -246,7 +250,7 @@ class VirusTotalClient:
             if not url.startswith("https://"):
                 raise VirusTotalError(tr("VirusTotal yükleme adresi alınamadı."))
         boundary = f"batcave{secrets.token_hex(12)}"
-        safe_name = re.sub(r'[\r\n"\\]', "_", path.name) or "file"
+        safe_name = safe_filename(path.name)
         head = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
                 f"filename=\"{safe_name}\"\r\nContent-Type: application/octet-stream\r\n\r\n"
                 ).encode()

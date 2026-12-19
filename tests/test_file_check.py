@@ -220,7 +220,7 @@ def test_lookup_rejects_bad_hash() -> None:
 
 
 def test_upload_and_poll(tmp_path: Path) -> None:
-    f = tmp_path / 'a"b.bin'
+    f = tmp_path / "a b.bin"
     f.write_bytes(b"icerik")
     states = iter(["queued", "completed"])
     client, opener = _client({
@@ -231,9 +231,14 @@ def test_upload_and_poll(tmp_path: Path) -> None:
     })
     analysis = client.upload(f)
     body = opener.calls[0].data
-    assert isinstance(body, bytes) and b"icerik" in body and b'filename="a_b.bin"' in body
+    assert isinstance(body, bytes) and b"icerik" in body and b'filename="a b.bin"' in body
     res = client.wait_analysis(analysis, SHA)
     assert res.known
+
+
+def test_upload_filename_cannot_break_multipart_header() -> None:
+    assert vt.safe_filename('a"b\r\nX: y\\.bin') == "a_b__X: y_.bin"
+    assert vt.safe_filename("") == "file"
 
 
 def test_large_upload_uses_upload_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
