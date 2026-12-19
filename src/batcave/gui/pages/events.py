@@ -182,11 +182,14 @@ class EventsPage(Page):
         if status is None or not status.available:
             self.log_banner.setVisible(False)
             return
-        warn = status.logging_enabled is False or not status.auto
+        broken = status.auto and status.auto_installable
+        warn = status.logging_enabled is False or not status.auto or broken
         self.log_banner.set_content(
             tr("Bağlantı günlüğü") + (tr(" kapalı") if status.logging_enabled is False else ""),
             status.summary, Status.WARNING if warn else Status.INFO)
-        self.auto_button.setVisible(status.auto_installable and not status.auto)
+        self.auto_button.setVisible(status.auto_installable)
+        self.auto_button.setText(tr("Otomatik okumayı onar") if broken
+                                 else tr("Otomatik okumayı kur"))
         self.enable_log_button.setVisible(status.can_toggle and status.logging_enabled
                                           is not True and not status.auto_installable)
         self.import_button.setVisible(not status.auto)
